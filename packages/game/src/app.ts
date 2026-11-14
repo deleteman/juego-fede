@@ -1,0 +1,18 @@
+// Servicios compartidos entre escenas, creados una vez en main.ts y pasados por constructor.
+import type { SimClient } from './bridge/client';
+import type { RenderProbe } from './render/render-probe';
+import type { FrameStats } from './ui/frame-stats';
+
+export type App = {
+  readonly client: SimClient;
+  readonly frameStats: FrameStats;
+  readonly probe: RenderProbe;
+  readonly devTools: boolean;
+};
+
+/** Resolución base (ADR 0001 / reglas de game): no cambiar sin ADR. */
+export const BASE_WIDTH = 480;
+export const BASE_HEIGHT = 270;
+export const TILE = 16;
+
+export const SCENES = { boot: 'boot', preload: 'preload', world: 'world', ui: 'ui' } as const;

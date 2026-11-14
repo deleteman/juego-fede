@@ -29,6 +29,7 @@ describe('host', () => {
     const host = createSimHost(worker, 7, CONTENT);
     let received = 0;
     main.onmessage = (event: MessageEvent<FromWorker>) => {
+      if (event.data.kind !== 'snapshot') return;
       received++;
       main.postMessage({ kind: 'recycle', buf: event.data.buf }, [event.data.buf]);
     };
@@ -37,6 +38,18 @@ describe('host', () => {
       await until(() => received === i + 1 && host.stats().free > 0);
     }
     expect(host.stats()).toMatchObject({ tick: 20, allocated: 1, dropped: 0 });
+  });
+
+  it('publica métricas una vez por segundo de sim cuando avanza', async () => {
+    const [main, worker] = channel();
+    const host = createSimHost(worker, 7, CONTENT);
+    const stats: FromWorker[] = [];
+    main.onmessage = (event: MessageEvent<FromWorker>) => {
+      if (event.data.kind === 'stats') stats.push(event.data);
+    };
+    for (let i = 0; i < 25; i++) host.step();
+    await until(() => stats.length === 2);
+    expect(stats[0]).toMatchObject({ kind: 'stats', agents: 1 });
   });
 
   it('se salta la publicación sin reservar más cuando no vuelve ningún buffer', () => {

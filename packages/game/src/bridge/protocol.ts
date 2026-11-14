@@ -10,7 +10,16 @@ export type ToWorker =
   /** Devuelve un buffer de snapshot ya leído al pool del worker. */
   | { readonly kind: 'recycle'; readonly buf: ArrayBuffer };
 
-export type FromWorker = { readonly kind: 'snapshot'; readonly buf: ArrayBuffer };
+/** Métricas del worker para el overlay de debug; una vez por segundo, fuera del snapshot. */
+export type WorkerStats = {
+  readonly tickMsAvg: number;
+  readonly tickMsMax: number;
+  readonly agents: number;
+  readonly dropped: number;
+};
+
+export type FromWorker =
+  { readonly kind: 'snapshot'; readonly buf: ArrayBuffer } | ({ readonly kind: 'stats' } & WorkerStats);
 
 /** Lo mínimo de MessagePort/Worker/DedicatedWorkerGlobalScope que usa el puente. */
 export type Port = {

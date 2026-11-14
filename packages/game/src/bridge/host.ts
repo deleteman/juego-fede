@@ -9,7 +9,7 @@ import {
   writeSnapshot,
   type SimContent,
 } from '@barbecho/sim';
-import type { FromWorker, Port, ToWorker } from './protocol';
+import { TICK_HZ, type FromWorker, type Port, type ToWorker } from './protocol';
 
 /** Buffers en vuelo como máximo; sin buffer libre se salta la publicación del tick. */
 const MAX_BUFFERS = 3;
@@ -49,9 +49,32 @@ export function createSimHost(port: Port, seed: number, content: SimContent): Si
     }
   };
 
+  let tickMsSum = 0;
+  let tickMsMax = 0;
+  let sinceStats = 0;
+
+  function publishStats(): void {
+    const msg: FromWorker = {
+      kind: 'stats',
+      tickMsAvg: tickMsSum / sinceStats,
+      tickMsMax,
+      agents: 1, // solo el jugador hasta que existan tablas de agentes
+      dropped,
+    };
+    port.postMessage(msg, []);
+    tickMsSum = 0;
+    tickMsMax = 0;
+    sinceStats = 0;
+  }
+
   return {
     step: () => {
+      const t0 = performance.now();
       tick(world, ctx);
+      const ms = performance.now() - t0;
+      tickMsSum += ms;
+      if (ms > tickMsMax) tickMsMax = ms;
+      if (++sinceStats === TICK_HZ) publishStats();
       let buf = free.pop();
       if (buf === undefined) {
         if (allocated >= MAX_BUFFERS) {

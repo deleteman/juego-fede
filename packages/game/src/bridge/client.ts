@@ -1,6 +1,6 @@
 // Lado hilo principal del puente: envía comandos, recibe snapshots e interpola (ADR 0003).
 import { createFrame, readSnapshot, type Command, type SnapshotFrame } from '@barbecho/sim';
-import { TICK_MS, type FromWorker, type Port, type ToWorker } from './protocol';
+import { TICK_MS, type FromWorker, type Port, type ToWorker, type WorkerStats } from './protocol';
 
 /** Estado interpolado para el render; `tick` es fraccionario. */
 export type RenderFrame = { tick: number; playerX: number; playerY: number };
@@ -17,6 +17,8 @@ export type SimClient = {
   latest(): Readonly<SnapshotFrame>;
   /** Snapshots descartados por versión incompatible. */
   rejected(): number;
+  /** Últimas métricas del worker, o null si aún no llegaron. */
+  workerStats(): WorkerStats | null;
 };
 
 export type ClientOptions = {
@@ -39,11 +41,16 @@ export function createSimClient(port: Port, options: ClientOptions): SimClient {
   let received = 0;
   let rejected = 0;
   let arrival = 0;
+  let stats: WorkerStats | null = null;
 
   const post = (msg: ToWorker, transfer: Transferable[] = []): void => port.postMessage(msg, transfer);
 
   port.onmessage = (event) => {
     const msg = event.data as FromWorker;
+    if (msg.kind === 'stats') {
+      stats = msg;
+      return;
+    }
     // Se intercambian las referencias: el frame actual pasa a ser el anterior sin copiar.
     const spare = prev;
     prev = curr;
@@ -76,5 +83,6 @@ export function createSimClient(port: Port, options: ClientOptions): SimClient {
     },
     latest: () => curr,
     rejected: () => rejected,
+    workerStats: () => stats,
   };
 }

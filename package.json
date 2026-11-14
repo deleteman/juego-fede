@@ -21,6 +21,7 @@
     "days": "tsx packages/tools/src/run-days.ts",
     "chronicle": "tsx packages/tools/src/dump-chronicle.ts",
     "balance": "tsx packages/tools/src/balance-report.ts",
+    "map:gen": "node packages/tools/src/gen-map.mjs",
     "content:check": "pnpm --filter @barbecho/content check",
     "content:build": "pnpm --filter @barbecho/content build",
     "smoke": "playwright test -c tests/smoke/playwright.config.ts",

@@ -6,8 +6,17 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
   "dependencies": {
     "@barbecho/content": "workspace:*",
-    "@barbecho/sim": "workspace:*"
+    "@barbecho/sim": "workspace:*",
+    "phaser": "4.2.1"
+  },
+  "devDependencies": {
+    "vite": "8.3.8"
   }
 }
