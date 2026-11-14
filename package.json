@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "pnpm -s content:build && pnpm --filter @barbecho/game dev",
     "build": "pnpm content:build && pnpm --filter @barbecho/game build",
-    "check": "pnpm -s content:build && pnpm typecheck && pnpm lint && pnpm format && pnpm test && pnpm bench:check",
+    "check": "pnpm -s content:build && pnpm typecheck && pnpm lint && pnpm format && pnpm test && pnpm bench:check && pnpm -s bench:alloc",
     "typecheck": "pnpm -s content:build && tsc --noEmit -p tsconfig.json && pnpm -r --parallel exec tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "pnpm -s content:build && vitest run --reporter=dot",
