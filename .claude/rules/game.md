@@ -5,7 +5,7 @@ paths:
 # Reglas del cliente Phaser
 
 - Phaser dibuja e interpreta input; ninguna regla de juego vive aquí. Si una condición de juego aparece en `game`, se mueve a `sim` y aquí queda solo la lectura del snapshot.
-- Render a 480×270 en una `RenderTexture` escalada con filtro nearest; `pixelArt: true`, `roundPixels: true`. No cambiar la resolución base sin ADR.
+- Render con el canvas a 480×270 escalado con `Scale.FIT` y nearest (`pixelArt: true`, `roundPixels: true`, CSS `image-rendering: pixelated`); la UI también vive a 480×270. No cambiar la resolución base sin ADR.
 - Un atlas por capa (suelo, agentes, objetos, UI). Pools para sprites, textos y partículas; nunca `create`/`destroy` por frame.
 - Puente (`src/bridge`): recibe snapshots como `ArrayBuffer` a 10 Hz e interpola; envía comandos tipados (`src/bridge/commands.ts`). Nada de JSON por frame.
 - Escenas: `Boot`, `Preload`, `World`, `UI` (overlay). El estado de la UI es un objeto plano; los callbacks solo despachan comandos.
