@@ -2,12 +2,17 @@
 import type { SimClient } from './bridge/client';
 import type { RenderProbe } from './render/render-probe';
 import type { FrameStats } from './ui/frame-stats';
+import type { PerfRecorder } from './ui/perf-report';
 
 export type App = {
   readonly client: SimClient;
   readonly frameStats: FrameStats;
   readonly probe: RenderProbe;
+  /** Grabación de 60 s para el informe de rendimiento (overlay → "medir"). */
+  readonly perf: PerfRecorder;
   readonly devTools: boolean;
+  /** Commit del build (VITE_COMMIT) o 'dev'. */
+  readonly commit: string;
 };
 
 /** Resolución base (ADR 0001 / reglas de game): no cambiar sin ADR. */

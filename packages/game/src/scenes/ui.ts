@@ -2,7 +2,10 @@ import * as Phaser from 'phaser';
 import { BASE_HEIGHT, BASE_WIDTH, SCENES, type App } from '../app';
 import { moveIntent } from '../bridge/commands';
 import { intentChanged, keysVector, STICK_RADIUS, stickVector, type Vec } from '../input/stick';
+import type { WorkerStats } from '../bridge/protocol';
+import { shareText } from '../platform/share';
 import { createFrameSummary } from '../ui/frame-stats';
+import { deviceName } from '../ui/perf-report';
 
 const BUTTON = { x: BASE_WIDTH - 44, y: BASE_HEIGHT - 44, r: 22 } as const;
 const DEBUG_REFRESH_MS = 500;
@@ -22,7 +25,14 @@ export class UiScene extends Phaser.Scene {
   private knob!: Phaser.GameObjects.Arc;
   private button!: Phaser.GameObjects.Arc;
   private debug!: Phaser.GameObjects.Text;
+  private measure!: Phaser.GameObjects.Text;
   private lastDebug = 0;
+  private lastStats: WorkerStats | null = null;
+  private wasRecording = false;
+  /** Segundos restantes mostrados, o -1 (sin informe) / -2 (con informe); NaN fuerza el primer pintado. */
+  private measureLabel = NaN;
+  /** Último informe: se queda en el overlay por si compartir falla (sirve una captura). */
+  private lastReport = '';
 
   constructor(private readonly app: App) {
     super(SCENES.ui);
@@ -34,6 +44,11 @@ export class UiScene extends Phaser.Scene {
     this.button = this.add.circle(BUTTON.x, BUTTON.y, BUTTON.r, 0xffffff, 0.15);
     this.debug = this.add
       .text(4, 4, '', { fontFamily: 'monospace', fontSize: '8px', color: '#cfc6b8', backgroundColor: '#00000088' })
+      .setVisible(false);
+    this.measure = this.add
+      .text(4, 64, '', { fontFamily: 'monospace', fontSize: '8px', color: '#ffe9a8', backgroundColor: '#000000cc' })
+      .setPadding(4, 3, 4, 3)
+      .setWordWrapWidth(BASE_WIDTH - 16)
       .setVisible(false);
 
     this.input.addPointer(2); // tres dedos para el overlay
@@ -62,6 +77,10 @@ export class UiScene extends Phaser.Scene {
   private readonly onDown = (p: Phaser.Input.Pointer): void => {
     this.down.add(p.id);
     if (this.down.size >= 3) this.toggleDebug();
+    if (this.measure.visible && this.measure.getBounds().contains(p.x, p.y)) {
+      if (!this.app.perf.recording(performance.now())) this.app.perf.start(performance.now());
+      return;
+    }
     if (Phaser.Math.Distance.Between(p.x, p.y, BUTTON.x, BUTTON.y) <= BUTTON.r) {
       this.button.setFillStyle(0xffffff, 0.35); // aún sin acción contextual
       return;
@@ -95,8 +114,47 @@ export class UiScene extends Phaser.Scene {
   };
 
   private readonly toggleDebug = (): void => {
-    if (this.app.devTools) this.debug.setVisible(!this.debug.visible);
+    if (!this.app.devTools) return;
+    this.debug.setVisible(!this.debug.visible);
+    this.measure.setVisible(this.debug.visible);
+    this.measureLabel = NaN;
   };
+
+  /** Alimenta la grabación con cada mensaje `stats` del worker y comparte el informe al terminar. */
+  private updatePerf(now: number): void {
+    const perf = this.app.perf;
+    const recording = perf.recording(now);
+    const w = this.app.client.workerStats();
+    if (w !== null && w !== this.lastStats) {
+      this.lastStats = w;
+      perf.tick(w.tickMsAvg, w.tickMsMax);
+    }
+    if (this.wasRecording && !recording) this.finishReport();
+    this.wasRecording = recording;
+    // Solo se reescribe cuando cambia (cada segundo grabando): no ensuciar la medición con texto por frame.
+    const label = recording ? perf.remaining(now) : this.lastReport === '' ? -1 : -2;
+    if (this.measure.visible && label !== this.measureLabel) {
+      this.measureLabel = label;
+      this.measure.setText(
+        recording
+          ? `midiendo… ${perf.remaining(now)} s (no toques nada)`
+          : `[ medir ${(perf.durationMs / 1000).toFixed(0)} s y compartir ]${this.lastReport === '' ? '' : `\n${this.lastReport}`}`,
+      );
+    }
+  }
+
+  private finishReport(): void {
+    const memory = (performance as { memory?: { usedJSHeapSize: number } }).memory;
+    const dpr = window.devicePixelRatio;
+    this.lastReport = this.app.perf.report({
+      date: new Date().toISOString().slice(0, 10),
+      commit: this.app.commit,
+      device: deviceName(navigator.userAgent),
+      screen: `${Math.round(screen.width * dpr)}×${Math.round(screen.height * dpr)}`,
+      memoryMb: memory === undefined ? null : memory.usedJSHeapSize / 1e6,
+    });
+    void shareText('Barbecho · rendimiento', this.lastReport);
+  }
 
   override update(time: number): void {
     const k = this.keys;
@@ -114,6 +172,7 @@ export class UiScene extends Phaser.Scene {
       this.sent.x = this.intent.x;
       this.sent.y = this.intent.y;
     }
+    if (this.app.devTools) this.updatePerf(performance.now());
     if (this.debug.visible && time - this.lastDebug >= DEBUG_REFRESH_MS) {
       this.lastDebug = time;
       this.refreshDebug();

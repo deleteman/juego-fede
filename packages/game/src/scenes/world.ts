@@ -40,5 +40,6 @@ export class WorldScene extends Phaser.Scene {
       this.player.setPosition(this.frame.playerX * TILE + TILE / 2, this.frame.playerY * TILE + TILE / 2);
     }
     this.app.frameStats.push(delta, this.app.probe.renderMs);
+    this.app.perf.frame(delta, this.app.probe.renderMs, this.app.probe.drawCalls);
   }
 }

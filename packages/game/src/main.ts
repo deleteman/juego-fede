@@ -8,6 +8,7 @@ import { PreloadScene } from './scenes/preload';
 import { UiScene } from './scenes/ui';
 import { WorldScene } from './scenes/world';
 import { createFrameStats } from './ui/frame-stats';
+import { createPerfRecorder } from './ui/perf-report';
 
 const seed = Number(new URLSearchParams(location.search).get('seed') ?? 7) >>> 0;
 
@@ -15,7 +16,10 @@ const app: App = {
   client: startSim(seed),
   frameStats: createFrameStats(),
   probe: createRenderProbe(),
-  devTools: import.meta.env.DEV,
+  perf: createPerfRecorder(),
+  // En el APK de pruebas `pnpm mobile:apk` lo activa con VITE_DEVTOOLS=1.
+  devTools: import.meta.env.DEV || import.meta.env.VITE_DEVTOOLS === '1',
+  commit: import.meta.env.VITE_COMMIT ?? 'dev',
 };
 
 const game = new Phaser.Game({
