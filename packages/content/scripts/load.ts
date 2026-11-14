@@ -2,7 +2,15 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { z } from 'zod';
-import { configSchema, cropSchema, textSchema, type Bundle, type Crop, type TextTable } from '../schemas/index.ts';
+import {
+  configSchema,
+  cropSchema,
+  i18nSchema,
+  textSchema,
+  type Bundle,
+  type Crop,
+  type TextTable,
+} from '../schemas/index.ts';
 
 export type Issue = { file: string; path: string; message: string };
 export type LoadResult =
@@ -52,18 +60,49 @@ export function loadContent(root: string): LoadResult {
   const config = existsSync(worldFile) ? parse(configSchema, worldFile) : null;
   if (!existsSync(worldFile)) issues.push({ file: 'data/config/world.json', path: '', message: 'falta el archivo' });
 
-  const text: TextTable = {};
-  for (const file of jsonFiles(join(root, 'data/text'))) {
-    const table = parse(textSchema, file);
-    if (table === null) continue;
-    for (const [key, value] of Object.entries(table)) {
-      if (key in text) issues.push({ file: rel(file), path: key, message: 'clave de texto duplicada' });
-      text[key] = value;
+  const i18nFile = join(root, 'data/config/i18n.json');
+  const i18n = existsSync(i18nFile) ? parse(i18nSchema, i18nFile) : null;
+  if (!existsSync(i18nFile)) issues.push({ file: 'data/config/i18n.json', path: '', message: 'falta el archivo' });
+
+  const text: Record<string, TextTable> = {};
+  for (const loc of i18n?.locales ?? []) {
+    const table: TextTable = {};
+    const files = jsonFiles(join(root, 'data/text', loc));
+    if (files.length === 0) issues.push({ file: `data/text/${loc}/`, path: '', message: 'idioma sin textos' });
+    for (const file of files) {
+      const part = parse(textSchema, file);
+      if (part === null) continue;
+      for (const [key, value] of Object.entries(part)) {
+        if (key in table) issues.push({ file: rel(file), path: key, message: 'clave de texto duplicada' });
+        table[key] = value;
+      }
+    }
+    text[loc] = table;
+  }
+
+  // Todos los idiomas con exactamente las claves del de referencia.
+  const reference = i18n === null ? undefined : text[i18n.defaultLocale];
+  if (i18n !== null && reference !== undefined) {
+    for (const loc of i18n.locales) {
+      const table = text[loc];
+      if (loc === i18n.defaultLocale || table === undefined) continue;
+      for (const key of Object.keys(reference)) {
+        if (!(key in table)) issues.push({ file: `data/text/${loc}/`, path: key, message: 'falta la traducción' });
+      }
+      for (const key of Object.keys(table)) {
+        if (!(key in reference)) {
+          issues.push({
+            file: `data/text/${loc}/`,
+            path: key,
+            message: `clave que no existe en ${i18n.defaultLocale}`,
+          });
+        }
+      }
     }
   }
 
   for (const crop of Object.values(crops)) {
-    if (!(crop.nameKey in text)) {
+    if (reference !== undefined && !(crop.nameKey in reference)) {
       issues.push({
         file: `data/crops/${crop.id}.json`,
         path: 'nameKey',
@@ -72,8 +111,8 @@ export function loadContent(root: string): LoadResult {
     }
   }
 
-  if (issues.length > 0 || config === null) return { ok: false, issues, files };
-  return { ok: true, bundle: { config, crops, text }, files };
+  if (issues.length > 0 || config === null || i18n === null) return { ok: false, issues, files };
+  return { ok: true, bundle: { config, i18n, crops, text }, files };
 }
 
 export function formatIssues(issues: readonly Issue[]): string {

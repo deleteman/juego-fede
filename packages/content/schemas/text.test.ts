@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { textSchema } from './text.ts';
 
-const example: unknown = JSON.parse(readFileSync(new URL('../data/text/crops.json', import.meta.url), 'utf8'));
+const example: unknown = JSON.parse(readFileSync(new URL('../data/text/es/crops.json', import.meta.url), 'utf8'));
 
 describe('text', () => {
-  it('valida el ejemplo cuando el JSON es el de data/text/crops.json', () => {
+  it('valida el ejemplo cuando el JSON es el de data/text/es/crops.json', () => {
     expect(textSchema.safeParse(example).success).toBe(true);
   });
 

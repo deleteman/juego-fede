@@ -7,7 +7,7 @@ paths:
 - Un JSON por entidad en `data/<tipo>/<id>.json`; un esquema zod por tipo en `schemas/<tipo>.ts`; `pnpm content:build` valida y genera `generated/bundle.ts` (nunca editar a mano).
 - Ids en kebab-case, estables para siempre. Renombrar está prohibido; se añade `deprecated: true` y un `replacedBy`.
 - Todo número de balance vive aquí. Un cambio de balance es un commit `content:` que no toca TypeScript.
-- Textos visibles en español en `data/text/*.json` por clave (`ui.inventory.title`). Las claves se referencian desde código; el texto nunca.
+- Textos visibles por idioma en `data/text/<locale>/*.json` por clave (`ui.inventory.title`); idiomas en `data/config/i18n.json` y todos con las mismas claves que el de referencia (`es`). El código usa `t(key, params)` de `createTranslator`; el texto nunca. Plurales con claves `.one`/`.other` y `count`.
 - Cada tipo nuevo lleva: esquema, un ejemplo válido, un test de que el ejemplo valida, y un test de que un campo mal tipado falla.
 - Antes de dar por hecho: `pnpm content:check`. El bundle se importa congelado (`Object.freeze` profundo) en `sim` y `game`.
 - Documentar cada campo del esquema con `.describe()`; de ahí se genera la referencia para el diseñador.

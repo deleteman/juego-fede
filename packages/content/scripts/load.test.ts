@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,9 +47,30 @@ describe('load', () => {
 
   it('falla cuando un cultivo apunta a un texto que no existe', () => {
     const dir = copy();
-    writeFileSync(join(dir, 'data/text/crops.json'), JSON.stringify({ 'crop.wheat.name': 'Trigo' }));
+    writeFileSync(join(dir, 'data/text/es/crops.json'), JSON.stringify({ 'crop.wheat.name': 'Trigo' }));
     const result = loadContent(dir);
     expect(!result.ok && result.issues.some((i) => i.path === 'nameKey')).toBe(true);
+  });
+
+  it('agrupa los textos por idioma cuando data/ es válido', () => {
+    const result = loadContent(root);
+    expect(result.ok && result.bundle.text['es']?.['crop.wheat.name']).toBe('Trigo');
+  });
+
+  it('falla cuando a un idioma le falta una clave o le sobra otra', () => {
+    const dir = copy();
+    writeFileSync(join(dir, 'data/config/i18n.json'), JSON.stringify({ defaultLocale: 'es', locales: ['es', 'en'] }));
+    mkdirSync(join(dir, 'data/text/en'));
+    writeFileSync(
+      join(dir, 'data/text/en/crops.json'),
+      JSON.stringify({ 'crop.wheat.name': 'Wheat', 'crop.x.y': 'X' }),
+    );
+    const result = loadContent(dir);
+    const issues = result.ok ? [] : result.issues;
+    expect(issues).toContainEqual(
+      expect.objectContaining({ path: 'crop.sunflower.name', message: 'falta la traducción' }),
+    );
+    expect(issues).toContainEqual(expect.objectContaining({ path: 'crop.x.y' }));
   });
 
   it('falla cuando el JSON no se puede parsear', () => {
