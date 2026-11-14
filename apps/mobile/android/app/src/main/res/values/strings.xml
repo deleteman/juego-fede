@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Barbecho</string>
+    <string name="title_activity_main">Barbecho</string>
+    <string name="package_name">com.barbecho.app</string>
+    <string name="custom_url_scheme">com.barbecho.app</string>
+</resources>
