@@ -2,6 +2,10 @@
   "name": "barbecho",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.18.0",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "pnpm --filter @barbecho/game dev",
     "build": "pnpm content:build && pnpm --filter @barbecho/game build",
@@ -22,6 +26,17 @@
     "smoke": "playwright test -c tests/smoke/playwright.config.ts",
     "mobile:sync": "pnpm build && pnpm --filter @barbecho/mobile exec cap sync",
     "mobile:android": "pnpm --filter @barbecho/mobile exec cap open android",
-    "mobile:ios": "pnpm --filter @barbecho/mobile exec cap open ios"
+    "mobile:ios": "pnpm --filter @barbecho/mobile exec cap open ios",
+    "format": "prettier --check .",
+    "format:write": "prettier --write ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.2",
+    "vitest": "5.1.0"
   }
 }
