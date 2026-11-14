@@ -47,13 +47,22 @@ function fail(title, out) {
 const pkgMatch = rel.match(/^(packages\/[^/]+|tests)\//);
 
 if (/\.(ts|tsx)$/.test(rel) && pkgMatch) {
-  const lint = run('pnpm', ['exec', 'eslint', '--no-warn-ignored', '--format', 'unix', rel]);
+  const lint = run('pnpm', ['exec', 'eslint', '--no-warn-ignored', rel]);
   if (!lint.ok) fail(`ESLint en ${rel}:`, lint.out);
 
   const pkgDir = pkgMatch[1];
   const tsconfig = path.join(root, pkgDir, 'tsconfig.json');
   if (existsSync(tsconfig)) {
-    const tsc = run('pnpm', ['exec', 'tsc', '--noEmit', '--incremental', '--pretty', 'false', '-p', path.join(pkgDir, 'tsconfig.json')]);
+    const tsc = run('pnpm', [
+      'exec',
+      'tsc',
+      '--noEmit',
+      '--incremental',
+      '--pretty',
+      'false',
+      '-p',
+      path.join(pkgDir, 'tsconfig.json'),
+    ]);
     if (!tsc.ok) fail(`Typecheck en ${pkgDir}:`, tsc.out);
   }
   process.exit(0);

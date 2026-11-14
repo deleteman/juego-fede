@@ -4,7 +4,16 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', 'packages/content/generated/**', 'apps/mobile/android/**', 'apps/mobile/ios/**', '.bench/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      'packages/content/generated/**',
+      'apps/mobile/android/**',
+      'apps/mobile/ios/**',
+      '.bench/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   {
@@ -36,16 +45,26 @@ export default tseslint.config(
         'error',
         { object: 'Math', property: 'random', message: 'Usa ctx.rng (determinismo).' },
         { object: 'Date', property: 'now', message: 'Usa world.tick.' },
-        { object: 'JSON', property: 'parse', message: 'El contenido llega ya parseado y congelado desde @barbecho/content.' },
+        {
+          object: 'JSON',
+          property: 'parse',
+          message: 'El contenido llega ya parseado y congelado desde @barbecho/content.',
+        },
       ],
       'no-restricted-imports': [
         'error',
         {
           patterns: [
             { group: ['phaser', 'phaser/*'], message: 'La sim no importa el motor.' },
-            { group: ['@barbecho/game', '@barbecho/game/*'], message: 'La dependencia va de game a sim, nunca al revés.' },
+            {
+              group: ['@barbecho/game', '@barbecho/game/*'],
+              message: 'La dependencia va de game a sim, nunca al revés.',
+            },
             { group: ['@capacitor/*'], message: 'La plataforma vive en game.' },
-            { group: ['node:*', 'fs', 'path', 'os'], message: 'La sim corre igual en worker, navegador y Node: sin APIs de Node.' },
+            {
+              group: ['node:*', 'fs', 'path', 'os'],
+              message: 'La sim corre igual en worker, navegador y Node: sin APIs de Node.',
+            },
           ],
         },
       ],
@@ -54,5 +73,14 @@ export default tseslint.config(
   {
     files: ['**/*.test.ts', '**/*.bench.ts', 'tests/**/*.ts', 'packages/tools/**/*.{ts,mjs}'],
     rules: { 'no-console': 'off' },
+  },
+  {
+    // Scripts JS (hooks, configs): sin reglas tipadas (no hay tipos que comprobar) y con globals de Node.
+    files: ['**/*.{js,mjs}'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      ...tseslint.configs.disableTypeChecked.languageOptions,
+      globals: { process: 'readonly', console: 'readonly' },
+    },
   },
 );
