@@ -10,7 +10,7 @@
     "dev": "pnpm --filter @barbecho/game dev",
     "build": "pnpm content:build && pnpm --filter @barbecho/game build",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm bench:check",
-    "typecheck": "pnpm -r --parallel exec tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.json && pnpm -r --parallel exec tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run --reporter=dot",
     "test:sim": "vitest run --reporter=dot --config vitest.sim.config.ts",
