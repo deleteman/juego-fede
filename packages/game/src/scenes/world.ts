@@ -34,6 +34,8 @@ export class WorldScene extends Phaser.Scene {
   override update(_time: number, delta: number): void {
     const now = performance.now();
     if (this.app.client.sample(now, this.frame)) {
+      // Marca para el smoke (tests/smoke): ms desde la navegación hasta el primer frame con mundo.
+      document.body.dataset['firstFrame'] ??= String(Math.round(now));
       // Posición en tiles → píxeles; el sprite está centrado en su tile.
       this.player.setPosition(this.frame.playerX * TILE + TILE / 2, this.frame.playerY * TILE + TILE / 2);
     }

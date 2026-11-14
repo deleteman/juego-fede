@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .bench/last.json
+.bench/run.json
 packages/content/generated/
 apps/mobile/android/app/build/
 apps/mobile/ios/App/Pods/
@@ -8,3 +9,5 @@ apps/mobile/ios/App/Pods/
 .DS_Store
 # Memoria local de Claude Code que no debe viajar con el repo
 .claude/settings.local.json
+test-results/
+playwright-report/
