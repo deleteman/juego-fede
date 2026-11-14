@@ -1,5 +1,6 @@
 // Servicios compartidos entre escenas, creados una vez en main.ts y pasados por constructor.
 import type { SimClient } from './bridge/client';
+import type { OrientationControl } from './platform/orientation';
 import type { RenderProbe } from './render/render-probe';
 import type { FrameStats } from './ui/frame-stats';
 import type { PerfRecorder } from './ui/perf-report';
@@ -10,6 +11,8 @@ export type App = {
   readonly probe: RenderProbe;
   /** Grabación de 60 s para el informe de rendimiento (overlay → "medir"). */
   readonly perf: PerfRecorder;
+  /** Cada escena pide su orientación al arrancar (World: horizontal). */
+  readonly orientation: OrientationControl;
   readonly devTools: boolean;
   /** Commit del build (VITE_COMMIT) o 'dev'. */
   readonly commit: string;

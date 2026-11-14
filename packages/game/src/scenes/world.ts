@@ -18,6 +18,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.app.orientation.set('landscape');
     const map = this.make.tilemap({ key: ASSETS.map });
     const tileset = map.addTilesetImage('kenney-1bit', ASSETS.sheet);
     if (tileset === null) throw new Error('tileset kenney-1bit no encontrado en el mapa');

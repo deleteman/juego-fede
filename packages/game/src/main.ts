@@ -2,6 +2,7 @@
 import * as Phaser from 'phaser';
 import { BASE_HEIGHT, BASE_WIDTH, type App } from './app';
 import { startSim } from './bridge/start';
+import { createOrientation, nativeOrientationPort } from './platform/orientation';
 import { attachRenderProbe, createRenderProbe } from './render/render-probe';
 import { BootScene } from './scenes/boot';
 import { PreloadScene } from './scenes/preload';
@@ -17,6 +18,7 @@ const app: App = {
   frameStats: createFrameStats(),
   probe: createRenderProbe(),
   perf: createPerfRecorder(),
+  orientation: createOrientation(nativeOrientationPort()),
   // En el APK de pruebas `pnpm mobile:apk` lo activa con VITE_DEVTOOLS=1.
   devTools: import.meta.env.DEV || import.meta.env.VITE_DEVTOOLS === '1',
   commit: import.meta.env.VITE_COMMIT ?? 'dev',
