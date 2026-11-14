@@ -18,7 +18,7 @@ importers:
         specifier: 10.15.0
         version: 10.15.0
       fast-check:
-        specifier: ^4.10.2
+        specifier: 4.10.2
         version: 4.10.2
       prettier:
         specifier: 3.10.1
@@ -35,7 +35,14 @@ importers:
 
   packages/content: {}
 
-  packages/game: {}
+  packages/game:
+    dependencies:
+      '@barbecho/content':
+        specifier: workspace:*
+        version: link:../content
+      '@barbecho/sim':
+        specifier: workspace:*
+        version: link:../sim
 
   packages/sim: {}
 

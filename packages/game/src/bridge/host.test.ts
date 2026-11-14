@@ -1,0 +1,48 @@
+import { CONTENT } from '@barbecho/content';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createSimHost } from './host';
+import type { FromWorker } from './protocol';
+
+const ports: MessagePort[] = [];
+
+function channel(): [MessagePort, MessagePort] {
+  const { port1, port2 } = new MessageChannel();
+  ports.push(port1, port2);
+  return [port1, port2];
+}
+
+async function until(cond: () => boolean): Promise<void> {
+  for (let i = 0; i < 200; i++) {
+    if (cond()) return;
+    await new Promise((r) => setTimeout(r, 1));
+  }
+  throw new Error('la condición no se cumplió a tiempo');
+}
+
+afterEach(() => {
+  for (const p of ports.splice(0)) p.close();
+});
+
+describe('host', () => {
+  it('reutiliza los buffers cuando el cliente los devuelve', async () => {
+    const [main, worker] = channel();
+    const host = createSimHost(worker, 7, CONTENT);
+    let received = 0;
+    main.onmessage = (event: MessageEvent<FromWorker>) => {
+      received++;
+      main.postMessage({ kind: 'recycle', buf: event.data.buf }, [event.data.buf]);
+    };
+    for (let i = 0; i < 20; i++) {
+      host.step();
+      await until(() => received === i + 1 && host.stats().free > 0);
+    }
+    expect(host.stats()).toMatchObject({ tick: 20, allocated: 1, dropped: 0 });
+  });
+
+  it('se salta la publicación sin reservar más cuando no vuelve ningún buffer', () => {
+    const [, worker] = channel();
+    const host = createSimHost(worker, 7, CONTENT);
+    for (let i = 0; i < 10; i++) host.step();
+    expect(host.stats()).toMatchObject({ tick: 10, allocated: 3, dropped: 7 });
+  });
+});
