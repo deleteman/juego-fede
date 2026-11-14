@@ -1,13 +1,25 @@
 // Builders de estado mínimo para tests de la sim.
-import { createCtx, tick, type System } from '../src/tick';
-import { createWorld, type World } from '../src/world/world';
+import type { Command } from '../src/core/commands';
+import { createCtx, SYSTEMS, tick, type SimContent, type System, type TickCtx } from '../src/tick';
+import { applyCommand, createWorld, type World } from '../src/world/world';
 
-export type WorldSpec = { seed?: number; tick?: number };
+/** Contenido de tests: números redondos, independientes del balance real. */
+export const TEST_CONTENT: SimContent = Object.freeze({ playerSpeed: 0.5, ticksPerDay: 100 });
+
+export type WorldSpec = { seed?: number; tick?: number; player?: { x: number; y: number } };
 
 export function worldWith(spec: WorldSpec = {}): World {
   const world = createWorld(spec.seed ?? 7);
   world.tick = spec.tick ?? 0;
+  if (spec.player !== undefined) {
+    world.player.x = spec.player.x;
+    world.player.y = spec.player.y;
+  }
   return world;
+}
+
+export function ctxFor(world: World, content: SimContent = TEST_CONTENT): TickCtx {
+  return createCtx(world, content);
 }
 
 /** Sistema de prueba: tira de su secuencia cada tick y emite eventos encadenados por causa. */
@@ -19,14 +31,24 @@ export const probeSystem: System = (_world, ctx) => {
   }
 };
 
-/** Avanza `ticks` ticks sobre `world` (o uno nuevo con `seed`) con los sistemas dados. */
-export function runTicks(
-  seedOrWorld: number | World,
-  ticks: number,
-  systems: readonly System[] = [probeSystem],
-): World {
+/** Comandos que un jugador scripteado envía antes del tick `t`. */
+export type Script = (t: number) => Command | null;
+
+/** Guion determinista que gira el joystick cada 37 ticks. */
+export const wanderScript: Script = (t) =>
+  t % 37 === 0 ? { type: 'setMoveIntent', dx: Math.cos(t), dy: Math.sin(t) } : null;
+
+export type RunOptions = { systems?: readonly System[]; script?: Script };
+
+/** Avanza `ticks` ticks sobre `world` (o uno nuevo con `seed`); por defecto SYSTEMS + probe. */
+export function runTicks(seedOrWorld: number | World, ticks: number, options: RunOptions = {}): World {
   const world = typeof seedOrWorld === 'number' ? worldWith({ seed: seedOrWorld }) : seedOrWorld;
-  const ctx = createCtx(world, {});
-  for (let i = 0; i < ticks; i++) tick(world, ctx, systems);
+  const systems = options.systems ?? [...SYSTEMS, probeSystem];
+  const ctx = ctxFor(world);
+  for (let i = 0; i < ticks; i++) {
+    const command = options.script?.(world.tick) ?? null;
+    if (command !== null) applyCommand(world, command);
+    tick(world, ctx, systems);
+  }
   return world;
 }

@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runTicks, worldWith } from '../../tests/builders';
 import { applyCommand, type World } from '../world/world';
+import type { Command } from './commands';
 import { hashWorld } from './hash';
 import { deserialize, serialize } from './serialize';
 
@@ -10,6 +11,11 @@ function roundTrip(world: World): World {
   if (!result.ok) throw new Error(result.reason);
   return result.world;
 }
+
+const commandArb: fc.Arbitrary<Command> = fc.oneof(
+  fc.constant<Command>({ type: 'noop' }),
+  fc.record({ dx: fc.double(), dy: fc.double() }).map(({ dx, dy }): Command => ({ type: 'setMoveIntent', dx, dy })),
+);
 
 const worldArb = fc
   .record({
@@ -20,15 +26,37 @@ const worldArb = fc
       fc.stringMatching(/^[a-z.]{1,24}$/),
       fc.array(fc.integer({ min: 0, max: 0xffffffff }), { minLength: 4, maxLength: 4 }),
     ),
-    commands: fc.nat({ max: 20 }),
+    player: fc.tuple(fc.double(), fc.double(), fc.double(), fc.double()),
+    commands: fc.array(commandArb, { maxLength: 20 }),
   })
-  .map(({ seed, tick, nextEventId, streams, commands }): World => {
+  .map(({ seed, tick, nextEventId, streams, player, commands }): World => {
     const world = worldWith({ seed, tick });
     world.nextEventId = nextEventId;
+    [world.player.x, world.player.y, world.player.intentX, world.player.intentY] = player;
     for (const [name, words] of Object.entries(streams)) world.rng.set(name, Uint32Array.from(words));
-    for (let i = 0; i < commands; i++) applyCommand(world, { type: 'noop' });
+    for (const command of commands) applyCommand(world, command);
     return world;
   });
+
+/** Guardado v1 a mano: sin jugador, una secuencia 'probe' y un noop en cola. */
+function v1Save(): ArrayBuffer {
+  const buf = new ArrayBuffer(6 + 12 + 2 + (1 + 5 + 16) + 4 + 1);
+  const view = new DataView(buf);
+  let o = 0;
+  view.setUint32(o, 0x43425242, true);
+  view.setUint16((o += 4), 1, true);
+  view.setUint32((o += 2), 7, true);
+  view.setUint32((o += 4), 42, true);
+  view.setUint32((o += 4), 3, true);
+  view.setUint16((o += 4), 1, true);
+  view.setUint8((o += 2), 5);
+  o += 1;
+  for (const c of 'probe') view.setUint8(o++, c.charCodeAt(0));
+  for (let w = 1; w <= 4; w++, o += 4) view.setUint32(o, w, true);
+  view.setUint32(o, 1, true);
+  view.setUint8(o + 4, 0);
+  return buf;
+}
 
 describe('serialize', () => {
   it('conserva el World completo cuando se guarda y se carga', () => {
@@ -53,6 +81,16 @@ describe('serialize', () => {
     const b = worldWith();
     b.rng.set('zombies', Uint32Array.of(5, 6, 7, 8)).set('farm', Uint32Array.of(1, 2, 3, 4));
     expect(hashWorld(a)).toBe(hashWorld(b));
+  });
+
+  it('migra un guardado v1 con el jugador quieto en el origen cuando se carga', () => {
+    const result = deserialize(v1Save());
+    if (!result.ok) throw new Error(result.reason);
+    const expected = worldWith({ seed: 7, tick: 42 });
+    expected.nextEventId = 3;
+    expected.rng.set('probe', Uint32Array.of(1, 2, 3, 4));
+    applyCommand(expected, { type: 'noop' });
+    expect(result.world).toEqual(expected);
   });
 
   it('rechaza el guardado cuando la versión es desconocida', () => {

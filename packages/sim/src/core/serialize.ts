@@ -1,35 +1,46 @@
 // Guardado binario little-endian con versión (ADR 0002).
-// v1: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
+// v2: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
+//     · player (x, y, intentX, intentY) 4×f64
 //     · rngCount u16 · [nameLen u8 · name ascii · 4×u32]* (ordenado por nombre)
-//     · cmdCount u32 · [opcode u8]*
-import type { World } from '../world/world';
-import { COMMAND_OPCODES, commandFromOpcode, type Command } from './commands';
+//     · cmdCount u32 · [opcode u8 · payload]*
+// v1: igual que v2 sin el bloque player (el jugador aún no existía).
+import { createPlayer, type Player, type World } from '../world/world';
+import { commandPayloadSize, readCommand, writeCommand, type Command } from './commands';
 import { asciiBytes, type RngStates } from './rng';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
+const HEADER = 6;
 
 export type DeserializeResult = { ok: true; world: World } | { ok: false; reason: string };
 
 export function serialize(world: World): ArrayBuffer {
   const names = [...world.rng.keys()].sort();
   const encoded = names.map(asciiBytes);
-  let size = 4 + 2 + 4 + 4 + 4 + 2 + 4 + world.commands.length;
+  let size = HEADER + 12 + 32 + 2 + 4;
   for (const bytes of encoded) {
     if (bytes.length > 255) throw new Error('nombre de secuencia de más de 255 bytes');
     size += 1 + bytes.length + 16;
   }
+  for (const command of world.commands) size += 1 + commandPayloadSize(command);
 
   const buf = new ArrayBuffer(size);
   const view = new DataView(buf);
   const u8 = new Uint8Array(buf);
-  let o = 0;
-  view.setUint32(o, MAGIC, true);
-  view.setUint16((o += 4), SCHEMA_VERSION, true);
-  view.setUint32((o += 2), world.seed, true);
-  view.setUint32((o += 4), world.tick, true);
-  view.setUint32((o += 4), world.nextEventId, true);
-  view.setUint16((o += 4), names.length, true);
+  view.setUint32(0, MAGIC, true);
+  view.setUint16(4, SCHEMA_VERSION, true);
+  let o = HEADER;
+  view.setUint32(o, world.seed, true);
+  view.setUint32(o + 4, world.tick, true);
+  view.setUint32(o + 8, world.nextEventId, true);
+  o += 12;
+  const p = world.player;
+  view.setFloat64(o, p.x, true);
+  view.setFloat64(o + 8, p.y, true);
+  view.setFloat64(o + 16, p.intentX, true);
+  view.setFloat64(o + 24, p.intentY, true);
+  o += 32;
+  view.setUint16(o, names.length, true);
   o += 2;
   for (let i = 0; i < names.length; i++) {
     const bytes = encoded[i] ?? new Uint8Array(0);
@@ -41,20 +52,18 @@ export function serialize(world: World): ArrayBuffer {
   }
   view.setUint32(o, world.commands.length, true);
   o += 4;
-  for (const command of world.commands) view.setUint8(o++, COMMAND_OPCODES[command.type]);
+  for (const command of world.commands) o = writeCommand(view, o, command);
   return buf;
 }
 
-/** Lector de v1. Cuando exista v2, `readV1` seguirá devolviendo el World actual. */
-function readV1(view: DataView, start: number): DeserializeResult {
+type Read<T> = { ok: true; value: T; next: number } | { ok: false; reason: string };
+
+function readStreams(view: DataView, start: number): { value: RngStates; next: number } {
   let o = start;
-  const seed = view.getUint32(o, true);
-  const tick = view.getUint32((o += 4), true);
-  const nextEventId = view.getUint32((o += 4), true);
-  const rngCount = view.getUint16((o += 4), true);
+  const count = view.getUint16(o, true);
   o += 2;
   const rng: RngStates = new Map();
-  for (let i = 0; i < rngCount; i++) {
+  for (let i = 0; i < count; i++) {
     const len = view.getUint8(o++);
     let name = '';
     for (let c = 0; c < len; c++) name += String.fromCharCode(view.getUint8(o++));
@@ -62,32 +71,66 @@ function readV1(view: DataView, start: number): DeserializeResult {
     for (let w = 0; w < 4; w++, o += 4) state[w] = view.getUint32(o, true);
     rng.set(name, state);
   }
-  const cmdCount = view.getUint32(o, true);
-  o += 4;
-  const commands: Command[] = [];
-  for (let i = 0; i < cmdCount; i++) {
-    const op = view.getUint8(o++);
-    const command = commandFromOpcode(op);
-    if (command === null) return { ok: false, reason: `opcode de comando desconocido: ${op}` };
-    commands.push(command);
-  }
-  if (o !== view.byteLength) return { ok: false, reason: 'bytes sobrantes tras el guardado' };
-  return { ok: true, world: { seed, tick, nextEventId, rng, commands } };
+  return { value: rng, next: o };
 }
 
-const READERS: Readonly<Record<number, (view: DataView, start: number) => DeserializeResult>> = {
-  1: readV1,
+function readCommands(view: DataView, start: number): Read<Command[]> {
+  let o = start;
+  const count = view.getUint32(o, true);
+  o += 4;
+  const commands: Command[] = [];
+  for (let i = 0; i < count; i++) {
+    const read = readCommand(view, o);
+    if (read === null) return { ok: false, reason: `opcode de comando desconocido: ${view.getUint8(o)}` };
+    commands.push(read.command);
+    o = read.next;
+  }
+  return { ok: true, value: commands, next: o };
+}
+
+function readPlayer(view: DataView, o: number): Player {
+  return {
+    x: view.getFloat64(o, true),
+    y: view.getFloat64(o + 8, true),
+    intentX: view.getFloat64(o + 16, true),
+    intentY: view.getFloat64(o + 24, true),
+  };
+}
+
+/** Cuerpo común; `withPlayer` es false para v1, que migra con el jugador por defecto. */
+function readBody(view: DataView, withPlayer: boolean): DeserializeResult {
+  let o = HEADER;
+  const seed = view.getUint32(o, true);
+  const tick = view.getUint32(o + 4, true);
+  const nextEventId = view.getUint32(o + 8, true);
+  o += 12;
+  let player = createPlayer();
+  if (withPlayer) {
+    player = readPlayer(view, o);
+    o += 32;
+  }
+  const rng = readStreams(view, o);
+  const commands = readCommands(view, rng.next);
+  if (!commands.ok) return commands;
+  if (commands.next !== view.byteLength) return { ok: false, reason: 'bytes sobrantes tras el guardado' };
+  return { ok: true, world: { seed, tick, nextEventId, player, rng: rng.value, commands: commands.value } };
+}
+
+/** Un lector por versión; todos devuelven el World actual. */
+const READERS: Readonly<Record<number, (view: DataView) => DeserializeResult>> = {
+  1: (view) => readBody(view, false),
+  2: (view) => readBody(view, true),
 };
 
 export function deserialize(buf: ArrayBuffer): DeserializeResult {
   const view = new DataView(buf);
-  if (view.byteLength < 6) return { ok: false, reason: 'guardado truncado' };
+  if (view.byteLength < HEADER) return { ok: false, reason: 'guardado truncado' };
   if (view.getUint32(0, true) !== MAGIC) return { ok: false, reason: 'no es un guardado de Barbecho' };
   const version = view.getUint16(4, true);
   const reader = READERS[version];
   if (reader === undefined) return { ok: false, reason: `versión de guardado desconocida: ${version}` };
   try {
-    return reader(view, 6);
+    return reader(view);
   } catch (e) {
     // DataView lanza RangeError al leer fuera del buffer.
     if (e instanceof RangeError) return { ok: false, reason: 'guardado truncado' };

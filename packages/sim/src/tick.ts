@@ -1,11 +1,15 @@
 // Un paso de simulación: comandos, después sistemas en orden fijo, después avanza el reloj.
-import type { Command } from './core/commands';
+import { applyQueued } from './core/apply-command';
 import { createEmitter, type Emit, type SimEvent } from './core/events';
 import { createRng, type Rng } from './core/rng';
+import { updateMovement } from './systems/movement';
 import type { World } from './world/world';
 
-/** Se sustituye por el bundle tipado de @barbecho/content cuando exista. */
-export type SimContent = Readonly<Record<string, never>>;
+/** Lo que la sim lee de @barbecho/content; en la 0.5 pasa a ser el tipo del bundle. */
+export type SimContent = {
+  readonly playerSpeed: number;
+  readonly ticksPerDay: number;
+};
 
 export type TickCtx = {
   readonly world: World;
@@ -20,7 +24,9 @@ export type TickCtx = {
 export type System = (world: World, ctx: TickCtx) => void;
 
 /** Orden fijo de sistemas. Cambiarlo cambia los goldens: explicar el porqué en el commit. */
-export const SYSTEMS: readonly System[] = [];
+export const SYSTEMS: readonly System[] = [
+  updateMovement, // primero: el resto lee la posición ya actualizada
+];
 
 export type CtxOptions = { log?: (msg: string) => void };
 
@@ -39,20 +45,13 @@ export function createCtx(world: World, content: SimContent, options: CtxOptions
   };
 }
 
-function applyQueued(command: Command): void {
-  switch (command.type) {
-    case 'noop':
-      return;
-  }
-}
-
 /** `systems` solo se pasa en tests; el juego usa siempre SYSTEMS. */
 export function tick(world: World, ctx: TickCtx, systems: readonly System[] = SYSTEMS): void {
   if (ctx.world !== world) throw new Error('TickCtx creado para otro World');
   ctx.events.length = 0;
   for (let i = 0; i < world.commands.length; i++) {
     const command = world.commands[i];
-    if (command !== undefined) applyQueued(command);
+    if (command !== undefined) applyQueued(world, command);
   }
   world.commands.length = 0;
   for (let i = 0; i < systems.length; i++) systems[i]?.(world, ctx);
