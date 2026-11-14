@@ -1,2 +1,3 @@
-// Scripts headless (run-days, dump-chronicle, balance-report) llegan en la tarea 0.6.
-export const TOOLS_READY = false;
+// API reutilizable de las herramientas headless (los scripts CLI viven al lado y no se exportan).
+export { simulate, percentile, type SimulateOptions } from './simulate';
+export { formatChronicle, clock } from './chronicle-format';
