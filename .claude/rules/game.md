@@ -1,0 +1,17 @@
+---
+paths:
+  - "packages/game/**"
+---
+# Reglas del cliente Phaser
+
+- Phaser dibuja e interpreta input; ninguna regla de juego vive aquí. Si una condición de juego aparece en `game`, se mueve a `sim` y aquí queda solo la lectura del snapshot.
+- Render a 480×270 en una `RenderTexture` escalada con filtro nearest; `pixelArt: true`, `roundPixels: true`. No cambiar la resolución base sin ADR.
+- Un atlas por capa (suelo, agentes, objetos, UI). Pools para sprites, textos y partículas; nunca `create`/`destroy` por frame.
+- Puente (`src/bridge`): recibe snapshots como `ArrayBuffer` a 10 Hz e interpola; envía comandos tipados (`src/bridge/commands.ts`). Nada de JSON por frame.
+- Escenas: `Boot`, `Preload`, `World`, `UI` (overlay). El estado de la UI es un objeto plano; los callbacks solo despachan comandos.
+- Controles táctiles propios en `src/input`: joystick con zona muerta, botón contextual grande, swipe para esquivar, toque rápido para agarrón y vínculo. Sin addons de input.
+- Overlay de debug (tecla F3 o tres dedos): fps, ms de render, ms de tick, agentes, draw calls, memoria. Siempre disponible en builds de desarrollo.
+- Shaders solo en `src/render/shaders`, solo para noche y luces. Nada de lógica en shaders.
+- Textos visibles desde `content/text`; ningún string de juego en código.
+- Audio por `src/audio` (capa propia sobre WebAudio): desbloqueo con el primer toque, pools de fuentes, ducking. No llamar a WebAudio directamente desde escenas.
+- Cada escena tiene un smoke en `tests/smoke` que la abre y comprueba que no hay errores de consola.

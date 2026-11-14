@@ -1,0 +1,20 @@
+---
+paths:
+  - "packages/sim/**"
+---
+# Reglas de la simulación
+
+- Pura: sin DOM, Phaser, `Date`, `Math.random`, `setTimeout`, `fetch`, `console`. Logs por `ctx.log`, azar por `ctx.rng`, tiempo por `world.tick`.
+- Un sistema = `export function updateX(world: World, ctx: TickCtx): void` en `src/systems/x.ts`. Sin clases para entidades ni sistemas.
+- Orden de sistemas fijo en `src/tick.ts`; si cambia, comentar por qué en el mismo commit.
+- Entidades en struct of arrays: una tabla por tipo de agente con `Float32Array`/`Int32Array`/`Uint8Array` por campo e índices estables. Borrar = swap-remove con remap de ids.
+- Campos (olor, esporas, luz, calor de fama): `Float32Array` con doble buffer; celda = 4×4 tiles; cero `new` dentro del tick.
+- Azar: `ctx.rng.for('zombies')` da la secuencia del sistema; añadir un sistema no cambia los resultados de los demás.
+- Eventos: `ctx.emit({ type, actors, cause })` en todo cambio observable; `cause` = id del evento que lo provocó. La Crónica y los tests leen esto.
+- Contenido solo desde `ctx.content` (congelado). Ninguna constante de balance en código: si un número se puede querer ajustar, va a content.
+- Comandos del jugador se aplican al inicio del tick desde una cola; nunca mutar el estado desde fuera del tick.
+- Serialización: `serialize(world)`/`deserialize(buf)` versionados; cada campo nuevo sube `SCHEMA_VERSION` y añade su migración y su test de ida y vuelta.
+- Complejidad por tick: O(agentes) u O(celdas). Vecinos siempre por `core/spatial-hash.ts`; nada O(n²).
+- Test obligatorio por sistema: casos unitarios con builders de `tests/builders.ts` + determinismo (mismo seed ⇒ mismo `hashWorld` a 1.000 ticks).
+- Hot paths (`fields`, `zombies`, `spatial-hash`, `traps`) llevan `*.bench.ts` con presupuesto de `docs/PERF-BUDGETS.md`.
+- La API pública es `src/index.ts`: `createWorld`, `tick`, `applyCommand`, `snapshot`, `serialize`, `deserialize`. `game` y `tools` no importan nada más.

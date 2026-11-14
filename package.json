@@ -1,0 +1,27 @@
+{
+  "name": "barbecho",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @barbecho/game dev",
+    "build": "pnpm content:build && pnpm --filter @barbecho/game build",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm bench:check",
+    "typecheck": "pnpm -r --parallel exec tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run --reporter=dot",
+    "test:sim": "vitest run --reporter=dot --config vitest.sim.config.ts",
+    "bench": "vitest bench --run",
+    "bench:check": "node packages/tools/src/bench-check.mjs",
+    "bench:baseline": "node packages/tools/src/bench-check.mjs --save-baseline",
+    "bench:alloc": "node --expose-gc packages/tools/src/alloc-check.mjs",
+    "days": "tsx packages/tools/src/run-days.ts",
+    "chronicle": "tsx packages/tools/src/dump-chronicle.ts",
+    "balance": "tsx packages/tools/src/balance-report.ts",
+    "content:check": "pnpm --filter @barbecho/content check",
+    "content:build": "pnpm --filter @barbecho/content build",
+    "smoke": "playwright test -c tests/smoke/playwright.config.ts",
+    "mobile:sync": "pnpm build && pnpm --filter @barbecho/mobile exec cap sync",
+    "mobile:android": "pnpm --filter @barbecho/mobile exec cap open android",
+    "mobile:ios": "pnpm --filter @barbecho/mobile exec cap open ios"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(node packages/tools/*)"
+    ],
+    "deny": [
+      "Read(./node_modules/**)",
+      "Read(./**/node_modules/**)",
+      "Read(./**/dist/**)",
+      "Read(./**/*.png)",
+      "Read(./**/*.aseprite)",
+      "Read(./**/*.ase)",
+      "Read(./**/*.ogg)",
+      "Read(./**/*.m4a)",
+      "Read(./pnpm-lock.yaml)",
+      "Read(./packages/content/generated/**)",
+      "Read(./apps/mobile/android/**)",
+      "Read(./apps/mobile/ios/**)",
+      "Bash(rm -rf *)",
+      "Bash(git push --force*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node packages/tools/hooks/guard-paths.mjs"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node packages/tools/hooks/check-file.mjs",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+# Reglas aprendidas
+
+Una línea por regla, imperativa: qué hacer la próxima vez, no qué pasó. Máximo 40 líneas; al superarlas, `/retro` mueve las más antiguas o ya absorbidas a `docs/LEARNINGS.md`. Formato: `- [AAAA-MM-DD] <regla>. (<contexto en tres palabras>)`. Una regla que falla por segunda vez se marca `(reincidente)` y se convierte en hook, test o regla de lint.
+
+- [2026-11-14] Todo desbloqueo se diseña como un verbo nuevo, nunca como un "+X %"; si una tarea lo pide, proponer el verbo equivalente. (GDD, pilares)
+- [2026-11-14] Las decisiones se proponen en una línea con una recomendación y se espera el OK; no se implementan dos alternativas. (forma de trabajo)
