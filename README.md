@@ -15,7 +15,7 @@ chmod +x init.sh && ./init.sh
 claude
 ```
 
-En Windows, `init.sh` corre en Git Bash o WSL. Requisitos: Node 22 o superior (hay `.nvmrc` con 24), pnpm (`corepack enable`), git y Claude Code. Para el teléfono, Android Studio con SDK; Xcode y cuenta de desarrollador solo si es iPhone.
+En Windows, `init.sh` corre en Git Bash o WSL. Requisitos: Node 22.12 o superior (ver `.nvmrc`), pnpm (`corepack enable`), git y Claude Code. Para el teléfono, Android Studio con SDK; Xcode y cuenta de desarrollador solo si es iPhone.
 
 ## Qué contiene, separado por función
 
