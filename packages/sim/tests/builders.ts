@@ -1,10 +1,14 @@
 // Builders de estado mínimo para tests de la sim.
+import { CONTENT } from '@barbecho/content';
 import type { Command } from '../src/core/commands';
 import { createCtx, SYSTEMS, tick, type SimContent, type System, type TickCtx } from '../src/tick';
 import { applyCommand, createWorld, type World } from '../src/world/world';
 
-/** Contenido de tests: números redondos, independientes del balance real. */
-export const TEST_CONTENT: SimContent = Object.freeze({ playerSpeed: 0.5, ticksPerDay: 100 });
+/** Contenido de tests: el bundle real con números redondos en config, independientes del balance. */
+export const TEST_CONTENT: SimContent = Object.freeze({
+  ...CONTENT,
+  config: Object.freeze({ ...CONTENT.config, playerSpeed: 0.5, ticksPerDay: 100 }),
+});
 
 export type WorldSpec = { seed?: number; tick?: number; player?: { x: number; y: number } };
 

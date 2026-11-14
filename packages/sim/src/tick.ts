@@ -3,13 +3,11 @@ import { applyQueued } from './core/apply-command';
 import { createEmitter, type Emit, type SimEvent } from './core/events';
 import { createRng, type Rng } from './core/rng';
 import { updateMovement } from './systems/movement';
+import type { Content } from '@barbecho/content';
 import type { World } from './world/world';
 
-/** Lo que la sim lee de @barbecho/content; en la 0.5 pasa a ser el tipo del bundle. */
-export type SimContent = {
-  readonly playerSpeed: number;
-  readonly ticksPerDay: number;
-};
+/** Bundle congelado de @barbecho/content; la sim solo lo lee por ctx.content. */
+export type SimContent = Content;
 
 export type TickCtx = {
   readonly world: World;

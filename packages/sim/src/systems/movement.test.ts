@@ -17,14 +17,14 @@ describe('movement', () => {
   it('avanza playerSpeed tiles por tick cuando el joystick está a fondo', () => {
     const world = worldWith({ player: { x: 2, y: 3 } });
     stepWith(world, 1, 0);
-    expect([world.player.x, world.player.y]).toEqual([2 + TEST_CONTENT.playerSpeed, 3]);
+    expect([world.player.x, world.player.y]).toEqual([2 + TEST_CONTENT.config.playerSpeed, 3]);
   });
 
   it('sigue moviéndose cuando no llega un comando nuevo', () => {
     const world = worldWith();
     stepWith(world, 0, 1);
     tick(world, ctxFor(world), [updateMovement]);
-    expect(world.player.y).toBeCloseTo(2 * TEST_CONTENT.playerSpeed);
+    expect(world.player.y).toBeCloseTo(2 * TEST_CONTENT.config.playerSpeed);
   });
 
   it('se para cuando la intención es cero', () => {
@@ -39,7 +39,7 @@ describe('movement', () => {
     const world = worldWith();
     stepWith(world, 30, 40);
     expect(Math.hypot(world.player.intentX, world.player.intentY)).toBeCloseTo(1);
-    expect(Math.hypot(world.player.x, world.player.y)).toBeCloseTo(TEST_CONTENT.playerSpeed);
+    expect(Math.hypot(world.player.x, world.player.y)).toBeCloseTo(TEST_CONTENT.config.playerSpeed);
   });
 
   it('ignora componentes no finitos cuando el comando trae NaN o Infinity', () => {

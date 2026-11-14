@@ -71,7 +71,13 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.test.ts', '**/*.bench.ts', 'tests/**/*.ts', 'packages/tools/**/*.{ts,mjs}'],
+    files: [
+      '**/*.test.ts',
+      '**/*.bench.ts',
+      'tests/**/*.ts',
+      'packages/tools/**/*.{ts,mjs}',
+      'packages/content/scripts/**/*.ts',
+    ],
     rules: { 'no-console': 'off' },
   },
   {

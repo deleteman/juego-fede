@@ -1,0 +1,9 @@
+{
+  "id": "sunflower",
+  "nameKey": "crop.sunflower.name",
+  "seasons": ["spring", "summer"],
+  "growthDays": 6,
+  "water": "low",
+  "sun": "high",
+  "fuel": true
+}

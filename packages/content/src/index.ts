@@ -1,14 +1,11 @@
-// Bundle de contenido congelado. Provisional hasta la tarea 0.5 (zod + content:build).
+// Bundle de contenido congelado, compilado por `pnpm content:build` desde data/.
+import { BUNDLE } from '../generated/bundle.ts';
+import type { Bundle } from '../schemas/index.ts';
+import { deepFreeze } from './freeze.ts';
+
+export type { Bundle as Content, Config, Crop, TextTable } from '../schemas/index.ts';
+export type { CropId } from '../generated/bundle.ts';
+
 export const CONTENT_VERSION = 1;
 
-export type Content = {
-  /** Tiles que avanza el jugador por tick (10 Hz) con el joystick a fondo. */
-  readonly playerSpeed: number;
-  /** Ticks que dura un día de juego: es la escala de tiempo. */
-  readonly ticksPerDay: number;
-};
-
-export const CONTENT: Content = Object.freeze({
-  playerSpeed: 0.4,
-  ticksPerDay: 9000,
-});
+export const CONTENT: Bundle = deepFreeze(BUNDLE);

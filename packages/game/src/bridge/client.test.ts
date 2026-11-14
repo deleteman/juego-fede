@@ -45,7 +45,7 @@ describe('client', () => {
     await until(() => host.stats().queued === 1);
     await stepAndWait(host, client);
     expect(client.latest().tick).toBe(2);
-    expect(client.latest().playerX).toBeCloseTo(CONTENT.playerSpeed);
+    expect(client.latest().playerX).toBeCloseTo(CONTENT.config.playerSpeed);
   });
 
   it('no devuelve frame cuando aún no llegó ningún snapshot', () => {
@@ -66,7 +66,7 @@ describe('client', () => {
     expect(out.tick).toBe(1);
     client.sample(1000 + TICK_MS / 2, out);
     expect(out.tick).toBeCloseTo(1.5);
-    expect(out.playerX).toBeCloseTo(1.5 * CONTENT.playerSpeed);
+    expect(out.playerX).toBeCloseTo(1.5 * CONTENT.config.playerSpeed);
     client.sample(1000 + TICK_MS * 3, out);
     expect(out.tick).toBe(2);
   });
