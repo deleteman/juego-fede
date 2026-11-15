@@ -1,36 +1,70 @@
-// Hoja combinada: la de Kenney (49×22) más una fila con los sprites propios. Un único texture para
-// sprites y tilemap; los índices de content (número o custom:<id>) se resuelven aquí.
+// Hoja combinada: los packs de content/data/config/render.json copiados tile a tile a una rejilla única,
+// más los sprites propios al final. Un único texture para sprites y tilemaps; `pack:índice` y
+// `custom:<id>` se resuelven aquí a un frame global.
+import { CONTENT, type RenderConfig } from '@barbecho/content';
 import type * as Phaser from 'phaser';
 import { CUSTOM_SPRITES, paintSprite } from './pixel-art';
 
 export const SHEET_KEY = 'sheet';
 const TILE = 16;
+/** Columnas de la rejilla combinada (la del pack más ancho). */
 const COLS = 49;
-const ROWS = 22;
-const CUSTOM_IDS = Object.keys(CUSTOM_SPRITES).sort();
-const FIRST_CUSTOM = COLS * ROWS;
 
-/** Índice de frame en la hoja combinada para una referencia de content/data/config/render.json. */
-export function frameOf(ref: number | string): number {
-  if (typeof ref === 'number') return ref;
-  const i = CUSTOM_IDS.indexOf(ref.replace(/^custom:/, ''));
-  if (i < 0) throw new Error(`sprite propio desconocido: ${ref}`);
-  return FIRST_CUSTOM + i;
+type Layout = { readonly offsets: ReadonlyMap<string, number>; readonly customFirst: number; readonly total: number };
+
+function layoutOf(render: RenderConfig): Layout {
+  const offsets = new Map<string, number>();
+  let next = 0;
+  for (const [id, pack] of Object.entries(render.packs)) {
+    offsets.set(id, next);
+    next += pack.cols * pack.rows;
+  }
+  return { offsets, customFirst: next, total: next + CUSTOM_IDS.length };
 }
 
-/** Crea la hoja combinada a partir de la de Kenney ya cargada (`sourceKey`). Se llama una vez, en Preload. */
-export function buildSheet(textures: Phaser.Textures.TextureManager, sourceKey: string): void {
-  const source = textures.get(sourceKey).getSourceImage() as CanvasImageSource;
-  const extraRows = Math.ceil(CUSTOM_IDS.length / COLS);
-  const canvas = textures.createCanvas(SHEET_KEY, COLS * TILE, (ROWS + extraRows) * TILE);
+const CUSTOM_IDS = Object.keys(CUSTOM_SPRITES).sort();
+const LAYOUT = layoutOf(CONTENT.render);
+
+/** Frame global para una referencia de render.json. */
+export function frameOf(ref: string): number {
+  const [pack = '', index = ''] = ref.split(':');
+  if (pack === 'custom') {
+    const i = CUSTOM_IDS.indexOf(index);
+    if (i < 0) throw new Error(`sprite propio desconocido: ${ref}`);
+    return LAYOUT.customFirst + i;
+  }
+  const offset = LAYOUT.offsets.get(pack);
+  if (offset === undefined) throw new Error(`pack desconocido: ${ref}`);
+  return offset + Number(index);
+}
+
+/** Primer frame global de un pack (para alinear el tileset del mapa de Tiled). */
+export function packOffset(pack: string): number {
+  return frameOf(`${pack}:0`);
+}
+
+/** Crea la hoja combinada con los packs ya cargados (clave de textura = id del pack). Una vez, en Preload. */
+export function buildSheet(textures: Phaser.Textures.TextureManager): void {
+  const rows = Math.ceil(LAYOUT.total / COLS);
+  const canvas = textures.createCanvas(SHEET_KEY, COLS * TILE, rows * TILE);
   if (canvas === null) throw new Error('no se pudo crear la hoja combinada');
   const ctx = canvas.getContext();
-  ctx.drawImage(source, 0, 0);
+  const at = (f: number): [number, number] => [(f % COLS) * TILE, Math.floor(f / COLS) * TILE];
+  for (const [id, pack] of Object.entries(CONTENT.render.packs)) {
+    const source = textures.get(id).getSourceImage() as CanvasImageSource;
+    const offset = LAYOUT.offsets.get(id) ?? 0;
+    for (let i = 0; i < pack.cols * pack.rows; i++) {
+      const [x, y] = at(offset + i);
+      ctx.drawImage(source, (i % pack.cols) * TILE, Math.floor(i / pack.cols) * TILE, TILE, TILE, x, y, TILE, TILE);
+    }
+  }
   CUSTOM_IDS.forEach((id, i) => {
-    const f = FIRST_CUSTOM + i;
-    paintSprite(ctx, CUSTOM_SPRITES[id] ?? [], (f % COLS) * TILE, Math.floor(f / COLS) * TILE);
+    const [x, y] = at(LAYOUT.customFirst + i);
+    paintSprite(ctx, CUSTOM_SPRITES[id] ?? [], x, y);
   });
   canvas.refresh();
-  const total = COLS * (ROWS + extraRows);
-  for (let f = 0; f < total; f++) canvas.add(f, 0, (f % COLS) * TILE, Math.floor(f / COLS) * TILE, TILE, TILE);
+  for (let f = 0; f < rows * COLS; f++) {
+    const [x, y] = at(f);
+    canvas.add(f, 0, x, y, TILE, TILE);
+  }
 }

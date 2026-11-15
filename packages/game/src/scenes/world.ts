@@ -7,8 +7,6 @@ import { frameOf, SHEET_KEY } from '../render/sheet';
 import { createWeatherView, type WeatherView } from '../render/weather-view';
 import { ASSETS } from './preload';
 
-/** Frame del personaje placeholder en la hoja de Kenney (fila 0, personajes en crema). */
-const PLAYER_FRAME = 25;
 /** Capas que tapan al jugador (copas, tejados). */
 const DEPTH = { ground: 0, crops: 0.5, objects: 1, places: 1.5, player: 2, occlusion: 3, sky: 10 } as const;
 
@@ -28,8 +26,9 @@ export class WorldScene extends Phaser.Scene {
   create(): void {
     this.app.orientation.set('landscape');
     const map = this.make.tilemap({ key: ASSETS.map });
-    const tileset = map.addTilesetImage('kenney-1bit', ASSETS.sheet);
-    if (tileset === null) throw new Error('tileset kenney-1bit no encontrado en el mapa');
+    const pack = CONTENT.render.mapTileset;
+    const tileset = map.addTilesetImage(pack, pack);
+    if (tileset === null) throw new Error(`tileset ${pack} no encontrado en el mapa`);
     map.createLayer('ground', tileset)?.setDepth(DEPTH.ground);
     map.createLayer('objects', tileset)?.setDepth(DEPTH.objects);
     map.createLayer('occlusion', tileset)?.setDepth(DEPTH.occlusion);
@@ -37,7 +36,7 @@ export class WorldScene extends Phaser.Scene {
     this.weather = createWeatherView(this, CONTENT, DEPTH.sky);
     this.placeBuildings();
 
-    this.player = this.add.sprite(TILE / 2, TILE / 2, ASSETS.sheet, PLAYER_FRAME).setDepth(DEPTH.player);
+    this.player = this.add.sprite(TILE / 2, TILE / 2, SHEET_KEY, frameOf(CONTENT.render.player)).setDepth(DEPTH.player);
     const cam = this.cameras.main;
     cam.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     cam.startFollow(this.player, true);

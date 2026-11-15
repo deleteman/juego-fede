@@ -14,17 +14,29 @@ describe('farm-tiles', () => {
   });
 
   it('dibuja la tierra labrada cuando está labrado y vacío', () => {
-    expect(cropFrame(frames, 0, FARM_FLAG.tilled)).toBe(CONTENT.render.tilled);
+    expect(cropFrame(frames, 0, FARM_FLAG.tilled)).toBe(frameOf(CONTENT.render.tilled));
   });
 
-  it('dibuja la fase de crecimiento y, al estar listo, el icono de su objeto', () => {
-    expect(cropFrame(frames, tomato, FARM_FLAG.tilled | 1)).toBe(CONTENT.render.growing[1]);
-    expect(cropFrame(frames, tomato, FARM_FLAG.tilled | 3)).toBe(CONTENT.render.items['tomato']);
+  it('dibuja la fase de crecimiento de cada cultivo y su sprite de listo', () => {
+    const r = CONTENT.render.crops;
+    expect(cropFrame(frames, tomato, FARM_FLAG.tilled | 1)).toBe(frameOf(r['tomato']?.growing[1] ?? ''));
+    expect(cropFrame(frames, tomato, FARM_FLAG.tilled | 3)).toBe(frameOf(r['tomato']?.ready ?? ''));
+    expect(cropFrame(frames, sunflower, 0)).toBe(frameOf(r['sunflower']?.growing[0] ?? ''));
   });
 
-  it('resuelve los sprites propios a la fila extra de la hoja combinada', () => {
-    expect(cropFrame(frames, sunflower, 3)).toBe(frameOf('custom:sunflower'));
-    expect(frameOf('custom:sunflower')).toBeGreaterThanOrEqual(49 * 22);
+  it('resuelve pack:índice con el desplazamiento de su pack y los propios al final', () => {
+    const packs = Object.values(CONTENT.render.packs);
+    const total = packs.reduce((a, p) => a + p.cols * p.rows, 0);
+    expect(frameOf('tiny-town:0')).toBe(0);
+    expect(frameOf('tiny-farm:5')).toBe(12 * 11 + 5);
+    expect(frameOf('custom:sunflower')).toBeGreaterThanOrEqual(total);
     expect(() => frameOf('custom:dragon')).toThrow();
+    expect(() => frameOf('otro:1')).toThrow();
+  });
+
+  it('tiene definido cada sprite propio que nombra render.json', () => {
+    const r = CONTENT.render;
+    const refs = [r.player, r.tilled, r.pile, r.coin, ...Object.values(r.items), ...Object.values(r.places)];
+    for (const ref of refs.filter((x) => x.startsWith('custom:'))) expect(() => frameOf(ref)).not.toThrow();
   });
 });

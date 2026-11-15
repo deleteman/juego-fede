@@ -1,13 +1,10 @@
 import farmMapUrl from '@barbecho/content/data/maps/farm.json?url';
 import * as Phaser from 'phaser';
-import { SCENES, TILE } from '../app';
+import { CONTENT } from '@barbecho/content';
+import { SCENES } from '../app';
 import { buildSheet } from '../render/sheet';
 
-export const ASSETS = {
-  /** Kenney 1-Bit Pack (CC0), hoja transparente 49×22 sin separación. */
-  sheet: 'kenney-1bit',
-  map: 'farm',
-} as const;
+export const ASSETS = { map: 'farm' } as const;
 
 export class PreloadScene extends Phaser.Scene {
   constructor() {
@@ -15,13 +12,14 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
-    this.load.spritesheet(ASSETS.sheet, 'assets/kenney-1bit/tiles.png', { frameWidth: TILE, frameHeight: TILE });
+    // Packs de Kenney (CC0) declarados en content/data/config/render.json; se combinan en create().
+    for (const [id, pack] of Object.entries(CONTENT.render.packs)) this.load.image(id, `assets/${pack.path}`);
     // El mapa vive en content (de él sale el terreno de la sim); Vite lo sirve como asset.
     this.load.tilemapTiledJSON(ASSETS.map, farmMapUrl);
   }
 
   create(): void {
-    buildSheet(this.textures, ASSETS.sheet); // Kenney + sprites propios (render/pixel-art.ts)
+    buildSheet(this.textures); // packs + sprites propios (render/pixel-art.ts)
     this.scene.start(SCENES.world);
     this.scene.launch(SCENES.ui);
   }

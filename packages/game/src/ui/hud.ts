@@ -17,7 +17,7 @@ const ITEM_FRAMES = [
   0,
   ...Object.keys(CONTENT.items)
     .sort()
-    .map((id) => frameOf(CONTENT.render.items[id] ?? 0)),
+    .map((id) => frameOf(CONTENT.render.items[id] ?? 'custom:tilled')),
 ];
 
 export type Hud = { update(frame: Readonly<SnapshotFrame>, now: number): void };

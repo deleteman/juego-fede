@@ -7,33 +7,30 @@ export const NO_FRAME = -1;
 
 export type FarmFrames = {
   readonly tilled: number;
-  readonly growing: readonly [number, number, number];
-  /** Por índice + 1 en content.cropOrder: el icono del objeto que da (para «listo»). */
+  /** Por índice + 1 en content.cropOrder: las tres fases de crecimiento y la de listo. */
+  readonly growing: readonly (readonly [number, number, number])[];
   readonly ready: readonly number[];
   readonly pile: number;
 };
 
 export function farmFrames(content: Content): FarmFrames {
   const r = content.render;
+  const none: [number, number, number] = [NO_FRAME, NO_FRAME, NO_FRAME];
+  const growing: (readonly [number, number, number])[] = [none];
   const ready = [NO_FRAME];
   for (const id of content.cropOrder) {
-    const item = content.crops[id]?.item ?? '';
-    const ref = r.items[item];
-    ready.push(ref === undefined ? NO_FRAME : frameOf(ref));
+    const c = r.crops[id];
+    growing.push(c === undefined ? none : [frameOf(c.growing[0]), frameOf(c.growing[1]), frameOf(c.growing[2])]);
+    ready.push(c === undefined ? NO_FRAME : frameOf(c.ready));
   }
-  return {
-    tilled: frameOf(r.tilled),
-    growing: [frameOf(r.growing[0]), frameOf(r.growing[1]), frameOf(r.growing[2])],
-    ready,
-    pile: frameOf(r.pile),
-  };
+  return { tilled: frameOf(r.tilled), growing, ready, pile: frameOf(r.pile) };
 }
 
 /** Frame de la capa de cultivos para un tile (NO_FRAME = vacío). */
 export function cropFrame(frames: FarmFrames, crop: number, flags: number): number {
   if (crop !== 0) {
     const stage = flags & FARM_FLAG.stageMask;
-    return stage === 3 ? (frames.ready[crop] ?? NO_FRAME) : (frames.growing[stage] ?? NO_FRAME);
+    return stage === 3 ? (frames.ready[crop] ?? NO_FRAME) : (frames.growing[crop]?.[stage] ?? NO_FRAME);
   }
   return (flags & FARM_FLAG.tilled) !== 0 ? frames.tilled : NO_FRAME;
 }

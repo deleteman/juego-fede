@@ -9,9 +9,31 @@ export const PALETTE: Readonly<Record<string, string>> = {
   g: '#3fb862', // verde
   k: '#1e6b3a', // verde oscuro
   w: '#cfc6b8', // crema (como los iconos de Kenney)
+  t: '#c98e5a', // tierra (Tiny Farm)
+  r: '#8b5a36', // surco
+  l: '#dfac74', // tierra al sol
 };
 
 export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
+  // Tierra labrada: surcos horizontales; cubre todo el tile para que los campos se lean continuos.
+  tilled: [
+    'tttttttttttttttt',
+    'llllllllllllllll',
+    'tttttttttttttttt',
+    'rrrrrrrrrrrrrrrr',
+    'tttttttttttttttt',
+    'llllllllllllllll',
+    'tttttttttttttttt',
+    'rrrrrrrrrrrrrrrr',
+    'tttttttttttttttt',
+    'llllllllllllllll',
+    'tttttttttttttttt',
+    'rrrrrrrrrrrrrrrr',
+    'tttttttttttttttt',
+    'llllllllllllllll',
+    'tttttttttttttttt',
+    'rrrrrrrrrrrrrrrr',
+  ],
   // Pipas de girasol: flor vista de frente, corazón de semillas.
   sunflower: [
     '................',
