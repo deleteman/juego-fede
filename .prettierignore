@@ -5,6 +5,6 @@ packages/content/generated/**
 apps/mobile/android/**
 apps/mobile/ios/**
 .bench/**
-packages/game/public/maps/**
+packages/content/data/maps/**
 docs/**
 *.md

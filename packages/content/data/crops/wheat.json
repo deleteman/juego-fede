@@ -1,9 +1,10 @@
 {
   "id": "wheat",
   "nameKey": "crop.wheat.name",
-  "seasons": ["autumn", "winter"],
+  "seasons": ["spring", "autumn"],
   "growthDays": 8,
   "water": "medium",
   "sun": "high",
+  "yield": 3,
   "fuel": false
 }

@@ -11,7 +11,8 @@ for (let i = 0; i < argv.length; i++) {
 }
 const seed = Number(args.seed ?? 7);
 const size = Number(args.size ?? 64);
-const out = resolve(dirname(fileURLToPath(import.meta.url)), '../../game/public/maps/farm.json');
+// El mapa es contenido: content:build saca de él la rejilla de terreno y el juego lo carga con ?url.
+const out = resolve(dirname(fileURLToPath(import.meta.url)), '../../content/data/maps/farm.json');
 
 // Índices (0-based) en Tilesheet/colored-transparent_packed.png: 49×22 tiles de 16 px, sin separación.
 const TILES = {

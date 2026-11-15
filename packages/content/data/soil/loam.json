@@ -1,0 +1,8 @@
+{
+  "id": "loam",
+  "nameKey": "soil.loam.name",
+  "tiles": [],
+  "baseMoisture": 0.35,
+  "drainage": 0.04,
+  "tillable": true
+}

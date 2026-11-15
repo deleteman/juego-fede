@@ -1,3 +1,4 @@
+import farmMapUrl from '@barbecho/content/data/maps/farm.json?url';
 import * as Phaser from 'phaser';
 import { SCENES, TILE } from '../app';
 
@@ -14,7 +15,8 @@ export class PreloadScene extends Phaser.Scene {
 
   preload(): void {
     this.load.spritesheet(ASSETS.sheet, 'assets/kenney-1bit/tiles.png', { frameWidth: TILE, frameHeight: TILE });
-    this.load.tilemapTiledJSON(ASSETS.map, 'maps/farm.json');
+    // El mapa vive en content (de él sale el terreno de la sim); Vite lo sirve como asset.
+    this.load.tilemapTiledJSON(ASSETS.map, farmMapUrl);
   }
 
   create(): void {

@@ -1,0 +1,34 @@
+import { z } from 'zod';
+import { entityId } from './common.ts';
+
+const unit = z.number().min(0).max(1);
+const band = z
+  .tuple([unit, unit])
+  .refine(([lo, hi]) => lo < hi, 'el mínimo debe ser menor que el máximo')
+  .describe('Humedad [mínima, máxima] en la que el cultivo crece');
+const perSeason = z.strictObject({ spring: unit, summer: unit, autumn: unit, winter: unit });
+const perLevel = <T extends z.ZodType>(t: T) => z.strictObject({ low: t, medium: t, high: t });
+
+export const farmSchema = z
+  .strictObject({
+    defaultSoil: entityId.describe('Suelo de los tiles de ground vacíos o sin suelo asignado'),
+    treeTiles: z
+      .array(z.int().nonnegative())
+      .describe('Índices de la capa objects que son árboles: bloquean y dan sombra'),
+    shadeRadius: z
+      .int()
+      .min(0)
+      .max(4)
+      .describe('Tiles alrededor de un árbol que reciben sombra (decrece con la distancia)'),
+    reach: z.number().positive().max(4).describe('Distancia máxima en tiles del jugador al tile sobre el que actúa'),
+    rainPerHour: unit.describe('Humedad que suma una hora de lluvia'),
+    evaporation: perSeason.describe('Humedad que pierde por hora un tile a pleno sol, por estación'),
+    shadeEvaporation: unit.describe('Fracción de la evaporación que quita la sombra total (1 = no evapora)'),
+    waterAmount: unit.describe('Humedad que suma un riego'),
+    droughtHours: z.int().positive().describe('Horas seguidas por debajo de su banda hasta que el cultivo se seca'),
+    waterBands: perLevel(band).describe('Banda de humedad según la necesidad de agua del cultivo'),
+    shadeTolerance: perLevel(unit).describe('Sombra máxima con la que crece, según su necesidad de sol'),
+  })
+  .describe('Parámetros de la granja (data/config/farm.json)');
+
+export type FarmConfig = z.infer<typeof farmSchema>;

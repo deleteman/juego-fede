@@ -9,6 +9,7 @@ export const cropSchema = z
     growthDays: z.int().positive().describe('Días de juego desde la siembra hasta la cosecha'),
     water: z.enum(LEVELS).describe('Necesidad de agua'),
     sun: z.enum(LEVELS).describe('Necesidad de sol'),
+    yield: z.int().positive().describe('Unidades que da una cosecha'),
     fuel: z.boolean().describe('La cosecha se puede convertir en combustible (aceite o alcohol)'),
     ...deprecation,
   })

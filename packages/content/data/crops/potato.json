@@ -1,0 +1,10 @@
+{
+  "id": "potato",
+  "nameKey": "crop.potato.name",
+  "seasons": ["spring", "autumn"],
+  "growthDays": 7,
+  "water": "medium",
+  "sun": "medium",
+  "yield": 4,
+  "fuel": false
+}

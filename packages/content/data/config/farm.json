@@ -1,0 +1,13 @@
+{
+  "defaultSoil": "loam",
+  "treeTiles": [49, 50, 51, 52, 53, 54],
+  "shadeRadius": 1,
+  "reach": 1.5,
+  "rainPerHour": 0.08,
+  "evaporation": { "spring": 0.012, "summer": 0.025, "autumn": 0.01, "winter": 0.004 },
+  "shadeEvaporation": 0.6,
+  "waterAmount": 0.35,
+  "droughtHours": 36,
+  "waterBands": { "low": [0.12, 0.7], "medium": [0.25, 0.85], "high": [0.4, 1] },
+  "shadeTolerance": { "low": 0.8, "medium": 0.5, "high": 0.25 }
+}

@@ -24,7 +24,7 @@ describe('load', () => {
   it('compila el bundle cuando data/ es válido', () => {
     const result = loadContent(root);
     expect(result.ok).toBe(true);
-    if (result.ok) expect(Object.keys(result.bundle.crops).sort()).toEqual(['sunflower', 'wheat']);
+    if (result.ok) expect(Object.keys(result.bundle.crops).sort()).toEqual(['potato', 'sunflower', 'tomato', 'wheat']);
   });
 
   it('señala archivo y campo cuando un JSON está mal tipado', () => {

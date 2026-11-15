@@ -1,12 +1,17 @@
 // Registro de tipos de contenido: dónde viven sus JSON y con qué esquema se validan.
 import type { Config } from './config.ts';
 import type { Crop } from './crop.ts';
+import type { FarmConfig } from './farm.ts';
+import type { Soil } from './soil.ts';
 import type { I18n } from './i18n.ts';
 import type { SEASONS } from './common.ts';
 import type { TextTable } from './text.ts';
 import type { WeatherSeason } from './weather.ts';
 
 export { cropSchema, type Crop } from './crop.ts';
+export { farmSchema, type FarmConfig } from './farm.ts';
+export { mapSchema, isTileLayer, type TiledMap, type TiledTileLayer } from './map.ts';
+export { soilSchema, type Soil } from './soil.ts';
 export { configSchema, type Config } from './config.ts';
 export { i18nSchema, type I18n } from './i18n.ts';
 export { textSchema, type TextTable } from './text.ts';
@@ -14,11 +19,30 @@ export { weatherSchema, WIND_DIRS, type WeatherSeason } from './weather.ts';
 export { SEASONS } from './common.ts';
 export type Season = (typeof SEASONS)[number];
 
+/** Rejilla de terreno compilada del mapa (row-major, índice = y · width + x). */
+export type Terrain = {
+  readonly width: number;
+  readonly height: number;
+  /** Índice en `soilOrder`. */
+  readonly soil: readonly number[];
+  /** Sombra de árboles en [0, 1]. */
+  readonly shade: readonly number[];
+  /** 1 = hay un árbol: no se labra ni se pisa (cuando haya colisiones). */
+  readonly blocked: readonly number[];
+};
+
 /** Forma del bundle compilado; es el `Content` que reciben sim y game. */
 export type Bundle = {
   readonly config: Config;
   readonly i18n: I18n;
   readonly crops: Readonly<Record<string, Crop>>;
+  /** Ids de cultivo ordenados: el índice + 1 es lo que guarda la rejilla de la granja (0 = vacío). */
+  readonly cropOrder: readonly string[];
+  readonly soils: Readonly<Record<string, Soil>>;
+  /** Ids de suelo ordenados: el índice es lo que guarda `terrain.soil`. */
+  readonly soilOrder: readonly string[];
+  readonly farm: FarmConfig;
+  readonly terrain: Terrain;
   /** Clima por estación; están las cuatro. */
   readonly weather: Readonly<Record<Season, WeatherSeason>>;
   /** Textos por idioma; todos tienen las mismas claves que `i18n.defaultLocale`. */
