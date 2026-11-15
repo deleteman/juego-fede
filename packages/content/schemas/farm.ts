@@ -12,14 +12,11 @@ const perLevel = <T extends z.ZodType>(t: T) => z.strictObject({ low: t, medium:
 export const farmSchema = z
   .strictObject({
     defaultSoil: entityId.describe('Suelo de los tiles de ground vacíos o sin suelo asignado'),
-    treeTiles: z
-      .array(z.int().nonnegative())
-      .describe('Índices de la capa objects que son árboles: bloquean y dan sombra'),
     shadeRadius: z
       .int()
       .min(0)
       .max(4)
-      .describe('Tiles alrededor de un árbol que reciben sombra (decrece con la distancia)'),
+      .describe('Tiles alrededor de la base de un árbol (data/structures, kind tree) que reciben sombra'),
     reach: z.number().positive().max(4).describe('Distancia máxima en tiles del jugador al tile sobre el que actúa'),
     rainPerHour: unit.describe('Humedad que suma una hora de lluvia'),
     evaporation: perSeason.describe('Humedad que pierde por hora un tile a pleno sol, por estación'),

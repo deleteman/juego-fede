@@ -11,7 +11,7 @@ import { FARM_EVENTS, WITHER } from './farm';
 import { REJECT } from './farm-commands';
 import { farmTables } from './farm-tables';
 
-const GOLDEN_FARM = 868041817;
+const GOLDEN_FARM = 851179503;
 
 /** TEST_CONTENT sin lluvia ni viento: la humedad solo depende del suelo, el sol y el riego. */
 const dry = (w: WeatherSeason): WeatherSeason => ({ ...w, rainStart: 0, rainStop: 1, windShift: 0 });
@@ -137,6 +137,17 @@ describe('farm', () => {
       REJECT.unknownCrop,
       REJECT.notReady,
     ]);
+  });
+
+  it('no deja labrar cuando el tile está bajo una copa o es la base de un árbol', () => {
+    const t = farmTables(CONTENT);
+    const { covered, blocked, soil } = CONTENT.terrain;
+    const meadow = CONTENT.soilOrder.indexOf(CONTENT.farm.defaultSoil);
+    const under = covered.findIndex((c, i) => c === 1 && soil[i] === meadow);
+    const trunk = blocked.findIndex((b, i) => b === 1 && soil[i] === meadow);
+    expect(under).toBeGreaterThanOrEqual(0);
+    expect(t.tillable[under]).toBe(0);
+    expect(t.tillable[trunk]).toBe(0);
   });
 
   it('no crece cuando la sombra supera lo que tolera', () => {

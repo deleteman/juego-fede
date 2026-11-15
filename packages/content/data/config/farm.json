@@ -1,6 +1,5 @@
 {
   "defaultSoil": "meadow",
-  "treeTiles": [5, 15, 16, 27, 28],
   "shadeRadius": 1,
   "reach": 1.5,
   "rainPerHour": 0.08,

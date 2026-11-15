@@ -12,6 +12,7 @@ import {
   soilSchema,
   stationSchema,
   storageSchema,
+  structureSchema,
   storeSchema,
   vendorSchema,
   weatherSchema,
@@ -24,6 +25,7 @@ import { createReader } from './reader.ts';
 import { checkRecipes } from './recipes.ts';
 import { checkFrames } from './render.ts';
 import { checkStorage } from './storage.ts';
+import { checkStructures } from './structures.ts';
 import { compileTerrain } from './terrain.ts';
 
 export type Issue = { file: string; path: string; message: string };
@@ -49,6 +51,7 @@ export function loadContent(root: string): LoadResult {
   const stations = read.entities(stationSchema, 'data/stations');
   const recipes = read.entities(recipeSchema, 'data/recipes');
   const vendors = read.entities(vendorSchema, 'data/vendors');
+  const structures = read.entities(structureSchema, 'data/structures');
   const weather: Partial<Record<Season, WeatherSeason>> = read.entities(weatherSchema, 'data/weather');
   for (const season of SEASONS) {
     if (weather[season] === undefined) {
@@ -67,11 +70,12 @@ export function loadContent(root: string): LoadResult {
   const cropOrder = Object.keys(crops).sort();
   const soilOrder = Object.keys(soils).sort();
   if (cropOrder.length > 255) issues.push({ file: 'data/crops/', path: '', message: 'más de 255 cultivos' });
-  const terrain = map !== null && farm !== null ? compileTerrain(map, soils, soilOrder, farm) : null;
+  const terrain = map !== null && farm !== null ? compileTerrain(map, soils, soilOrder, farm, structures) : null;
   if (terrain !== null && !terrain.ok) issues.push({ file: MAP_FILE, path: '', message: terrain.message });
 
   issues.push(...checkStorage(crops, items, stores, map));
   issues.push(...checkRecipes(recipes, stations, items, map));
+  issues.push(...checkStructures(structures, render, map));
   if (render !== null) {
     for (const id of Object.keys(items)) {
       if (!(id in render.items))
@@ -136,6 +140,7 @@ export function loadContent(root: string): LoadResult {
       stations,
       recipes,
       vendors,
+      structures,
       render,
       weather,
       text,

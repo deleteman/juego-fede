@@ -40,7 +40,7 @@ export function farmTables(content: Content): FarmTables {
     const soil = content.soils[content.soilOrder[terrain.soil[i] ?? 0] ?? ''];
     baseMoisture[i] = soil?.baseMoisture ?? 0;
     drainage[i] = soil?.drainage ?? 0;
-    tillable[i] = soil?.tillable === true && terrain.blocked[i] !== 1 ? 1 : 0;
+    tillable[i] = soil?.tillable === true && terrain.blocked[i] !== 1 && terrain.covered[i] !== 1 ? 1 : 0;
     evapFactor[i] = 1 - (terrain.shade[i] ?? 0) * farm.shadeEvaporation;
   }
   const daylight = config.duskHour - config.dawnHour;

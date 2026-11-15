@@ -1,0 +1,6 @@
+{
+  "id": "tree-green",
+  "kind": "tree",
+  "tiles": [[4], [16]],
+  "over": 1
+}

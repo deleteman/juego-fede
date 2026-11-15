@@ -8,6 +8,7 @@ import type { Store } from './store.ts';
 import type { Station } from './station.ts';
 import type { Recipe } from './recipe.ts';
 import type { Vendor } from './vendor.ts';
+import type { Structure } from './structure.ts';
 import type { RenderConfig } from './render.ts';
 import type { StorageConfig } from './storage.ts';
 import type { I18n } from './i18n.ts';
@@ -24,6 +25,7 @@ export { storeSchema, type Store } from './store.ts';
 export { stationSchema, type Station } from './station.ts';
 export { recipeSchema, type Recipe } from './recipe.ts';
 export { vendorSchema, type Vendor } from './vendor.ts';
+export { structureSchema, STRUCTURE_KINDS, NO_TILE, type Structure } from './structure.ts';
 export { renderSchema, type RenderConfig } from './render.ts';
 export { storageSchema, type StorageConfig } from './storage.ts';
 export { configSchema, type Config } from './config.ts';
@@ -41,8 +43,10 @@ export type Terrain = {
   readonly soil: readonly number[];
   /** Sombra de árboles en [0, 1]. */
   readonly shade: readonly number[];
-  /** 1 = hay un árbol: no se labra ni se pisa (cuando haya colisiones). */
+  /** 1 = base de una estructura (tronco, muro): no se labra ni se pisa (cuando haya colisiones). */
   readonly blocked: readonly number[];
+  /** 1 = tapado por la parte alta de una estructura (copa, tejado): se pisa por detrás, no se labra. */
+  readonly covered: readonly number[];
 };
 
 /** Forma del bundle compilado; es el `Content` que reciben sim y game. */
@@ -63,6 +67,8 @@ export type Bundle = {
   readonly stations: Readonly<Record<string, Station>>;
   readonly recipes: Readonly<Record<string, Recipe>>;
   readonly vendors: Readonly<Record<string, Vendor>>;
+  /** Estructuras de varios tiles que el mapa estampa (árboles, casas). */
+  readonly structures: Readonly<Record<string, Structure>>;
   readonly render: RenderConfig;
   readonly terrain: Terrain;
   /** Clima por estación; están las cuatro. */

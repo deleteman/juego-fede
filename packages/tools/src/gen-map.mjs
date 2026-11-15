@@ -1,7 +1,7 @@
 // Genera un mapa placeholder en formato Tiled JSON con el tileset Kenney Tiny Town (CC0).
 // Uso: pnpm map:gen [-- --seed 7 --size 64]. Sustituible por un mapa hecho en Tiled sin tocar código.
-import { writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const args = {};
@@ -12,17 +12,36 @@ for (let i = 0; i < argv.length; i++) {
 const seed = Number(args.seed ?? 7);
 const size = Number(args.size ?? 64);
 // El mapa es contenido: content:build saca de él la rejilla de terreno y el juego lo carga con ?url.
-const out = resolve(dirname(fileURLToPath(import.meta.url)), '../../content/data/maps/farm.json');
+const dataDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../content/data');
+const out = join(dataDir, 'maps/farm.json');
+
+// Estructuras de varios tiles (árboles, casas): data/structures/<id>.json. content:check valida el resultado.
+const STRUCTURES = Object.fromEntries(
+  readdirSync(join(dataDir, 'structures'))
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => JSON.parse(readFileSync(join(dataDir, 'structures', f), 'utf8')))
+    .map((s) => [s.id, s]),
+);
 
 // Índices (0-based) en tiny-town/tiles.png (tilemap_packed): 12×11 tiles de 16 px, sin separación.
-// Deben coincidir con data/soil/*.json (suelos) y data/config/farm.json (treeTiles).
+// Deben coincidir con data/soil/*.json (suelos).
 const TILES = {
   grass: [0, 0, 0, 0, 0, 0, 0, 1, 1, 2], // hierba lisa, con matas y alguna flor
   dirt: [39, 40, 41, 42], // tierra suelta
   gravel: [43], // grava (no se labra)
-  // Árboles de un tile (3 y 4 son la mitad de arriba de árboles de dos tiles): verdes y algunos otoñales.
-  trees: [5, 16, 16, 28, 28, 15, 27],
 };
+// Árboles por id de estructura, repetidos según frecuencia: sobre todo altos y verdes.
+const TREES = [
+  'tree-green',
+  'tree-green',
+  'tree-green',
+  'tree-autumn',
+  'tree-small-green',
+  'tree-small-autumn',
+  'bush',
+];
+// Si un árbol alto no cabe (borde, otro árbol encima), va uno de un tile.
+const FALLBACK = ['tree-small-green', 'tree-small-autumn', 'bush'];
 const SHEET = { name: 'tiny-town', columns: 12, rows: 11, tile: 16 };
 
 // mulberry32: determinista para que el mapa no cambie entre ejecuciones.
@@ -41,6 +60,36 @@ const ground = new Array(size * size).fill(0);
 const objects = new Array(size * size).fill(0);
 const occlusion = new Array(size * size).fill(0);
 let trees = 0;
+// Claro alrededor del origen, donde aparece el jugador.
+const nearSpawn = (x, y) => x < 6 && y < 6;
+
+/** ¿Cabe la estructura con su esquina inferior izquierda en (x, y), sin pisar nada ni salirse? */
+function fits(s, x, y) {
+  const top = y - s.tiles.length + 1;
+  for (let dy = 0; dy < s.tiles.length; dy++) {
+    for (let dx = 0; dx < s.tiles[dy].length; dx++) {
+      const tx = x + dx;
+      const ty = top + dy;
+      if (tx >= size || ty < 0 || nearSpawn(tx, ty)) return false;
+      const i = ty * size + tx;
+      if (objects[i] !== 0 || occlusion[i] !== 0) return false;
+    }
+  }
+  return true;
+}
+
+/** Estampa la estructura: filas `over` de arriba en occlusion (sobre el jugador), el resto en objects. */
+function stamp(s, x, y) {
+  const top = y - s.tiles.length + 1;
+  s.tiles.forEach((row, dy) =>
+    row.forEach((t, dx) => {
+      if (t < 0) return;
+      const i = (top + dy) * size + x + dx;
+      if (dy < s.over) occlusion[i] = gid(t);
+      else objects[i] = gid(t);
+    }),
+  );
+}
 
 for (let y = 0; y < size; y++) {
   for (let x = 0; x < size; x++) {
@@ -49,12 +98,11 @@ for (let y = 0; y < size; y++) {
     ground[i] = gid(pick(TILES.grass));
     if (r < 0.04) ground[i] = gid(pick(TILES.dirt));
     else if (r < 0.05) ground[i] = gid(pick(TILES.gravel));
-    // Claro alrededor del origen, donde aparece el jugador.
-    const nearSpawn = x < 6 && y < 6;
-    if (!nearSpawn && rand() < 0.06) {
-      objects[i] = gid(pick(TILES.trees));
-      trees++;
-    }
+    if (rand() >= 0.06) continue;
+    const s = [STRUCTURES[pick(TREES)], STRUCTURES[pick(FALLBACK)]].find((c) => fits(c, x, y));
+    if (s === undefined) continue;
+    stamp(s, x, y);
+    trees++;
   }
 }
 
