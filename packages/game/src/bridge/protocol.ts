@@ -1,5 +1,5 @@
 // Mensajes entre el hilo principal y el worker de la sim (ADR 0003).
-import type { Command } from '@barbecho/sim';
+import type { Command, SimEvent } from '@barbecho/sim';
 
 export const TICK_HZ = 10;
 export const TICK_MS = 1000 / TICK_HZ;
@@ -43,7 +43,9 @@ export type FromWorker =
   | ({ readonly kind: 'stats' } & WorkerStats)
   /** Guardado para escribir; `rotate` = es el del amanecer (el anterior pasa a copia del día previo). */
   | { readonly kind: 'save'; readonly buf: ArrayBuffer; readonly rotate: boolean; readonly day: number }
-  | { readonly kind: 'loaded'; readonly source: LoadSource; readonly day: number };
+  | { readonly kind: 'loaded'; readonly source: LoadSource; readonly day: number }
+  /** Eventos de un tick (pocos): avisos y Crónica en la UI. */
+  | { readonly kind: 'events'; readonly events: readonly SimEvent[] };
 
 /** Lo mínimo de MessagePort/Worker/DedicatedWorkerGlobalScope que usa el puente. */
 export type Port = {

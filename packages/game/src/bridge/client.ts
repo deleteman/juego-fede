@@ -1,5 +1,5 @@
 // Lado hilo principal del puente: envía comandos, recibe snapshots e interpola (ADR 0003).
-import { createFrame, readSnapshot, type Command, type SnapshotFrame } from '@barbecho/sim';
+import { copyFrame, createFrame, readSnapshot, type Command, type SimEvent, type SnapshotFrame } from '@barbecho/sim';
 import { TICK_MS, type FromWorker, type Port, type ToWorker, type WorkerStats, type LoadSource } from './protocol';
 
 /** Estado interpolado para el render; `tick` es fraccionario. */
@@ -27,6 +27,11 @@ export type SimClient = {
 
 export type ClientOptions = {
   seed: number;
+  /** Tamaño del mapa (content.terrain): fija el tamaño de los snapshots. */
+  width: number;
+  height: number;
+  /** Eventos de cada tick con eventos (avisos, Crónica). */
+  onEvents?: (events: readonly SimEvent[]) => void;
   /** Multiplicador del reloj de la sim (1 = 10 Hz). Solo devTools lo sube. */
   timescale?: number;
   now: () => number;
@@ -39,17 +44,11 @@ export type ClientOptions = {
   onLoaded?: (source: LoadSource, day: number) => void;
 };
 
-function copyFrame(from: SnapshotFrame, to: SnapshotFrame): void {
-  to.tick = from.tick;
-  to.playerX = from.playerX;
-  to.playerY = from.playerY;
-}
-
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 export function createSimClient(port: Port, options: ClientOptions): SimClient {
-  let prev = createFrame();
-  let curr = createFrame();
+  let prev = createFrame(options.width, options.height);
+  let curr = createFrame(options.width, options.height);
   let received = 0;
   let rejected = 0;
   let arrival = 0;
@@ -65,6 +64,10 @@ export function createSimClient(port: Port, options: ClientOptions): SimClient {
     }
     if (msg.kind === 'save') {
       options.onSave?.(msg.buf, msg.rotate, msg.day);
+      return;
+    }
+    if (msg.kind === 'events') {
+      options.onEvents?.(msg.events);
       return;
     }
     if (msg.kind === 'loaded') {

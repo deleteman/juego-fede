@@ -1,4 +1,5 @@
 // Punto de entrada del navegador: arranca la sim en su worker y Phaser con las cuatro escenas.
+import { CONTENT } from '@barbecho/content';
 import * as Phaser from 'phaser';
 import { BASE_HEIGHT, BASE_WIDTH, type App } from './app';
 import { startSim } from './bridge/start';
@@ -29,6 +30,8 @@ const marks = document.body.dataset; // marcas para el smoke (tests/smoke)
 
 const client = startSim({
   seed,
+  width: CONTENT.terrain.width,
+  height: CONTENT.terrain.height,
   timescale,
   save: files.current,
   backup: files.backup,

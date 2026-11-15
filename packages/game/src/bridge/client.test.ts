@@ -21,7 +21,12 @@ function bridge(): { host: SimHost; client: ReturnType<typeof createSimClient>; 
   ports.push(port1, port2);
   const clock = { now: 0 };
   const host = createSimHost(port2, 7, CONTENT);
-  const client = createSimClient(port1, { seed: 7, now: () => clock.now });
+  const client = createSimClient(port1, {
+    seed: 7,
+    width: CONTENT.terrain.width,
+    height: CONTENT.terrain.height,
+    now: () => clock.now,
+  });
   return { host, client, clock };
 }
 
@@ -74,7 +79,12 @@ describe('client', () => {
   it('descarta el snapshot cuando la versión no coincide', async () => {
     const { port1, port2 } = new MessageChannel();
     ports.push(port1, port2);
-    const client = createSimClient(port1, { seed: 7, now: () => 0 });
+    const client = createSimClient(port1, {
+      seed: 7,
+      width: CONTENT.terrain.width,
+      height: CONTENT.terrain.height,
+      now: () => 0,
+    });
     const buf = new ArrayBuffer(16);
     new DataView(buf).setUint16(0, 99, true);
     port2.postMessage({ kind: 'snapshot', buf }, [buf]);

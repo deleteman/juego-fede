@@ -6,7 +6,7 @@ import {
   createWorld,
   deserialize,
   serialize,
-  SNAPSHOT_BYTES,
+  snapshotBytes,
   WEATHER_EVENTS,
   tick,
   writeSnapshot,
@@ -17,6 +17,8 @@ import { TICK_HZ, type FromWorker, type LoadSource, type Port, type ToWorker } f
 
 /** Buffers en vuelo como máximo; sin buffer libre se salta la publicación del tick. */
 const MAX_BUFFERS = 3;
+/** Ticks por step() mientras el jugador duerme: la noche (≈2.500 ticks) pasa en un par de llamadas. */
+const SLEEP_BURST = 1500;
 
 export type HostStats = {
   tick: number;
@@ -117,28 +119,42 @@ export function createSimHost(
     sinceStats = 0;
   }
 
+  const snapshotSize = snapshotBytes(world.farm.width, world.farm.height);
+
+  /** Un tick con sus efectos fuera de la sim: guardado del amanecer y eventos para la UI. */
+  function runTick(): void {
+    const t0 = performance.now();
+    tick(world, ctx);
+    const ms = performance.now() - t0;
+    tickMsSum += ms;
+    if (ms > tickMsMax) tickMsMax = ms;
+    if (++sinceStats === ticksPerStats) publishStats();
+    const events = ctx.events;
+    if (events.length === 0) return;
+    for (let i = 0; i < events.length; i++) {
+      // Guardado del amanecer (GDD): rota la copia del día anterior.
+      if (events[i]?.type === WEATHER_EVENTS.dawn) publishSave(true);
+    }
+    // Pocos por día: un mensaje con copia es aceptable (no es por frame).
+    const msg: FromWorker = { kind: 'events', events: events.slice() };
+    port.postMessage(msg, []);
+  }
+
   return {
     step: () => {
-      const t0 = performance.now();
-      tick(world, ctx);
-      const ms = performance.now() - t0;
-      // Guardado del amanecer (GDD): rota la copia del día anterior.
-      for (let i = 0; i < ctx.events.length; i++) {
-        if (ctx.events[i]?.type === WEATHER_EVENTS.dawn) publishSave(true);
-      }
-      tickMsSum += ms;
-      if (ms > tickMsMax) tickMsMax = ms;
-      if (++sinceStats === ticksPerStats) publishStats();
+      runTick();
+      // Refugiado: la noche pasa de golpe; mismos ticks, mismo resultado, sin snapshots intermedios.
+      for (let i = 0; i < SLEEP_BURST && world.player.sleeping === 1; i++) runTick();
       let buf = free.pop();
       if (buf === undefined) {
         if (allocated >= MAX_BUFFERS) {
           dropped++;
           return;
         }
-        buf = new ArrayBuffer(SNAPSHOT_BYTES);
+        buf = new ArrayBuffer(snapshotSize);
         allocated++;
       }
-      writeSnapshot(world, buf);
+      writeSnapshot(world, content, buf);
       const msg: FromWorker = { kind: 'snapshot', buf };
       port.postMessage(msg, [buf]);
     },

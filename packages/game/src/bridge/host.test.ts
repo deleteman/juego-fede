@@ -1,6 +1,6 @@
 import { CONTENT } from '@barbecho/content';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createWorld, deserialize, serialize, tickOfHour } from '@barbecho/sim';
+import { createWorld, deserialize, serialize, tickOfHour, type SimEvent } from '@barbecho/sim';
 import { createSimHost } from './host';
 import type { FromWorker } from './protocol';
 
@@ -99,5 +99,27 @@ describe('host', () => {
     await until(() => (host.step(), saves.length === 2));
     expect(saves[0]).toEqual({ rotate: true, day: 0, tick: dawn + 1 });
     expect(saves[1]?.rotate).toBe(false);
+  });
+
+  it('pasa la noche de golpe cuando el jugador se refugia y avisa con los eventos', async () => {
+    const { ticksPerDay, duskHour, dawnHour } = CONTENT.config;
+    const world = createWorld(7, CONTENT);
+    world.tick = tickOfHour(duskHour, ticksPerDay) + 1;
+    const [main, worker] = channel();
+    const events: SimEvent[] = [];
+    main.onmessage = (event: MessageEvent<FromWorker>) => {
+      if (event.data.kind === 'events') events.push(...event.data.events);
+    };
+    const host = createSimHost(worker, 7, CONTENT, 10, { save: serialize(world) });
+    main.postMessage({ kind: 'command', command: { type: 'sleep' } });
+    await until(() => host.stats().queued === 1);
+    host.step(); // aplica sleep y avanza la primera ráfaga
+    host.step(); // la noche dura más de una ráfaga
+    const types = (): string[] => events.map((e) => e.type);
+    await until(() => types().includes('player.woke'));
+    const woke = events.find((e) => e.type === 'player.woke');
+    expect(woke?.tick).toBe(ticksPerDay + tickOfHour(dawnHour, ticksPerDay));
+    expect(host.stats().tick).toBeGreaterThan(woke?.tick ?? Infinity);
+    expect(types()).toEqual(expect.arrayContaining(['player.slept', 'day.dawn', 'player.woke']));
   });
 });

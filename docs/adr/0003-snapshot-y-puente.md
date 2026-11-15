@@ -29,3 +29,9 @@ Layout v1 (little-endian, 16 bytes): `version u16 · reservado u16 · tick u32 �
 - `init` lleva el guardado y la copia del día anterior (`ArrayBuffer` transferidos). El host prueba uno, luego el otro, luego partida nueva, y responde `loaded { source, day }`.
 - El worker manda `save { buf, rotate, day }`: con `rotate` al amanecer (al ver `day.dawn` en los eventos del tick) y sin él cuando el hilo principal pide `save` al pasar a segundo plano. Quien escribe es el hilo principal, porque el plugin Filesystem de Capacitor no existe en el worker.
 - `pause` y `resume` paran el reloj del worker; al reanudar se crea un paso fijo nuevo para no recuperar en ráfaga el tiempo en segundo plano.
+
+## Adenda 2026-11-15 (tarea 1.6a): snapshot v2
+
+- Tamaño fijo por mapa: cabecera de 32 bytes (tick, jugador, monedas, flags de sueño y lluvia, viento, tamaño del mapa), 2 bytes por tile (cultivo como índice en `content.cropOrder` + flags de fase, labrado, sed y pila en el suelo), la mochila agregada por objeto (32 entradas) y los trabajos de las estaciones (8). El layout exacto está en la cabecera de `sim/core/snapshot.ts`.
+- Los índices de content (cultivos, objetos, estaciones, recetas) viajan en el snapshot porque cliente y worker comparten el mismo bundle; el guardado, en cambio, guarda ids.
+- Los eventos de cada tick con eventos van en un mensaje `events` aparte: son pocos por día y alimentan avisos y Crónica. Mientras el jugador duerme, el host avanza la noche a ráfagas (`SLEEP_BURST` ticks por llamada) sin snapshots intermedios.
