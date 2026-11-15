@@ -2,23 +2,22 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** tarea 2.2 cerrada (6037960): campos en `world/fields.ts` + `systems/fields.ts` (olor y esporas 4×4 tiles con viento y doble buffer, pulsos de sonido, luz con línea de visión) y sensores en `systems/fields-query.ts`. Guardado v8. Bench 0,045 ms / 0,6 ms; tick completo ~7 µs.
+**Hecho:** 2.3 Errantes (cb4b18f): máquina de estados en `systems/zombies.ts` (+ `zombies-sense.ts`), verbo «silbar» (`whistle`), guardado v9, snapshot v4 con agentes, render provisional en `render/agents-view.ts`. Test del hito: un silbido agrupa ≥15 de 20 errantes a <4 tiles en 600 ticks. Bench 0,13 / 1,5 ms; tick 0,155 ms; alloc 197 B/hora. Casilla del plan SIN marcar: falta que Fernando lo vea en el teléfono (APK `dist-apk/barbecho-cb4b18f-dirty.apk`).
 
-**Siguiente:** 2.3 del plan (leer su línea). Si son los Errantes: primer consumidor de `loudestAt`/`smellAt`/`lightAt` y de la tabla de agentes de 2.1.
+**Siguiente:** si en el teléfono va bien, marcar 2.3 en `docs/plan.md` y seguir con 2.4 (Gritón y hordas). Si no, ajustar `data/config/zombies.json` (commit `content:`).
 
 **Decisiones vigentes:**
-- Viento: `windDir` es de dónde sopla («del norte» = 0 empuja hacia +y). Advección semilagrangiana bilineal; lo que sale del mapa se pierde.
-- Lo derivado (buffer de escritura, rejilla de luz, dirty) vive en `fieldScratch(f)` (WeakMap), no en `World`: lo que hay en `World` se guarda y en memoria es idéntico a lo cargado. La luz vale tras el `updateFields` del tick; en bucles por agente leer `fieldScratch(f).light` una vez.
-- `updateFields` va el último en `SYSTEMS`. Los emisores (petardos, Gritón) llaman a `emitSound(…, cause)` desde su sistema, que emite su propio evento; el pulso guarda `cause` para que el zombie la cite.
-- Sonido: se oye si el frente (age · speedTilesPerTick) llegó y d < radio; nivel lineal con la distancia × wallLoss^muros × rainMask. Tabla llena: el nuevo pisa al más débil.
-- Parámetros por tick en `Float64Array` (`fieldTables`): pasar doubles sueltos a funciones no inlineadas asignaba ~100 B/tick.
-- Siguen vigentes de 2.1: tabla de agentes y rejilla aún fuera de `World`; se conectan con los Errantes (subir `SCHEMA_VERSION` a 9, capacidad y celda en content).
+- Prioridad de sentidos: ver > oír > oler > rebaño; caduca a `memoryTicks`. El rebaño copia `memT` del vecino (no lo refresca), así que se disuelve solo. Solo se unen al rebaño los que derivan, y solo copian a quien investiga o persigue (no a otro del rebaño).
+- «Micelio» = gradiente del campo de esporas hasta la 2.5; los nodos de la 2.5 deberían emitir esporas para atraer sin tocar los zombies.
+- Coordenadas: x en tiles con el jugador en `x·TILE + TILE/2`; la siembra usa tiles enteros con la misma convención.
+- Crónica agregada: un evento por grupo y tick (`zombies.heard` con `cause` = el evento del pulso; `sighted`, `smelled` y `herded` sin causa).
+- `TEST_CONTENT` no siembra zombies; cada test los pone con `worldWith({ zombies: [[x, y]] })`.
+- La tabla de agentes es canónica (fila liberada a cero, pila de huecos restaurada): `toEqual` tras cargar.
+- La rejilla de vecinos y los scratch viven en `zombieScratch(t)` (WeakMap), fuera del guardado.
 
 **Pendientes conocidos:**
-- Faltan del GDD: niebla y persianas (luz), sal y agua (olor), nieve que duerme las esporas. El render de los campos aún no existe.
-- Balance: en la pradera (base 0,45) la sequía solo mata en verano, y solo si el jugador falta más de ~2 días.
-- Crónica: «Vendes … a el buhonero» (falta «al»). El calor no acelera la pudrición en almacenes (GDD, línea 66).
-- Sprites: la patata usa los de lechuga; los brotes del tomate y del trigo se parecen.
-- Almacenes y estaciones no bloquean el paso; el menú del atardecer no pausa y "Salir" no tiene consecuencias.
-- Los menús se reconstruyen a 10 Hz abiertos (asignan, solo UI). Los objetos de un tile se dibujan bajo el jugador.
-- Al cerrar el hito 2: si esperar la cosecha sigue vacío, proponer un verbo de "dejar pasar el tiempo" (sentarse en el porche), nunca un slider.
+- Zombies sin colisión con muros (el jugador tampoco la tiene), sin daño ni combate (2.6). El snapshot no lleva ids: sin interpolación por agente (2.7).
+- De noche el botón propone refugiarse, no silbar; silbar de noche no tiene botón.
+- `zombies.herded` y `sighted` pueden salir casi cada tick cerca del jugador: la Crónica del día puede necesitar agruparlos.
+- Sigue de 2.2: niebla, persianas, sal, agua y nieve en los campos; «a el buhonero»; el calor no acelera la pudrición; sprites de la patata; los almacenes no bloquean; el menú del atardecer no pausa; los menús asignan a 10 Hz.
+- Al cerrar el hito 2: si esperar la cosecha sigue vacío, proponer un verbo de «dejar pasar el tiempo» (sentarse en el porche).
