@@ -48,7 +48,7 @@ El loop diario completo sin un solo zombie. Si esto no engancha una estación, l
 - [x] **1.4 Procesado.** Prensa manual girasol a aceite y aceite a biodiésel con tiempo de proceso; cocina básica (pan). Hecho cuando el valor por unidad sube en cada paso según content y el test lo comprueba.
 - [x] **1.5 Guardado.** Interfaz única con Filesystem en Capacitor e IndexedDB en navegador; escritura atómica y copia del día anterior; guardar al amanecer y al pasar a segundo plano; cargar al arrancar. Hecho cuando guardar y cargar en el día 30 da el mismo hash y el teléfono conserva la partida tras matar la app.
 - [x] **1.6 Render de la granja.** Tiles por estado del cultivo, lluvia visible, tinte de día y noche, HUD de día, estación e inventario, menú de atardecer (refugiarse o salir, salir todavía sin consecuencias), un vendedor fijo placeholder con precios constantes. Hecho cuando juegas una estación en navegador sin mirar el código.
-- [ ] **1.7 Jugador scripteado e invariantes.** Script `farmer` que siembra, riega, cosecha y vende; primeros invariantes (comida no negativa, inventario consistente, cada día emite amanecer); `/day100` en verde. Hecho cuando la Crónica de 100 días cuenta cosechas y pérdidas coherentes con las estaciones.
+- [x] **1.7 Jugador scripteado e invariantes.** Script `farmer` que siembra, riega, cosecha y vende; primeros invariantes (comida no negativa, inventario consistente, cada día emite amanecer); `/day100` en verde. Hecho cuando la Crónica de 100 días cuenta cosechas y pérdidas coherentes con las estaciones.
 
 ## Hito 2 — Zombies (8 sesiones)
 
