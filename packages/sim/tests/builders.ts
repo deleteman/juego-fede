@@ -18,7 +18,7 @@ export type WorldSpec = {
 };
 
 export function worldWith(spec: WorldSpec = {}): World {
-  const world = createWorld(spec.seed ?? 7);
+  const world = createWorld(spec.seed ?? 7, TEST_CONTENT);
   world.tick = spec.tick ?? 0;
   if (spec.player !== undefined) {
     world.player.x = spec.player.x;

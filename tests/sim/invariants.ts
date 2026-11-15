@@ -9,10 +9,17 @@ import {
 } from '../../packages/sim/src/index';
 
 /** Lo que el runner recuerda entre comprobaciones (un día a otro). */
-export type InvariantState = { lastTick: number; dawns: number };
+export type InvariantState = {
+  lastTick: number;
+  dawns: number;
+  /** Foto de la granja al cerrar el día anterior, para comprobar que el crecimiento no retrocede. */
+  growth: Float32Array | null;
+  plantEvent: Uint32Array | null;
+  crop: Uint8Array | null;
+};
 
 export function createInvariantState(): InvariantState {
-  return { lastTick: -1, dawns: 0 };
+  return { lastTick: -1, dawns: 0, growth: null, plantEvent: null, crop: null };
 }
 
 /** Llamar con los eventos de cada tick: alimenta los invariantes que cuentan eventos del día. */
@@ -52,6 +59,28 @@ export const INVARIANTS: readonly Invariant[] = [
         : `precip ${w.weather.precip}, viento ${w.weather.windDir}`,
   },
   {
+    name: 'humedad del suelo en [0, 1]',
+    check: (w) => {
+      const i = w.farm.moisture.findIndex((m) => !(m >= 0 && m <= 1));
+      return i < 0 ? null : `tile ${i}: ${w.farm.moisture[i]}`;
+    },
+  },
+  {
+    name: 'el crecimiento no retrocede mientras vive el mismo cultivo',
+    check: (w, s) => {
+      const f = w.farm;
+      if (s.growth === null || s.plantEvent === null || s.crop === null || s.growth.length !== f.growth.length) {
+        return null;
+      }
+      for (let i = 0; i < f.growth.length; i++) {
+        const same = (f.crop[i] ?? 0) !== 0 && f.crop[i] === s.crop[i] && f.plantEvent[i] === s.plantEvent[i];
+        if (same && (f.growth[i] ?? 0) < (s.growth[i] ?? 0)) return `tile ${i}: ${s.growth[i]} → ${f.growth[i]}`;
+        if ((f.growth[i] ?? 0) > 1) return `tile ${i}: ${f.growth[i]} > 1`;
+      }
+      return null;
+    },
+  },
+  {
     name: 'guardar y cargar conserva el hash',
     check: (w) => {
       const loaded = deserialize(serialize(w));
@@ -70,5 +99,8 @@ export function checkInvariants(world: World, state: InvariantState): string[] {
   }
   state.lastTick = world.tick;
   state.dawns = 0;
+  state.growth = world.farm.growth.slice();
+  state.plantEvent = world.farm.plantEvent.slice();
+  state.crop = world.farm.crop.slice();
   return failures;
 }

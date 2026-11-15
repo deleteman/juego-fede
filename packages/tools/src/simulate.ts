@@ -24,7 +24,7 @@ export type SimulateOptions = {
 };
 
 export function simulate(options: SimulateOptions): World {
-  const world = createWorld(options.seed);
+  const world = createWorld(options.seed, options.content);
   const ctx = createCtx(world, options.content);
   const ticksPerDay = options.content.config.ticksPerDay;
   const { script, onTick, onDay } = options;

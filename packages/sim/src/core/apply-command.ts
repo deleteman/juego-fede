@@ -1,8 +1,10 @@
 // Efecto de cada comando sobre el World; se llama solo al inicio del tick.
+import { applyFarmCommand } from '../systems/farm-commands';
+import type { TickCtx } from '../tick';
 import type { World } from '../world/world';
 import type { Command } from './commands';
 
-export function applyQueued(world: World, command: Command): void {
+export function applyQueued(world: World, command: Command, ctx: TickCtx): void {
   switch (command.type) {
     case 'noop':
       return;
@@ -19,5 +21,11 @@ export function applyQueued(world: World, command: Command): void {
       world.player.intentY = dy;
       return;
     }
+    case 'till':
+    case 'plant':
+    case 'water':
+    case 'harvest':
+      applyFarmCommand(world, ctx, command);
+      return;
   }
 }

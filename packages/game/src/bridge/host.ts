@@ -30,7 +30,7 @@ export type SimHost = {
 
 /** `ticksPerStats`: cada cuántos ticks se publican las métricas (TICK_HZ = una vez por segundo a 1×). */
 export function createSimHost(port: Port, seed: number, content: SimContent, ticksPerStats = TICK_HZ): SimHost {
-  const world = createWorld(seed);
+  const world = createWorld(seed, content);
   const ctx = createCtx(world, content);
   const free: ArrayBuffer[] = [];
   let allocated = 0;

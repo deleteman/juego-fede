@@ -14,6 +14,9 @@ export {
 export { gameTime, createGameTime, type GameTime } from './core/time';
 export { calendarAt, createCalendar, tickOfHour, ticksPerHour, type Calendar } from './core/calendar';
 export { WEATHER_EVENTS } from './systems/weather';
+export { FARM_EVENTS, WITHER } from './systems/farm';
+export { REJECT } from './systems/farm-commands';
+export type { Farm } from './world/farm';
 export {
   CHRONICLE_TEMPLATES,
   type ChronicleLine,

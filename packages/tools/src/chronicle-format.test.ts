@@ -34,7 +34,7 @@ describe('chronicle-format', () => {
   it('traduce el evento y su causa cuando tienen plantilla', () => {
     const season: SimEvent = { id: 1, tick: 0, type: WEATHER_EVENTS.season, actors: [3], cause: null };
     const rain: SimEvent = { id: 2, tick: 50, type: WEATHER_EVENTS.rainStart, actors: [], cause: 1 };
-    const describe = createDescriber(createTranslator(CONTENT, 'es'));
+    const describe = createDescriber(createTranslator(CONTENT, 'es'), CONTENT);
     expect(formatChronicle([season, rain], 100, describe)[1]).toBe(
       'd1 12:00 #2 Empieza a llover. ← #1 Empieza el invierno.',
     );

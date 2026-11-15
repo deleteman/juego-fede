@@ -1,0 +1,65 @@
+// Tablas derivadas del contenido para la granja: se calculan una vez por bundle (no por tick).
+import { SEASONS, type Content } from '@barbecho/content';
+
+export type CropParams = {
+  /** Índice en content.cropOrder: lo que llevan los eventos (que no se guardan). */
+  readonly order: number;
+  readonly bandLo: number;
+  readonly bandHi: number;
+  readonly shadeMax: number;
+  /** Bit i = se puede sembrar y crece en SEASONS[i]. */
+  readonly seasonMask: number;
+  /** Crecimiento por hora con luz y agua dentro de banda: growthDays días de luz completos. */
+  readonly growthPerHour: number;
+  readonly yield: number;
+};
+
+export type FarmTables = {
+  readonly baseMoisture: Float32Array;
+  readonly drainage: Float32Array;
+  readonly tillable: Uint8Array;
+  /** 1 − sombra · shadeEvaporation: cuánto evapora cada tile respecto a pleno sol. */
+  readonly evapFactor: Float32Array;
+  readonly crops: ReadonlyMap<string, CropParams>;
+};
+
+const cache = new WeakMap<Content, FarmTables>();
+
+export function farmTables(content: Content): FarmTables {
+  const hit = cache.get(content);
+  if (hit !== undefined) return hit;
+  const { terrain, farm, config } = content;
+  const n = terrain.width * terrain.height;
+  const baseMoisture = new Float32Array(n);
+  const drainage = new Float32Array(n);
+  const tillable = new Uint8Array(n);
+  const evapFactor = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const soil = content.soils[content.soilOrder[terrain.soil[i] ?? 0] ?? ''];
+    baseMoisture[i] = soil?.baseMoisture ?? 0;
+    drainage[i] = soil?.drainage ?? 0;
+    tillable[i] = soil?.tillable === true && terrain.blocked[i] !== 1 ? 1 : 0;
+    evapFactor[i] = 1 - (terrain.shade[i] ?? 0) * farm.shadeEvaporation;
+  }
+  const daylight = config.duskHour - config.dawnHour;
+  const crops = new Map<string, CropParams>();
+  for (const [order, id] of content.cropOrder.entries()) {
+    const c = content.crops[id];
+    if (c === undefined) continue;
+    const [bandLo, bandHi] = farm.waterBands[c.water];
+    let seasonMask = 0;
+    for (const s of c.seasons) seasonMask |= 1 << SEASONS.indexOf(s);
+    crops.set(id, {
+      order,
+      bandLo,
+      bandHi,
+      shadeMax: farm.shadeTolerance[c.sun],
+      seasonMask,
+      growthPerHour: 1 / (c.growthDays * daylight),
+      yield: c.yield,
+    });
+  }
+  const tables = { baseMoisture, drainage, tillable, evapFactor, crops };
+  cache.set(content, tables);
+  return tables;
+}

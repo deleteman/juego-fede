@@ -3,8 +3,10 @@ import { applyQueued } from './core/apply-command';
 import { createEmitter, type Emit, type SimEvent } from './core/events';
 import { createRng, type Rng } from './core/rng';
 import { updateMovement } from './systems/movement';
+import { updateFarm } from './systems/farm';
 import { updateWeather } from './systems/weather';
 import type { Content } from '@barbecho/content';
+import { ensureFarm } from './world/farm';
 import type { World } from './world/world';
 
 /** Bundle congelado de @barbecho/content; la sim solo lo lee por ctx.content. */
@@ -26,6 +28,7 @@ export type System = (world: World, ctx: TickCtx) => void;
 export const SYSTEMS: readonly System[] = [
   updateMovement, // primero: el resto lee la posición ya actualizada
   updateWeather, // antes que farm/fields/zombies (cuando lleguen): leen la lluvia y el viento de este tick
+  updateFarm, // tras weather: la lluvia de esta hora moja antes de evaluar el crecimiento
 ];
 
 export type CtxOptions = { log?: (msg: string) => void };
@@ -35,6 +38,7 @@ const noLog = (): void => {};
 /** Contexto ligado a un World; se crea una vez (y otra vez tras cargar), no por tick. */
 export function createCtx(world: World, content: SimContent, options: CtxOptions = {}): TickCtx {
   const events: SimEvent[] = [];
+  ensureFarm(world.farm, content); // guardados anteriores a la granja
   return {
     world,
     rng: createRng(world.seed, world.rng),
@@ -51,7 +55,7 @@ export function tick(world: World, ctx: TickCtx, systems: readonly System[] = SY
   ctx.events.length = 0;
   for (let i = 0; i < world.commands.length; i++) {
     const command = world.commands[i];
-    if (command !== undefined) applyQueued(world, command);
+    if (command !== undefined) applyQueued(world, command, ctx);
   }
   world.commands.length = 0;
   for (let i = 0; i < systems.length; i++) systems[i]?.(world, ctx);

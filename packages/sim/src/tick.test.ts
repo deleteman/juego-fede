@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ctxFor, probeSystem, runTicks, wanderScript, worldWith } from '../tests/builders';
+import { ctxFor, probeSystem, runTicks, TEST_CONTENT, wanderScript, worldWith } from '../tests/builders';
 import { hashWorld } from './core/hash';
 import { deserialize, serialize } from './core/serialize';
 import { SYSTEMS, tick, type System } from './tick';
 import { applyCommand, createWorld } from './world/world';
 
 // Golden de 1.000 ticks con seed 7, SYSTEMS + probe y wanderScript. Si cambia, el commit explica por qué.
-const GOLDEN_SEED7_1000 = 218621103;
+const GOLDEN_SEED7_1000 = 1045481271;
 const run = { script: wanderScript };
 
 describe('tick', () => {
@@ -44,7 +44,7 @@ describe('tick', () => {
   });
 
   it('lanza cuando el contexto es de otro World', () => {
-    expect(() => tick(createWorld(1), ctxFor(createWorld(1)))).toThrow();
+    expect(() => tick(createWorld(1, TEST_CONTENT), ctxFor(createWorld(1, TEST_CONTENT)))).toThrow();
   });
 });
 

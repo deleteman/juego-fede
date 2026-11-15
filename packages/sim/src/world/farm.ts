@@ -1,0 +1,65 @@
+// Rejilla de la granja en struct of arrays: un valor por tile del mapa (índice = y · width + x).
+import type { Content } from '@barbecho/content';
+
+export type Farm = {
+  width: number;
+  height: number;
+  /** Humedad del suelo en [0, 1]; existe en todos los tiles, labrados o no. */
+  moisture: Float32Array;
+  /** 1 = labrado. */
+  tilled: Uint8Array;
+  /** 0 = vacío; si no, índice + 1 en `cropIds`. */
+  crop: Uint8Array;
+  /** Progreso hasta la cosecha en [0, 1]; 1 = listo. */
+  growth: Float32Array;
+  /** Horas seguidas por debajo de la banda de humedad del cultivo. */
+  dryHours: Uint16Array;
+  /** Id del evento `crop.planted`: causa de lo que le pase al cultivo. */
+  plantEvent: Uint32Array;
+  /**
+   * Registro de cultivos que se han plantado alguna vez, solo crece. El guardado lo lleva por id:
+   * añadir cultivos a content no desplaza los índices de una partida guardada.
+   */
+  cropIds: string[];
+};
+
+type FarmContent = Pick<Content, 'terrain' | 'soils' | 'soilOrder'>;
+
+/** Rejilla del tamaño del terreno, sin labrar, con la humedad base de cada suelo. */
+export function createFarm(content: FarmContent): Farm {
+  const { width, height } = content.terrain;
+  const farm = emptyFarm(width, height);
+  for (let i = 0; i < width * height; i++) {
+    const soilId = content.soilOrder[content.terrain.soil[i] ?? 0] ?? '';
+    farm.moisture[i] = content.soils[soilId]?.baseMoisture ?? 0;
+  }
+  return farm;
+}
+
+export function emptyFarm(width: number, height: number): Farm {
+  const n = width * height;
+  return {
+    width,
+    height,
+    moisture: new Float32Array(n),
+    tilled: new Uint8Array(n),
+    crop: new Uint8Array(n),
+    growth: new Float32Array(n),
+    dryHours: new Uint16Array(n),
+    plantEvent: new Uint32Array(n),
+    cropIds: [],
+  };
+}
+
+/** Guardados anteriores a la granja (v < 4) cargan con 0×0: se crea al ligar el World a su contenido. */
+export function ensureFarm(farm: Farm, content: FarmContent): void {
+  if (farm.width !== 0) return;
+  Object.assign(farm, createFarm(content));
+}
+
+/** Índice + 1 del cultivo en el registro, añadiéndolo si es nuevo. */
+export function cropSlot(farm: Farm, id: string): number {
+  let i = farm.cropIds.indexOf(id);
+  if (i < 0) i = farm.cropIds.push(id) - 1;
+  return i + 1;
+}

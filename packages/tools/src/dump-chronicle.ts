@@ -12,7 +12,7 @@ const { days, seed, flags } = parseRunArgs(process.argv.slice(2), {
   locale: { type: 'string' },
 });
 const locale = resolveLocale(CONTENT, typeof flags['locale'] === 'string' ? [flags['locale']] : []);
-const describe = createDescriber(createTranslator(CONTENT, locale));
+const describe = createDescriber(createTranslator(CONTENT, locale), CONTENT);
 const limit = Number(flags['limit'] ?? 200);
 const only = typeof flags['type'] === 'string' ? flags['type'] : null;
 const ticksPerDay = CONTENT.config.ticksPerDay;

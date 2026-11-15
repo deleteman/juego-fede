@@ -1,6 +1,8 @@
 // Estado mutable de la simulación. Todo lo que hay aquí se serializa (ADR 0002).
 import type { Command } from '../core/commands';
+import type { Content } from '@barbecho/content';
 import type { RngStates } from '../core/rng';
+import { createFarm, type Farm } from './farm';
 
 export type Player = {
   /** Posición en tiles. */
@@ -29,6 +31,7 @@ export type World = {
   nextEventId: number;
   readonly player: Player;
   readonly weather: Weather;
+  readonly farm: Farm;
   readonly rng: RngStates;
   /** Comandos pendientes; se vacía al inicio de cada tick. */
   readonly commands: Command[];
@@ -42,13 +45,15 @@ export function createWeather(): Weather {
   return { precip: 0, windDir: 0, seasonEvent: NO_EVENT };
 }
 
-export function createWorld(seed: number): World {
+/** El contenido fija el tamaño y la humedad inicial de la granja (terreno del mapa). */
+export function createWorld(seed: number, content: Pick<Content, 'terrain' | 'soils' | 'soilOrder'>): World {
   return {
     seed: seed >>> 0,
     tick: 0,
     nextEventId: 0,
     player: createPlayer(),
     weather: createWeather(),
+    farm: createFarm(content),
     rng: new Map(),
     commands: [],
   };

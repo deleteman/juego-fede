@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest';
+import type { WeatherSeason } from '@barbecho/content';
+import { TEST_CONTENT, worldWith } from '../../tests/builders';
+import { ticksPerHour } from '../core/calendar';
+import type { Command } from '../core/commands';
+import type { SimEvent } from '../core/events';
+import { hashWorld } from '../core/hash';
+import { createCtx, SYSTEMS, tick, type SimContent } from '../tick';
+import { applyCommand, type World } from '../world/world';
+import { FARM_EVENTS, WITHER } from './farm';
+import { REJECT } from './farm-commands';
+import { farmTables } from './farm-tables';
+
+const GOLDEN_FARM = 622448585;
+
+/** TEST_CONTENT sin lluvia ni viento: la humedad solo depende del suelo, el sol y el riego. */
+const dry = (w: WeatherSeason): WeatherSeason => ({ ...w, rainStart: 0, rainStop: 1, windShift: 0 });
+const CONTENT: SimContent = {
+  ...TEST_CONTENT,
+  weather: {
+    spring: dry(TEST_CONTENT.weather.spring),
+    summer: dry(TEST_CONTENT.weather.summer),
+    autumn: dry(TEST_CONTENT.weather.autumn),
+    winter: dry(TEST_CONTENT.weather.winter),
+  },
+};
+const { ticksPerDay: TPD, daysPerSeason: DPS } = CONTENT.config;
+const HOUR = ticksPerHour(TPD);
+const SEASON_INDEX = { spring: 0, summer: 1, autumn: 2, winter: 3 } as const;
+
+/** Primer tile labrable a pleno sol, para plantar sin sombra. */
+function sunnyTile(): { x: number; y: number } {
+  const t = farmTables(CONTENT);
+  const { width, shade } = CONTENT.terrain;
+  for (let i = 0; i < width * CONTENT.terrain.height; i++) {
+    if (t.tillable[i] === 1 && (shade[i] ?? 1) === 0) return { x: i % width, y: Math.floor(i / width) };
+  }
+  throw new Error('el mapa no tiene tiles labrables al sol');
+}
+
+type Run = { world: World; events: SimEvent[]; step: (ticks: number, each?: (w: World) => Command | null) => void };
+
+/** World con el jugador sobre `tile`, en el primer tick de `season`. */
+function farmAt(tile: { x: number; y: number }, season = 0): Run {
+  const world = worldWith({ tick: season * DPS * TPD, player: tile });
+  const ctx = createCtx(world, CONTENT);
+  const events: SimEvent[] = [];
+  return {
+    world,
+    events,
+    step(ticks, each) {
+      for (let k = 0; k < ticks; k++) {
+        const cmd = each?.(world) ?? null;
+        if (cmd !== null) applyCommand(world, cmd);
+        tick(world, ctx, SYSTEMS);
+        events.push(...ctx.events);
+      }
+    },
+  };
+}
+
+const ofType = (events: SimEvent[], type: string): SimEvent[] => events.filter((e) => e.type === type);
+
+describe('farm', () => {
+  for (const id of CONTENT.cropOrder) {
+    const crop = CONTENT.crops[id];
+    if (crop === undefined) continue;
+    const season = SEASON_INDEX[crop.seasons[0] ?? 'spring'];
+
+    it(`${id}: labrar, sembrar, regar y cosechar cuando se cuida en su estación`, () => {
+      const tile = sunnyTile();
+      const i = tile.y * CONTENT.terrain.width + tile.x;
+      const run = farmAt(tile, season);
+      const [lo, hi] = CONTENT.farm.waterBands[crop.water];
+      run.step(1, () => ({ type: 'till', ...tile }));
+      run.step(1, () => ({ type: 'plant', ...tile, crop: id }));
+      // Riega al empezar cada hora si la humedad baja a la parte baja de su banda.
+      run.step((crop.growthDays + 2) * TPD, (w) =>
+        w.tick % HOUR === 0 && (w.farm.moisture[i] ?? 0) < lo + (hi - lo) * 0.2 ? { type: 'water', ...tile } : null,
+      );
+      const [ready] = ofType(run.events, FARM_EVENTS.ready);
+      const [planted] = ofType(run.events, FARM_EVENTS.planted);
+      expect(ready?.cause).toBe(planted?.id);
+      // growthDays días de luz con agua en banda, más el margen del día en que se siembra.
+      expect((ready?.tick ?? Infinity) - (planted?.tick ?? 0)).toBeLessThanOrEqual((crop.growthDays + 1) * TPD);
+      run.step(1, () => ({ type: 'harvest', ...tile }));
+      const [harvest] = ofType(run.events, FARM_EVENTS.harvested);
+      expect(harvest?.actors).toEqual([i, CONTENT.cropOrder.indexOf(id), crop.yield]);
+      expect(run.world.farm.crop[i]).toBe(0);
+      expect(run.world.farm.tilled[i]).toBe(1);
+    });
+
+    it(`${id}: se seca cuando nadie lo riega y no llueve`, () => {
+      const tile = sunnyTile();
+      const run = farmAt(tile, season);
+      run.step(1, () => ({ type: 'till', ...tile }));
+      run.step(1, () => ({ type: 'plant', ...tile, crop: id }));
+      run.step(Math.min(DPS - 1, 8) * TPD);
+      const [withered] = ofType(run.events, FARM_EVENTS.withered);
+      expect(withered?.actors[2]).toBe(WITHER.drought);
+      expect(withered?.cause).toBe(ofType(run.events, FARM_EVENTS.planted)[0]?.id);
+      expect(ofType(run.events, FARM_EVENTS.ready)).toEqual([]);
+    });
+  }
+
+  it('muere al empezar una estación que no es la suya, con la estación como causa', () => {
+    const tile = sunnyTile();
+    const run = farmAt(tile, SEASON_INDEX.summer);
+    run.step((DPS - 1) * TPD); // último día del verano
+    run.step(1, () => ({ type: 'till', ...tile }));
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato' }));
+    run.step(TPD);
+    const [withered] = ofType(run.events, FARM_EVENTS.withered);
+    const seasons = ofType(run.events, 'season.start');
+    expect(withered?.actors[2]).toBe(WITHER.season);
+    expect(withered?.cause).toBe(seasons.at(-1)?.id);
+  });
+
+  it('rechaza con su motivo cuando la acción no es posible', () => {
+    const tile = sunnyTile();
+    const run = farmAt(tile, SEASON_INDEX.spring);
+    const reasons = (): number[] => ofType(run.events, FARM_EVENTS.rejected).map((e) => e.actors[0] ?? -1);
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'wheat' }));
+    run.step(1, () => ({ type: 'till', x: tile.x + 3, y: tile.y }));
+    run.step(1, () => ({ type: 'till', x: -1, y: 0 }));
+    run.step(1, () => ({ type: 'till', ...tile }));
+    run.step(1, () => ({ type: 'till', ...tile }));
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato' }));
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'banana' }));
+    run.step(1, () => ({ type: 'harvest', ...tile }));
+    expect(reasons()).toEqual([
+      REJECT.notTilled,
+      REJECT.outOfReach,
+      REJECT.outOfBounds,
+      REJECT.alreadyTilled,
+      REJECT.outOfSeason,
+      REJECT.unknownCrop,
+      REJECT.notReady,
+    ]);
+  });
+
+  it('no crece cuando la sombra supera lo que tolera', () => {
+    const t = farmTables(CONTENT);
+    const { width, shade } = CONTENT.terrain;
+    const tol = CONTENT.farm.shadeTolerance.high;
+    const i = [...shade.keys()].find((k) => t.tillable[k] === 1 && (shade[k] ?? 0) > tol) ?? -1;
+    expect(i).toBeGreaterThanOrEqual(0);
+    const tile = { x: i % width, y: Math.floor(i / width) };
+    const run = farmAt(tile, SEASON_INDEX.summer);
+    run.step(1, () => ({ type: 'till', ...tile }));
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato' }));
+    run.step(2 * TPD, (w) => (w.tick % HOUR === 0 ? { type: 'water', ...tile } : null));
+    expect(run.world.farm.growth[i]).toBe(0);
+  });
+
+  it('mantiene la humedad en [0, 1] cuando llueve y se riega sin parar', () => {
+    const tile = sunnyTile();
+    const run = farmAt(tile);
+    run.step(1, () => ({ type: 'till', ...tile }));
+    run.step(3 * TPD, () => ({ type: 'water', ...tile }));
+    for (const m of run.world.farm.moisture) expect(m >= 0 && m <= 1).toBe(true);
+  });
+
+  it('da el mismo hash cuando el seed es 7 y pasan 1.000 ticks con el mismo guion', () => {
+    const once = (): number => {
+      const tile = sunnyTile();
+      const run = farmAt(tile);
+      run.step(1, () => ({ type: 'till', ...tile }));
+      run.step(1, () => ({ type: 'plant', ...tile, crop: 'wheat' }));
+      run.step(998, (w) => (w.tick % 50 === 0 ? { type: 'water', ...tile } : null));
+      return hashWorld(run.world);
+    };
+    expect(once()).toBe(once());
+    expect(once()).toBe(GOLDEN_FARM);
+  });
+});

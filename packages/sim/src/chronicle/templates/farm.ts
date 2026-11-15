@@ -1,0 +1,37 @@
+// Crónica de la granja. Los actores llevan el tile (índice) y el cultivo (índice en content.cropOrder).
+import type { Content } from '@barbecho/content';
+import { FARM_EVENTS, WITHER } from '../../systems/farm';
+import { REJECT } from '../../systems/farm-commands';
+import type { ChronicleParam, ChronicleTemplate } from '../template';
+
+const cropName = (content: Content, order: number | undefined): ChronicleParam => ({
+  key: `crop.${content.cropOrder[order ?? -1] ?? 'unknown'}.name`,
+});
+const tile = (content: Content, i: number | undefined): ChronicleParam =>
+  `${(i ?? 0) % content.terrain.width},${Math.floor((i ?? 0) / content.terrain.width)}`;
+/** Motivo → sufijo de clave en kebab-case (outOfReach → out-of-reach). */
+const REJECT_KEYS: Readonly<Record<number, string>> = Object.fromEntries(
+  Object.entries(REJECT).map(([k, v]) => [v, k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)]),
+);
+
+export const FARM_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
+  [FARM_EVENTS.tilled]: (e, c) => ({ key: 'chronicle.soil.tilled', params: { tile: tile(c, e.actors[0]) } }),
+  [FARM_EVENTS.planted]: (e, c) => ({
+    key: 'chronicle.crop.planted',
+    params: { crop: cropName(c, e.actors[1]), tile: tile(c, e.actors[0]) },
+  }),
+  [FARM_EVENTS.watered]: (e, c) => ({ key: 'chronicle.crop.watered', params: { tile: tile(c, e.actors[0]) } }),
+  [FARM_EVENTS.ready]: (e, c) => ({ key: 'chronicle.crop.ready', params: { crop: cropName(c, e.actors[1]) } }),
+  [FARM_EVENTS.harvested]: (e, c) => ({
+    key: 'chronicle.crop.harvested',
+    params: { crop: cropName(c, e.actors[1]), count: e.actors[2] ?? 0 },
+  }),
+  [FARM_EVENTS.withered]: (e, c) => ({
+    key: e.actors[2] === WITHER.season ? 'chronicle.crop.withered.season' : 'chronicle.crop.withered.drought',
+    params: { crop: cropName(c, e.actors[1]) },
+  }),
+  [FARM_EVENTS.rejected]: (e) => ({
+    key: `chronicle.farm.rejected.${REJECT_KEYS[e.actors[0] ?? -1] ?? 'unknown'}`,
+    params: {},
+  }),
+};
