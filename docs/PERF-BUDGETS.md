@@ -9,9 +9,10 @@ Factor de tolerancia en `pnpm check`: 1.5× (evita rojos por ruido del portátil
 | Tick de sim (300 agentes, campos 64×64) | ≤ 4 ms | ≤ 10 ms | `pnpm bench` (`sim/tick.bench.ts`); overlay de debug |
 | `updateFields` (olor + esporas, 64×64, doble buffer) | ≤ 0.6 ms | ≤ 1.5 ms | `fields.bench.ts` |
 | `updateZombies` (300 agentes con spatial hash) | ≤ 1.5 ms | ≤ 4 ms | `zombies.bench.ts` |
+| `updateFarm` (pasada horaria sobre 64×64, todo sembrado) | ≤ 0.3 ms | ≤ 0.8 ms | `farm.bench.ts` |
 | `evaluateTraps` (50 componentes) | ≤ 0.2 ms | ≤ 0.5 ms | `traps.bench.ts` |
 | Snapshot (serializar a ArrayBuffer) | ≤ 0.5 ms | ≤ 1.5 ms | `snapshot.bench.ts` |
-| Asignaciones por tick sostenidas | 0 B | 0 B | `pnpm bench:alloc` (1.000 ticks con `--expose-gc`) |
+| Asignaciones por tick sostenidas | 0 objetos (≤ 1 B/tick de doubles encajados por V8) | igual | `pnpm bench:alloc` (perfil de muestreo de heap, 20 días tras 50 de calentamiento) |
 | Frame de render | — | ≤ 8 ms | Overlay de debug |
 | Draw calls por frame | — | ≤ 40 | Overlay de debug |
 | Memoria total | — | ≤ 200 MB | Chrome remoto / Web Inspector |

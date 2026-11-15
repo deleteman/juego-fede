@@ -17,7 +17,7 @@
     "bench": "vitest bench --run",
     "bench:check": "node packages/tools/src/bench-check.mjs",
     "bench:baseline": "node packages/tools/src/bench-check.mjs --save-baseline",
-    "bench:alloc": "node --expose-gc --import tsx packages/tools/src/alloc-check.ts",
+    "bench:alloc": "node --import tsx packages/tools/src/alloc-check.ts",
     "days": "tsx packages/tools/src/run-days.ts",
     "chronicle": "tsx packages/tools/src/dump-chronicle.ts",
     "balance": "tsx packages/tools/src/balance-report.ts",
