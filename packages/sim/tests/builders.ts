@@ -2,7 +2,7 @@
 import { CONTENT } from '@barbecho/content';
 import type { Command } from '../src/core/commands';
 import { createCtx, SYSTEMS, tick, type SimContent, type System, type TickCtx } from '../src/tick';
-import { applyCommand, createWorld, type World } from '../src/world/world';
+import { applyCommand, createWorld, type Weather, type World } from '../src/world/world';
 
 /** Contenido de tests: el bundle real con números redondos en config, independientes del balance. */
 export const TEST_CONTENT: SimContent = Object.freeze({
@@ -10,7 +10,12 @@ export const TEST_CONTENT: SimContent = Object.freeze({
   config: Object.freeze({ ...CONTENT.config, playerSpeed: 0.5, ticksPerDay: 100 }),
 });
 
-export type WorldSpec = { seed?: number; tick?: number; player?: { x: number; y: number } };
+export type WorldSpec = {
+  seed?: number;
+  tick?: number;
+  player?: { x: number; y: number };
+  weather?: Partial<Weather>;
+};
 
 export function worldWith(spec: WorldSpec = {}): World {
   const world = createWorld(spec.seed ?? 7);
@@ -19,6 +24,7 @@ export function worldWith(spec: WorldSpec = {}): World {
     world.player.x = spec.player.x;
     world.player.y = spec.player.y;
   }
+  if (spec.weather !== undefined) Object.assign(world.weather, spec.weather);
   return world;
 }
 

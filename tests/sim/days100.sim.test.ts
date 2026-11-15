@@ -2,19 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../../packages/content/src/index';
 import { hashWorld } from '../../packages/sim/src/index';
 import { simulate } from '../../packages/tools/src/simulate';
-import { checkInvariants, type InvariantState } from './invariants';
+import { checkInvariants, createInvariantState, observeEvents } from './invariants';
 import { scriptedPlayer } from './scripted-player';
 
 const DAYS = 100;
 
 function run(seed: number): { hash: number; failures: string[] } {
-  const state: InvariantState = { lastTick: -1 };
+  const state = createInvariantState();
   const failures: string[] = [];
   const world = simulate({
     seed,
     days: DAYS,
     content: CONTENT,
     script: scriptedPlayer(CONTENT.config.ticksPerDay),
+    onTick: (_w, events) => observeEvents(events, state),
     onDay: (w) => failures.push(...checkInvariants(w, state)),
   });
   return { hash: hashWorld(world), failures };

@@ -11,11 +11,24 @@ export type Player = {
   intentY: number;
 };
 
+/** Sin evento (p. ej. antes del primer `season.start`); cabe en u32 para el guardado. */
+export const NO_EVENT = 0xffffffff;
+
+export type Weather = {
+  /** Precipitación: 0 = nada, 1 = lluvia (2 = nieve queda reservado, fuera de la slice). */
+  precip: number;
+  /** Rumbo del viento, índice en WIND_DIRS (0 = norte, sentido horario). */
+  windDir: number;
+  /** Id del `season.start` en curso: causa de los cambios de clima. NO_EVENT si aún no hubo. */
+  seasonEvent: number;
+};
+
 export type World = {
   readonly seed: number;
   tick: number;
   nextEventId: number;
   readonly player: Player;
+  readonly weather: Weather;
   readonly rng: RngStates;
   /** Comandos pendientes; se vacía al inicio de cada tick. */
   readonly commands: Command[];
@@ -25,8 +38,20 @@ export function createPlayer(): Player {
   return { x: 0, y: 0, intentX: 0, intentY: 0 };
 }
 
+export function createWeather(): Weather {
+  return { precip: 0, windDir: 0, seasonEvent: NO_EVENT };
+}
+
 export function createWorld(seed: number): World {
-  return { seed: seed >>> 0, tick: 0, nextEventId: 0, player: createPlayer(), rng: new Map(), commands: [] };
+  return {
+    seed: seed >>> 0,
+    tick: 0,
+    nextEventId: 0,
+    player: createPlayer(),
+    weather: createWeather(),
+    rng: new Map(),
+    commands: [],
+  };
 }
 
 /** Encola un comando; la sim lo aplica al inicio del siguiente tick. */

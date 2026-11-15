@@ -1,8 +1,12 @@
 {
   "season.spring.name": "primavera",
+  "season.spring.definite": "la primavera",
   "season.summer.name": "verano",
+  "season.summer.definite": "el verano",
   "season.autumn.name": "otoño",
+  "season.autumn.definite": "el otoño",
   "season.winter.name": "invierno",
+  "season.winter.definite": "el invierno",
   "wind.n.name": "norte",
   "wind.ne.name": "nordeste",
   "wind.e.name": "este",

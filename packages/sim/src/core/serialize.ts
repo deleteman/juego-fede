@@ -1,14 +1,17 @@
 // Guardado binario little-endian con versión (ADR 0002).
-// v2: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
+// v3: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
 //     · player (x, y, intentX, intentY) 4×f64
+//     · weather (precip u8 · windDir u8 · seasonEvent u32)
 //     · rngCount u16 · [nameLen u8 · name ascii · 4×u32]* (ordenado por nombre)
 //     · cmdCount u32 · [opcode u8 · payload]*
+// v2: igual que v3 sin el bloque weather (migra seco, viento del norte, sin season.start).
 // v1: igual que v2 sin el bloque player (el jugador aún no existía).
-import { createPlayer, type Player, type World } from '../world/world';
+import { createPlayer, createWeather, type Player, type Weather, type World } from '../world/world';
 import { commandPayloadSize, readCommand, writeCommand, type Command } from './commands';
 import { asciiBytes, type RngStates } from './rng';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
+const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
 const HEADER = 6;
 
@@ -17,7 +20,7 @@ export type DeserializeResult = { ok: true; world: World } | { ok: false; reason
 export function serialize(world: World): ArrayBuffer {
   const names = [...world.rng.keys()].sort();
   const encoded = names.map(asciiBytes);
-  let size = HEADER + 12 + 32 + 2 + 4;
+  let size = HEADER + 12 + 32 + WEATHER_BYTES + 2 + 4;
   for (const bytes of encoded) {
     if (bytes.length > 255) throw new Error('nombre de secuencia de más de 255 bytes');
     size += 1 + bytes.length + 16;
@@ -40,6 +43,11 @@ export function serialize(world: World): ArrayBuffer {
   view.setFloat64(o + 16, p.intentX, true);
   view.setFloat64(o + 24, p.intentY, true);
   o += 32;
+  const w = world.weather;
+  view.setUint8(o, w.precip);
+  view.setUint8(o + 1, w.windDir);
+  view.setUint32(o + 2, w.seasonEvent, true);
+  o += WEATHER_BYTES;
   view.setUint16(o, names.length, true);
   o += 2;
   for (let i = 0; i < names.length; i++) {
@@ -97,8 +105,12 @@ function readPlayer(view: DataView, o: number): Player {
   };
 }
 
-/** Cuerpo común; `withPlayer` es false para v1, que migra con el jugador por defecto. */
-function readBody(view: DataView, withPlayer: boolean): DeserializeResult {
+function readWeather(view: DataView, o: number): Weather {
+  return { precip: view.getUint8(o), windDir: view.getUint8(o + 1), seasonEvent: view.getUint32(o + 2, true) };
+}
+
+/** Cuerpo común; las versiones antiguas migran los bloques que no tenían con sus valores por defecto. */
+function readBody(view: DataView, withPlayer: boolean, withWeather: boolean): DeserializeResult {
   let o = HEADER;
   const seed = view.getUint32(o, true);
   const tick = view.getUint32(o + 4, true);
@@ -109,17 +121,23 @@ function readBody(view: DataView, withPlayer: boolean): DeserializeResult {
     player = readPlayer(view, o);
     o += 32;
   }
+  let weather = createWeather();
+  if (withWeather) {
+    weather = readWeather(view, o);
+    o += WEATHER_BYTES;
+  }
   const rng = readStreams(view, o);
   const commands = readCommands(view, rng.next);
   if (!commands.ok) return commands;
   if (commands.next !== view.byteLength) return { ok: false, reason: 'bytes sobrantes tras el guardado' };
-  return { ok: true, world: { seed, tick, nextEventId, player, rng: rng.value, commands: commands.value } };
+  return { ok: true, world: { seed, tick, nextEventId, player, weather, rng: rng.value, commands: commands.value } };
 }
 
 /** Un lector por versión; todos devuelven el World actual. */
 const READERS: Readonly<Record<number, (view: DataView) => DeserializeResult>> = {
-  1: (view) => readBody(view, false),
-  2: (view) => readBody(view, true),
+  1: (view) => readBody(view, false, false),
+  2: (view) => readBody(view, true, false),
+  3: (view) => readBody(view, true, true),
 };
 
 export function deserialize(buf: ArrayBuffer): DeserializeResult {

@@ -3,6 +3,7 @@ import { applyQueued } from './core/apply-command';
 import { createEmitter, type Emit, type SimEvent } from './core/events';
 import { createRng, type Rng } from './core/rng';
 import { updateMovement } from './systems/movement';
+import { updateWeather } from './systems/weather';
 import type { Content } from '@barbecho/content';
 import type { World } from './world/world';
 
@@ -24,6 +25,7 @@ export type System = (world: World, ctx: TickCtx) => void;
 /** Orden fijo de sistemas. Cambiarlo cambia los goldens: explicar el porqué en el commit. */
 export const SYSTEMS: readonly System[] = [
   updateMovement, // primero: el resto lee la posición ya actualizada
+  updateWeather, // antes que farm/fields/zombies (cuando lleguen): leen la lluvia y el viento de este tick
 ];
 
 export type CtxOptions = { log?: (msg: string) => void };

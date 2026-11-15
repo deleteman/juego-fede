@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runTicks, worldWith } from '../../tests/builders';
-import { applyCommand, type World } from '../world/world';
+import { applyCommand, NO_EVENT, type World } from '../world/world';
 import type { Command } from './commands';
 import { hashWorld } from './hash';
 import { deserialize, serialize } from './serialize';
@@ -27,12 +27,18 @@ const worldArb = fc
       fc.array(fc.integer({ min: 0, max: 0xffffffff }), { minLength: 4, maxLength: 4 }),
     ),
     player: fc.tuple(fc.double(), fc.double(), fc.double(), fc.double()),
+    weather: fc.tuple(
+      fc.integer({ min: 0, max: 255 }),
+      fc.integer({ min: 0, max: 7 }),
+      fc.integer({ min: 0, max: 0xffffffff }),
+    ),
     commands: fc.array(commandArb, { maxLength: 20 }),
   })
-  .map(({ seed, tick, nextEventId, streams, player, commands }): World => {
+  .map(({ seed, tick, nextEventId, streams, player, weather, commands }): World => {
     const world = worldWith({ seed, tick });
     world.nextEventId = nextEventId;
     [world.player.x, world.player.y, world.player.intentX, world.player.intentY] = player;
+    [world.weather.precip, world.weather.windDir, world.weather.seasonEvent] = weather;
     for (const [name, words] of Object.entries(streams)) world.rng.set(name, Uint32Array.from(words));
     for (const command of commands) applyCommand(world, command);
     return world;
@@ -55,6 +61,20 @@ function v1Save(): ArrayBuffer {
   for (let w = 1; w <= 4; w++, o += 4) view.setUint32(o, w, true);
   view.setUint32(o, 1, true);
   view.setUint8(o + 4, 0);
+  return buf;
+}
+
+/** Guardado v2 a mano: jugador en (1.5, -2), sin bloque de clima, sin secuencias ni comandos. */
+function v2Save(): ArrayBuffer {
+  const buf = new ArrayBuffer(6 + 12 + 32 + 2 + 4);
+  const view = new DataView(buf);
+  view.setUint32(0, 0x43425242, true);
+  view.setUint16(4, 2, true);
+  view.setUint32(6, 7, true);
+  view.setUint32(10, 42, true);
+  view.setUint32(14, 3, true);
+  view.setFloat64(18, 1.5, true);
+  view.setFloat64(26, -2, true);
   return buf;
 }
 
@@ -91,6 +111,15 @@ describe('serialize', () => {
     expected.rng.set('probe', Uint32Array.of(1, 2, 3, 4));
     applyCommand(expected, { type: 'noop' });
     expect(result.world).toEqual(expected);
+  });
+
+  it('migra un guardado v2 con tiempo seco, viento del norte y sin estación en curso cuando se carga', () => {
+    const result = deserialize(v2Save());
+    if (!result.ok) throw new Error(result.reason);
+    const expected = worldWith({ seed: 7, tick: 42, player: { x: 1.5, y: -2 } });
+    expected.nextEventId = 3;
+    expect(result.world).toEqual(expected);
+    expect(result.world.weather).toEqual({ precip: 0, windDir: 0, seasonEvent: NO_EVENT });
   });
 
   it('rechaza el guardado cuando la versión es desconocida', () => {
