@@ -9,6 +9,8 @@ import { SHEET_KEY } from './sheet';
 const THIRSTY_TINT = 0xffd27a;
 /** Encharcada: azul frío, el contrapunto del amarillo de sed. */
 const SOGGY_TINT = 0x8fb4ff;
+/** Tierra apelmazada bajo los restos de un cultivo marchito: apagada, pide volver a labrar. */
+const PACKED_TINT = 0xb0a090;
 
 export type FarmView = { update(frame: Readonly<SnapshotFrame>): void };
 
@@ -45,7 +47,7 @@ export function createFarmView(scene: Phaser.Scene, content: Content, depth: num
         const y = (i - x) / width;
         const s = soilFrame(frames, flags);
         if (s === NO_FRAME) soil.removeTileAt(x, y);
-        else soil.putTileAt(s, x, y);
+        else soil.putTileAt(s, x, y).tint = (flags & FARM_FLAG.withered) !== 0 ? PACKED_TINT : 0xffffff;
         const f = cropFrame(frames, crop, flags);
         if (f === NO_FRAME) crops.removeTileAt(x, y);
         else {

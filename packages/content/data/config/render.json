@@ -8,11 +8,12 @@
   "mapTileset": "tiny-town",
   "player": "tiny-farm:108",
   "tilled": "custom:tilled",
+  "withered": "tiny-farm:67",
   "crops": {
-    "wheat": { "growing": ["tiny-farm:64", "tiny-farm:65", "tiny-farm:66"], "ready": "tiny-farm:66" },
-    "tomato": { "growing": ["tiny-farm:40", "tiny-farm:41", "tiny-farm:41"], "ready": "tiny-farm:42" },
-    "potato": { "growing": ["tiny-farm:52", "tiny-farm:53", "tiny-farm:54"], "ready": "tiny-farm:56" },
-    "sunflower": { "growing": ["tiny-farm:16", "tiny-farm:80", "tiny-farm:81"], "ready": "tiny-farm:83" }
+    "wheat": { "growing": ["tiny-farm:52", "tiny-farm:64", "tiny-farm:65"], "ready": "tiny-farm:66" },
+    "tomato": { "growing": ["tiny-farm:16", "tiny-farm:40", "tiny-farm:41"], "ready": "tiny-farm:42" },
+    "potato": { "growing": ["tiny-farm:52", "tiny-farm:53", "tiny-farm:54"], "ready": "tiny-farm:81" },
+    "sunflower": { "growing": ["tiny-farm:28", "tiny-farm:29", "tiny-farm:80"], "ready": "tiny-farm:83" }
   },
   "pile": "tiny-farm:74",
   "coin": "tiny-town:93",

@@ -116,6 +116,24 @@ describe('farm', () => {
     expect(withered?.cause).toBe(seasons.at(-1)?.id);
   });
 
+  it('deja restos que piden volver a labrar cuando un cultivo se marchita', () => {
+    const tile = sunnyTile();
+    const i = tile.y * CONTENT.terrain.width + tile.x;
+    const run = farmAt(tile, SEASON_INDEX.summer);
+    run.step((DPS - 1) * TPD);
+    run.step(1, () => ({ type: 'till', ...tile }));
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato' }));
+    run.step(TPD);
+    expect(run.world.farm.tilled[i]).toBe(2);
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato' }));
+    run.step(1, () => ({ type: 'water', ...tile }));
+    const rejected = ofType(run.events, FARM_EVENTS.rejected).map((e) => e.actors[0]);
+    expect(rejected).toEqual([REJECT.notTilled, REJECT.notTilled]);
+    run.step(1, () => ({ type: 'till', ...tile }));
+    expect(run.world.farm.tilled[i]).toBe(1);
+    expect(ofType(run.events, FARM_EVENTS.tilled).map((e) => e.actors[1])).toEqual([0, 1]);
+  });
+
   it('rechaza con su motivo cuando la acción no es posible', () => {
     const tile = sunnyTile();
     const run = farmAt(tile, SEASON_INDEX.spring);

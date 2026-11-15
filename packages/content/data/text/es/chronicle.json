@@ -6,6 +6,7 @@
   "chronicle.rain.stop": "Deja de llover.",
   "chronicle.wind.change": "El viento rola al {dir}.",
   "chronicle.soil.tilled": "Labras la tierra en {tile}.",
+  "chronicle.soil.tilled.remains": "Entierras los restos secos y vuelves a labrar en {tile}.",
   "chronicle.crop.planted": "Siembras {crop} en {tile}.",
   "chronicle.crop.watered": "Riegas en {tile}.",
   "chronicle.crop.ready": "Listo para cosechar: {crop}.",

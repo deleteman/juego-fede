@@ -27,6 +27,22 @@ describe('farm-tiles', () => {
     expect(cropFrame(frames, sunflower, 0)).toBe(frameOf(r['sunflower']?.growing[0] ?? ''));
   });
 
+  it('dibuja los restos secos sobre la tierra cuando el cultivo se marchitó', () => {
+    expect(cropFrame(frames, 0, FARM_FLAG.withered)).toBe(frameOf(CONTENT.render.withered));
+    expect(soilFrame(frames, FARM_FLAG.withered)).toBe(frameOf(CONTENT.render.tilled));
+  });
+
+  it('distingue cada fase, el listo y los restos de un mismo cultivo', () => {
+    const w = frameOf(CONTENT.render.withered);
+    for (const id of CONTENT.cropOrder) {
+      const c = CONTENT.render.crops[id];
+      expect(c, id).toBeDefined();
+      const all = [...(c?.growing ?? []), c?.ready ?? ''].map(frameOf);
+      expect(new Set(all).size, id).toBe(4);
+      expect(all, id).not.toContain(w);
+    }
+  });
+
   it('resuelve pack:índice con el desplazamiento de su pack y los propios al final', () => {
     const packs = Object.values(CONTENT.render.packs);
     const total = packs.reduce((a, p) => a + p.cols * p.rows, 0);

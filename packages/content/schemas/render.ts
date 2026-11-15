@@ -19,6 +19,7 @@ export const renderSchema = z
     mapTileset: entityId.describe('Pack que usa el mapa de Tiled (data/maps)'),
     player: frameRef.describe('Sprite del jugador'),
     tilled: frameRef.describe('Tile labrado sin cultivo'),
+    withered: frameRef.describe('Restos de un cultivo marchito, sobre la tierra apelmazada hasta volver a labrar'),
     crops: z
       .record(
         z.string(),

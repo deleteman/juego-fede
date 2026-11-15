@@ -2,6 +2,7 @@
 // Toca: weather (lluvia, estación), player (comandos con alcance) y, más adelante, inventory y fields.
 import { calendarAt, createCalendar, ticksPerHour } from '../core/calendar';
 import type { TickCtx } from '../tick';
+import { TILLED } from '../world/farm';
 import { NO_EVENT, type World } from '../world/world';
 import { farmTables } from './farm-tables';
 
@@ -81,5 +82,6 @@ function wither(world: World, ctx: TickCtx, i: number, order: number, reason: nu
   f.crop[i] = 0;
   f.growth[i] = 0;
   f.dryHours[i] = 0;
+  f.tilled[i] = TILLED.withered; // quedan los restos: hay que volver a labrar
   ctx.emit({ type: FARM_EVENTS.withered, actors: [i, order, reason], cause });
 }

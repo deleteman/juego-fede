@@ -6,7 +6,7 @@ export type Farm = {
   height: number;
   /** Humedad del suelo en [0, 1]; existe en todos los tiles, labrados o no. */
   moisture: Float32Array;
-  /** 1 = labrado. */
+  /** 0 = sin labrar · 1 = labrado · 2 = restos de un cultivo marchito sobre tierra apelmazada (se vuelve a labrar). */
   tilled: Uint8Array;
   /** 0 = vacío; si no, índice + 1 en `cropIds`. */
   crop: Uint8Array;
@@ -22,6 +22,9 @@ export type Farm = {
    */
   cropIds: string[];
 };
+
+/** Valores de `Farm.tilled`. */
+export const TILLED = { no: 0, yes: 1, withered: 2 } as const;
 
 type FarmContent = Pick<Content, 'terrain' | 'soils' | 'soilOrder'>;
 

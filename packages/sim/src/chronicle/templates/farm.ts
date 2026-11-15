@@ -15,7 +15,10 @@ const REJECT_KEYS: Readonly<Record<number, string>> = Object.fromEntries(
 );
 
 export const FARM_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
-  [FARM_EVENTS.tilled]: (e, c) => ({ key: 'chronicle.soil.tilled', params: { tile: tile(c, e.actors[0]) } }),
+  [FARM_EVENTS.tilled]: (e, c) => ({
+    key: e.actors[1] === 1 ? 'chronicle.soil.tilled.remains' : 'chronicle.soil.tilled',
+    params: { tile: tile(c, e.actors[0]) },
+  }),
   [FARM_EVENTS.planted]: (e, c) => ({
     key: 'chronicle.crop.planted',
     params: { crop: cropName(c, e.actors[1]), tile: tile(c, e.actors[0]) },

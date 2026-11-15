@@ -46,6 +46,12 @@ describe('snapshot', () => {
     expect((f.farmFlags[4] ?? 0) & FARM_FLAG.pile).toBe(FARM_FLAG.pile);
   });
 
+  it('marca los restos de un cultivo marchito sin marcar labrado', () => {
+    const world = worldWith();
+    world.farm.tilled[5] = 2;
+    expect(roundTrip(world).farmFlags[5]).toBe(FARM_FLAG.withered);
+  });
+
   it('marca encharcado el cultivo con humedad sobre su banda y no el que está en ella ni el listo', () => {
     const world = worldWith();
     const fm = world.farm;

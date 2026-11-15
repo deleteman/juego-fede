@@ -25,7 +25,14 @@ const ENTRY = 6;
 const HEADER = 32;
 
 /** Bits de flags por tile. stage: 0–2 creciendo por tercios, 3 = listo. thirsty/soggy: humedad bajo/sobre su banda. */
-export const FARM_FLAG = { stageMask: 0b11, tilled: 1 << 2, thirsty: 1 << 3, pile: 1 << 4, soggy: 1 << 5 } as const;
+export const FARM_FLAG = {
+  stageMask: 0b11,
+  tilled: 1 << 2,
+  thirsty: 1 << 3,
+  pile: 1 << 4,
+  soggy: 1 << 5,
+  withered: 1 << 6,
+} as const;
 export const SNAP_FLAG = { sleeping: 1 << 0, raining: 1 << 1, night: 1 << 2 } as const;
 
 export function snapshotBytes(width: number, height: number): number {
@@ -182,7 +189,8 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
   for (let i = 0; i < n; i++, o += 2) {
     const slot = f.crop[i] ?? 0;
     const growth = f.growth[i] ?? 0;
-    let tileFlags = f.tilled[i] === 1 ? FARM_FLAG.tilled : 0;
+    const tilled = f.tilled[i] ?? 0;
+    let tileFlags = tilled === 1 ? FARM_FLAG.tilled : tilled === 2 ? FARM_FLAG.withered : 0;
     if (slot !== 0) {
       tileFlags |= growth >= 1 ? 3 : Math.min(2, Math.floor(growth * 3));
       const m = f.moisture[i] ?? 0;

@@ -2,7 +2,7 @@
 import { calendarAt, createCalendar } from '../core/calendar';
 import type { Command } from '../core/commands';
 import type { TickCtx } from '../tick';
-import { cropSlot } from '../world/farm';
+import { cropSlot, TILLED } from '../world/farm';
 import type { World } from '../world/world';
 import { FARM_EVENTS } from './farm';
 import { farmTables } from './farm-tables';
@@ -40,9 +40,10 @@ export function applyFarmCommand(world: World, ctx: TickCtx, cmd: FarmCommand): 
   switch (cmd.type) {
     case 'till':
       if (t.tillable[i] !== 1) return reject(REJECT.notTillable, i);
-      if (f.tilled[i] === 1) return reject(REJECT.alreadyTilled, i);
-      f.tilled[i] = 1;
-      ctx.emit({ type: FARM_EVENTS.tilled, actors: [i], cause: null });
+      if (f.tilled[i] === TILLED.yes) return reject(REJECT.alreadyTilled, i);
+      // actors[1] = 1 si se enterraron los restos de un cultivo marchito.
+      ctx.emit({ type: FARM_EVENTS.tilled, actors: [i, f.tilled[i] === TILLED.withered ? 1 : 0], cause: null });
+      f.tilled[i] = TILLED.yes;
       return;
     case 'water': {
       if (f.tilled[i] !== 1) return reject(REJECT.notTilled, i);
