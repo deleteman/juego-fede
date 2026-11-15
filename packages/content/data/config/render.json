@@ -1,23 +1,36 @@
 {
-  "tilled": 306,
-  "growing": [307, 308, 310],
-  "pile": 940,
-  "coin": 819,
+  "packs": {
+    "tiny-town": { "path": "tiny-town/tiles.png", "cols": 12, "rows": 11 },
+    "tiny-farm": { "path": "tiny-farm/tiles.png", "cols": 12, "rows": 11 },
+    "ui": { "path": "ui-pixel-adventure/tiles.png", "cols": 23, "rows": 7 },
+    "kenney-1bit": { "path": "kenney-1bit/tiles.png", "cols": 49, "rows": 22 }
+  },
+  "mapTileset": "tiny-town",
+  "player": "tiny-farm:108",
+  "tilled": "custom:tilled",
+  "crops": {
+    "wheat": { "growing": ["tiny-farm:64", "tiny-farm:65", "tiny-farm:66"], "ready": "tiny-farm:66" },
+    "tomato": { "growing": ["tiny-farm:40", "tiny-farm:41", "tiny-farm:41"], "ready": "tiny-farm:42" },
+    "potato": { "growing": ["tiny-farm:52", "tiny-farm:53", "tiny-farm:54"], "ready": "tiny-farm:56" },
+    "sunflower": { "growing": ["tiny-farm:16", "tiny-farm:80", "tiny-farm:81"], "ready": "tiny-farm:83" }
+  },
+  "pile": "tiny-farm:74",
+  "coin": "tiny-town:93",
   "items": {
-    "wheat": 1013,
-    "potato": 867,
-    "tomato": 915,
+    "wheat": "tiny-farm:68",
+    "potato": "tiny-farm:7",
+    "tomato": "tiny-farm:44",
     "sunflower": "custom:sunflower",
-    "flour": 940,
-    "bread": 402,
-    "oil": 964,
+    "flour": "tiny-farm:74",
+    "bread": "tiny-farm:125",
+    "oil": "tiny-farm:72",
     "biodiesel": "custom:biodiesel"
   },
   "places": {
-    "silo": 990,
-    "cellar": 1031,
-    "press": 401,
-    "kitchen": 400,
-    "peddler": 987
+    "silo": "tiny-farm:85",
+    "cellar": "tiny-town:125",
+    "press": "tiny-farm:98",
+    "kitchen": "tiny-town:107",
+    "peddler": "tiny-town:57"
   }
 }

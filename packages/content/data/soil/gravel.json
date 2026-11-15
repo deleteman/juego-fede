@@ -1,7 +1,7 @@
 {
   "id": "gravel",
   "nameKey": "soil.gravel.name",
-  "tiles": [1, 2, 3],
+  "tiles": [43],
   "baseMoisture": 0.2,
   "drainage": 0.12,
   "tillable": false

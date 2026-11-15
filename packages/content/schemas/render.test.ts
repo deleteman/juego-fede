@@ -10,7 +10,7 @@ describe('render', () => {
   });
 
   it('falla cuando un sprite no es índice ni custom:<id>', () => {
-    const result = renderSchema.safeParse({ ...(example as object), pile: 'saco' });
+    const result = renderSchema.safeParse({ ...(example as object), pile: 74 });
     expect(result.error?.issues[0]?.path[0]).toBe('pile');
   });
 });

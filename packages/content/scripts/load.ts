@@ -22,6 +22,7 @@ import {
 import { loadTexts } from './load-text.ts';
 import { createReader } from './reader.ts';
 import { checkRecipes } from './recipes.ts';
+import { checkFrames } from './render.ts';
 import { checkStorage } from './storage.ts';
 import { compileTerrain } from './terrain.ts';
 
@@ -87,6 +88,12 @@ export function loadContent(root: string): LoadResult {
       if (!(id in render.places))
         issues.push({ file: 'data/config/render.json', path: `places.${id}`, message: 'sin sprite' });
     }
+    for (const id of Object.keys(crops)) {
+      if (!(id in render.crops)) {
+        issues.push({ file: 'data/config/render.json', path: `crops.${id}`, message: 'cultivo sin sprites' });
+      }
+    }
+    issues.push(...checkFrames(render));
   }
 
   const reference = i18n === null ? undefined : text[i18n.defaultLocale];

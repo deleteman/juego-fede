@@ -1,18 +1,37 @@
 import { z } from 'zod';
+import { entityId } from './common.ts';
 
-/** Índice (0-based) en la hoja Kenney 1-Bit, o `custom:<id>` para un sprite propio de game/src/render/pixel-art.ts. */
-const frame = z
-  .union([z.int().nonnegative(), z.string().regex(/^custom:[a-z0-9-]+$/)])
-  .describe('Índice de la hoja Kenney o custom:<id>');
+/** `<pack>:<índice>` (índice 0-based en la hoja empaquetada del pack) o `custom:<id>` (game/src/render/pixel-art.ts). */
+export const frameRef = z
+  .string()
+  .regex(/^[a-z0-9-]+:[a-z0-9-]+$/, 'pack:índice o custom:<id>')
+  .describe('Sprite: pack:índice o custom:<id>');
+
+const pack = z.strictObject({
+  path: z.string().describe('Hoja empaquetada (sin separación) bajo game/public/assets/'),
+  cols: z.int().positive().describe('Tiles por fila'),
+  rows: z.int().positive().describe('Filas'),
+});
 
 export const renderSchema = z
   .strictObject({
-    tilled: frame.describe('Tile labrado sin cultivo'),
-    growing: z.tuple([frame, frame, frame]).describe('Cultivo creciendo por tercios; listo usa el icono del objeto'),
-    pile: frame.describe('Pila en el suelo'),
-    coin: frame.describe('Icono de monedas del HUD'),
-    items: z.record(z.string(), frame).describe('Icono por objeto (data/items)'),
-    places: z.record(z.string(), frame).describe('Sprite por almacén fijo, estación o vendedor (por id)'),
+    packs: z.record(entityId, pack).describe('Hojas de 16 px (todas Kenney, CC0); se combinan en una al arrancar'),
+    mapTileset: entityId.describe('Pack que usa el mapa de Tiled (data/maps)'),
+    player: frameRef.describe('Sprite del jugador'),
+    tilled: frameRef.describe('Tile labrado sin cultivo'),
+    crops: z
+      .record(
+        z.string(),
+        z.strictObject({
+          growing: z.tuple([frameRef, frameRef, frameRef]).describe('Fases por tercios de crecimiento'),
+          ready: frameRef.describe('Listo para cosechar'),
+        }),
+      )
+      .describe('Por cultivo (data/crops)'),
+    pile: frameRef.describe('Pila en el suelo'),
+    coin: frameRef.describe('Icono de monedas del HUD'),
+    items: z.record(z.string(), frameRef).describe('Icono por objeto (data/items)'),
+    places: z.record(z.string(), frameRef).describe('Sprite por almacén fijo, estación o vendedor (por id)'),
   })
   .describe('Sprites del juego (data/config/render.json); cambiar aquí no toca código');
 
