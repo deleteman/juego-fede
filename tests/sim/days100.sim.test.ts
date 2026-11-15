@@ -1,32 +1,73 @@
+// Hecho de la 1.7: 100 días con el farmer cumplen los invariantes y la Crónica cuenta cosechas y pérdidas
+// coherentes con las estaciones.
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../../packages/content/src/index';
-import { hashWorld } from '../../packages/sim/src/index';
+import { calendarAt, createCalendar, FARM_EVENTS, hashWorld, WITHER } from '../../packages/sim/src/index';
 import { simulate } from '../../packages/tools/src/simulate';
 import { checkInvariants, createInvariantState, observeEvents } from './invariants';
-import { scriptedPlayer } from './scripted-player';
+import { playerScript } from './scripted-player';
 
 const DAYS = 100;
+const WINTER = 3;
 
-function run(seed: number): { hash: number; failures: string[] } {
+type Ledger = {
+  planted: number[];
+  harvested: number[];
+  /** Pérdidas por motivo (índice = WITHER) y estación. */
+  withered: number[][];
+};
+
+function run(seed: number): { hash: number; failures: string[]; ledger: Ledger } {
   const state = createInvariantState();
   const failures: string[] = [];
+  const cal = createCalendar();
+  const ledger: Ledger = {
+    planted: [0, 0, 0, 0],
+    harvested: [0, 0, 0, 0],
+    withered: [0, 1, 2].map(() => [0, 0, 0, 0]),
+  };
   const world = simulate({
     seed,
     days: DAYS,
     content: CONTENT,
-    script: scriptedPlayer(CONTENT.config.ticksPerDay),
-    onTick: (_w, events) => observeEvents(events, state),
+    script: playerScript('farmer', CONTENT),
+    onTick: (w, events) => {
+      observeEvents(events, state);
+      if (events.length === 0) return;
+      const season = calendarAt(w.tick, CONTENT.config, cal).season;
+      for (const e of events) {
+        if (e.type === FARM_EVENTS.planted) ledger.planted[season] = (ledger.planted[season] ?? 0) + 1;
+        if (e.type === FARM_EVENTS.harvested) ledger.harvested[season] = (ledger.harvested[season] ?? 0) + 1;
+        const byReason = ledger.withered[e.actors[2] ?? -1];
+        if (e.type === FARM_EVENTS.withered && byReason !== undefined) byReason[season] = (byReason[season] ?? 0) + 1;
+      }
+    },
     onDay: (w) => failures.push(...checkInvariants(w, state)),
   });
-  return { hash: hashWorld(world), failures };
+  return { hash: hashWorld(world), failures, ledger };
 }
 
 describe('simulación de 100 días', () => {
-  it('cumple todos los invariantes cada día cuando juega el jugador scripteado', () => {
-    expect(run(7).failures).toEqual([]);
+  const first = run(7);
+
+  it('cumple todos los invariantes cada día cuando juega el farmer', () => {
+    expect(first.failures).toEqual([]);
   });
 
   it('da el mismo hash cuando se repite con el mismo seed', () => {
-    expect(run(7).hash).toBe(run(7).hash);
+    expect(run(7).hash).toBe(first.hash);
+  });
+
+  it('cosecha en primavera, verano y otoño, y no siembra en invierno', () => {
+    const { planted, harvested } = first.ledger;
+    for (const season of [0, 1, 2]) expect(harvested[season]).toBeGreaterThan(0);
+    expect(planted[WINTER]).toBe(0);
+  });
+
+  it('pierde cosechas por sequía, por cambio de estación y por pasarse', () => {
+    const total = (reason: number): number => (first.ledger.withered[reason] ?? []).reduce((a, b) => a + b, 0);
+    expect(total(WITHER.drought)).toBeGreaterThan(0);
+    expect(total(WITHER.season)).toBeGreaterThan(0);
+    expect(total(WITHER.overripe)).toBeGreaterThan(0);
   });
 });

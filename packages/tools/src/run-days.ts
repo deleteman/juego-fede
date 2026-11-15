@@ -1,14 +1,19 @@
-// `pnpm days -- --days 30 --seed 7 [--summary]`: N días headless con el jugador scripteado.
+// `pnpm days -- --days 30 --seed 7 [--summary] [--player farmer|walker]`: N días headless con el jugador scripteado.
 // Sin --summary imprime una línea por día; con --summary solo el resumen final.
 import { CONTENT } from '@barbecho/content';
 import { hashWorld } from '@barbecho/sim';
 import { checkInvariants, createInvariantState, observeEvents } from '../../../tests/sim/invariants';
-import { scriptedPlayer } from '../../../tests/sim/scripted-player';
+import { playerScript, PLAYERS, type PlayerName } from '../../../tests/sim/scripted-player';
 import { parseRunArgs } from './args';
 import { percentile, simulate } from './simulate';
 
-const { days, seed, flags } = parseRunArgs(process.argv.slice(2), { summary: { type: 'boolean' } });
+const { days, seed, flags } = parseRunArgs(process.argv.slice(2), {
+  summary: { type: 'boolean' },
+  player: { type: 'string' },
+});
 const ticksPerDay = CONTENT.config.ticksPerDay;
+const player = (flags['player'] ?? 'farmer') as PlayerName;
+if (!PLAYERS.includes(player)) throw new Error(`--player debe ser ${PLAYERS.join(' | ')}`);
 const tickMs = new Float64Array(days * ticksPerDay);
 const eventsByType = new Map<string, number>();
 const failures: string[] = [];
@@ -21,7 +26,7 @@ const world = simulate({
   seed,
   days,
   content: CONTENT,
-  script: scriptedPlayer(ticksPerDay),
+  script: playerScript(player, CONTENT),
   onTick: (_w, events, ms) => {
     tickMs[t++] = ms;
     observeEvents(events, invariantState);

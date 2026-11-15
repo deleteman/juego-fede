@@ -11,15 +11,16 @@ import {
   type World,
 } from '../../packages/sim/src/index';
 import { simulate } from '../../packages/tools/src/simulate';
-import { scriptedPlayer } from './scripted-player';
+import { playerScript } from './scripted-player';
 
 const TPD = CONTENT.config.ticksPerDay;
-const script = scriptedPlayer(TPD);
+/** El farmer no guarda estado propio: el mismo guion sirve para las dos ramas. */
+const script = playerScript('farmer', CONTENT);
 
 function advance(world: World, days: number): World {
   const ctx = createCtx(world, CONTENT);
   for (let i = 0; i < days * TPD; i++) {
-    const cmd = script(world.tick);
+    const cmd = script(world.tick, world);
     if (cmd !== null) applyCommand(world, cmd);
     tick(world, ctx);
   }

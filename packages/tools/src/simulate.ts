@@ -15,8 +15,8 @@ export type SimulateOptions = {
   seed: number;
   days: number;
   content: SimContent;
-  /** Comando a enviar antes del tick `t`, o null. */
-  script?: (t: number) => Command | null;
+  /** Comando a enviar antes del tick `t`, o null. Lee el mundo (como el jugador lee la pantalla), no lo muta. */
+  script?: (t: number, world: Readonly<World>) => Command | null;
   /** Tras cada tick, con sus eventos y lo que tardó (ms). */
   onTick?: (world: World, events: readonly SimEvent[], ms: number) => void;
   /** Al cerrar cada día (`day` empieza en 1). */
@@ -30,7 +30,7 @@ export function simulate(options: SimulateOptions): World {
   const { script, onTick, onDay } = options;
   for (let day = 1; day <= options.days; day++) {
     for (let i = 0; i < ticksPerDay; i++) {
-      const command = script?.(world.tick) ?? null;
+      const command = script?.(world.tick, world) ?? null;
       if (command !== null) applyCommand(world, command);
       if (onTick === undefined) {
         tick(world, ctx);

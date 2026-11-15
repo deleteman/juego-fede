@@ -1,0 +1,123 @@
+// Jugador scripteado "farmer": trabaja una parcela fija junto al buhonero, vende la mochila y duerme.
+// Lee el mundo como el jugador lee la pantalla; solo actúa con comandos. Sin azar: los últimos `restDays` de cada `restEvery` días no sale.
+// Sin estado propio: cada comando sale de (tick, mundo), así que sigue igual tras guardar y cargar.
+import type { Command, SimContent, World } from '../../packages/sim/src/index';
+import { cropsInSeason, isNightAt } from '../../packages/sim/src/index';
+import type { Script } from './scripted-player';
+
+/** Parcela de 4×3 al sureste del buhonero (4, 4), toda de tierra labrable en el mapa de la granja. */
+const PLOT = { x: 6, y: 5, w: 4, h: 3 } as const;
+const VENDOR = 'peddler';
+/** Distancia a la que se da por llegado (menor que el alcance de content, para actuar seguro). */
+const ARRIVE = 0.5;
+const TILLED_YES = 1;
+
+type Target = { x: number; y: number };
+
+export type FarmerOptions = {
+  /** Cada cuántos días se queda en casa (0 = nunca): provoca sequía y cosechas pasadas. */
+  restEvery: number;
+  /** Días seguidos que se queda en casa al final de cada ciclo (≥ 2 para que una sequía llegue a matar). */
+  restDays: number;
+};
+
+/** Unidades de un almacén por objeto; `tile` solo cuenta en el suelo. */
+function stacksIn(world: Readonly<World>, storeId: string, tile: number): Map<string, number> {
+  const s = world.storage;
+  const slot = s.storeIds.indexOf(storeId) + 1;
+  const out = new Map<string, number>();
+  if (slot === 0) return out;
+  for (let i = 0; i < s.count; i++) {
+    if (s.store[i] !== slot || s.tile[i] !== tile) continue;
+    const id = s.itemIds[(s.item[i] ?? 0) - 1] ?? '';
+    out.set(id, (out.get(id) ?? 0) + (s.qty[i] ?? 0));
+  }
+  return out;
+}
+
+function total(m: Map<string, number>): number {
+  let n = 0;
+  for (const v of m.values()) n += v;
+  return n;
+}
+
+/** Lo que pide el tile `i` de la parcela ahora mismo, o null si nada. */
+function tileTask(world: Readonly<World>, content: SimContent, i: number, groundId: string): Command | null {
+  const f = world.farm;
+  const x = i % f.width;
+  const y = Math.floor(i / f.width);
+  if (stacksIn(world, groundId, i).size > 0) return { type: 'pickup', x, y };
+  const slot = f.crop[i] ?? 0;
+  if (slot !== 0) {
+    if ((f.growth[i] ?? 0) >= 1) return { type: 'harvest', x, y };
+    const crop = content.crops[f.cropIds[slot - 1] ?? ''];
+    const low = crop === undefined ? 0 : content.farm.waterBands[crop.water][0];
+    // Riega con margen: una ronda más tarde todavía estará dentro de la banda.
+    return (f.moisture[i] ?? 0) < low + content.farm.waterAmount / 2 ? { type: 'water', x, y } : null;
+  }
+  if (f.tilled[i] !== TILLED_YES) return { type: 'till', x, y };
+  const crops = cropsInSeason(content, world.tick);
+  if (crops.length === 0) return null; // invierno: nada que sembrar
+  return { type: 'plant', x, y, crop: crops[(x + y) % crops.length] ?? crops[0] ?? '' };
+}
+
+/** Intención de joystick hacia `t`, sin pasarse: cerca del destino frena en proporción. */
+function walkTo(world: Readonly<World>, t: Target, speed: number): Command {
+  const dx = t.x - world.player.x;
+  const dy = t.y - world.player.y;
+  const d = Math.hypot(dx, dy);
+  const k = Math.min(1, d / speed) / d;
+  return { type: 'setMoveIntent', dx: dx * k, dy: dy * k };
+}
+
+export function farmer(content: SimContent, options: FarmerOptions): Script {
+  const { ticksPerDay } = content.config;
+  const speed = content.config.playerSpeed;
+  const stores = Object.values(content.stores);
+  const carriedStore = stores.find((s) => s.role === 'carried');
+  const groundId = stores.find((s) => s.role === 'ground')?.id ?? '';
+  const vendor = content.vendors[VENDOR];
+  if (carriedStore === undefined || vendor === undefined) throw new Error('farmer: falta mochila o buhonero');
+  const carriedId = carriedStore.id;
+  const vendorAt: Target = { x: vendor.position[0], y: vendor.position[1] };
+  const maxYield = Math.max(...Object.values(content.crops).map((c) => c.yield));
+
+  const tiles: number[] = [];
+  const width = content.terrain.width;
+  for (let y = PLOT.y; y < PLOT.y + PLOT.h; y++)
+    for (let x = PLOT.x; x < PLOT.x + PLOT.w; x++) tiles.push(y * width + x);
+  const stopped = (world: Readonly<World>): boolean => world.player.intentX === 0 && world.player.intentY === 0;
+  const stop = (world: Readonly<World>): Command | null =>
+    stopped(world) ? null : { type: 'setMoveIntent', dx: 0, dy: 0 };
+  const go = (world: Readonly<World>, t: Target): Command | null =>
+    Math.hypot(t.x - world.player.x, t.y - world.player.y) <= ARRIVE ? stop(world) : walkTo(world, t, speed);
+  /** Ya parado junto al objetivo (si no, el comando es caminar o frenar). */
+  const at = (world: Readonly<World>, t: Target): boolean =>
+    stopped(world) && Math.hypot(t.x - world.player.x, t.y - world.player.y) <= ARRIVE;
+
+  const sell = (world: Readonly<World>, pack: Map<string, number>): Command | null => {
+    if (!at(world, vendorAt)) return go(world, vendorAt);
+    for (const [item, qty] of pack) return { type: 'sell', vendor: VENDOR, item, qty };
+    return null;
+  };
+
+  return (t, world) => {
+    if (world.player.sleeping === 1) return null;
+    if (isNightAt(t, content.config)) return stop(world) ?? { type: 'sleep' };
+    const day = Math.floor(t / ticksPerDay);
+    if (options.restEvery > 0 && day % options.restEvery >= options.restEvery - options.restDays) return stop(world);
+
+    const pack = stacksIn(world, carriedId, -1);
+    const room = carriedStore.capacity - total(pack);
+    if (room < maxYield) return sell(world, pack); // no cabe otra cosecha: vaciar antes de seguir
+
+    for (const i of tiles) {
+      const task = tileTask(world, content, i, groundId);
+      if (task === null || task.type === 'noop' || !('x' in task)) continue;
+      const target = { x: task.x, y: task.y };
+      if (!at(world, target)) return go(world, target);
+      return task;
+    }
+    return pack.size > 0 ? sell(world, pack) : stop(world);
+  };
+}

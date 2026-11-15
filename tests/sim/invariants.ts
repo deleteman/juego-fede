@@ -1,6 +1,10 @@
 // Invariantes de la simulación larga. Uno nuevo por cada bug sistémico encontrado.
+import { CONTENT } from '../../packages/content/src/index';
 import {
+  COMMERCE_EVENTS,
   deserialize,
+  FARM_EVENTS,
+  STORAGE_EVENTS,
   hashWorld,
   serialize,
   WEATHER_EVENTS,
@@ -16,15 +20,39 @@ export type InvariantState = {
   growth: Float32Array | null;
   plantEvent: Uint32Array | null;
   crop: Uint8Array | null;
+  /** Monedas al cerrar el día anterior y las que pagaron las ventas de hoy. */
+  coins: number;
+  soldCoins: number;
+  /** Unidades de cada cosecha del día (por id de evento) y las que acabaron guardadas o en el suelo. */
+  harvested: Map<number, number>;
+  deposited: Map<number, number>;
 };
 
 export function createInvariantState(): InvariantState {
-  return { lastTick: -1, dawns: 0, growth: null, plantEvent: null, crop: null };
+  return {
+    lastTick: -1,
+    dawns: 0,
+    growth: null,
+    plantEvent: null,
+    crop: null,
+    coins: 0,
+    soldCoins: 0,
+    harvested: new Map(),
+    deposited: new Map(),
+  };
 }
 
 /** Llamar con los eventos de cada tick: alimenta los invariantes que cuentan eventos del día. */
 export function observeEvents(events: readonly SimEvent[], state: InvariantState): void {
-  for (const e of events) if (e.type === WEATHER_EVENTS.dawn) state.dawns++;
+  for (const e of events) {
+    if (e.type === WEATHER_EVENTS.dawn) state.dawns++;
+    else if (e.type === COMMERCE_EVENTS.sold) state.soldCoins += e.actors[2] ?? 0;
+    else if (e.type === FARM_EVENTS.harvested) state.harvested.set(e.id, e.actors[2] ?? 0);
+    else if ((e.type === STORAGE_EVENTS.stored || e.type === STORAGE_EVENTS.dropped) && e.cause !== null) {
+      if (state.harvested.has(e.cause))
+        state.deposited.set(e.cause, (state.deposited.get(e.cause) ?? 0) + (e.actors[1] ?? 0));
+    }
+  }
 }
 
 /** Devuelve null si se cumple, o una frase que explica la violación. */
@@ -75,7 +103,8 @@ export const INVARIANTS: readonly Invariant[] = [
       for (let i = 0; i < f.growth.length; i++) {
         const same = (f.crop[i] ?? 0) !== 0 && f.crop[i] === s.crop[i] && f.plantEvent[i] === s.plantEvent[i];
         if (same && (f.growth[i] ?? 0) < (s.growth[i] ?? 0)) return `tile ${i}: ${s.growth[i]} → ${f.growth[i]}`;
-        if ((f.growth[i] ?? 0) > 1) return `tile ${i}: ${f.growth[i]} > 1`;
+        // [1, 2) es una cosecha lista que se pasa en la planta; a 2 se pudre y deja el tile.
+        if ((f.growth[i] ?? 0) >= 2) return `tile ${i}: ${f.growth[i]} ≥ 2`;
       }
       return null;
     },
@@ -88,6 +117,35 @@ export const INVARIANTS: readonly Invariant[] = [
       for (let i = 0; i < st.count; i++) {
         const f = st.freshness[i] ?? 0;
         if ((st.qty[i] ?? 0) <= 0 || !(f > 0 && f <= 1)) return `pila ${i}: qty ${st.qty[i]}, frescura ${f}`;
+      }
+      return null;
+    },
+  },
+  {
+    name: 'monedas enteras, no negativas y solo cambian al vender',
+    check: (w, s) => {
+      const c = w.player.coins;
+      if (!Number.isInteger(c) || c < 0) return `${c} monedas`;
+      return c - s.coins === s.soldCoins ? null : `${s.coins} → ${c} con ventas por ${s.soldCoins}`;
+    },
+  },
+  {
+    name: 'la mochila no pasa de su capacidad',
+    check: (w) => {
+      const st = w.storage;
+      const carried = Object.values(CONTENT.stores).find((x) => x.role === 'carried');
+      const slot = st.storeIds.indexOf(carried?.id ?? '') + 1;
+      let units = 0;
+      for (let i = 0; i < st.count; i++) if (st.store[i] === slot) units += st.qty[i] ?? 0;
+      return carried === undefined || units <= carried.capacity ? null : `${units} > ${carried.capacity}`;
+    },
+  },
+  {
+    name: 'cada cosecha acaba entera en la mochila o en el suelo',
+    check: (_w, s) => {
+      for (const [id, qty] of s.harvested) {
+        const got = s.deposited.get(id) ?? 0;
+        if (got !== qty) return `cosecha ${id}: ${qty} unidades, ${got} guardadas o en el suelo`;
       }
       return null;
     },
@@ -127,5 +185,9 @@ export function checkInvariants(world: World, state: InvariantState): string[] {
   state.growth = world.farm.growth.slice();
   state.plantEvent = world.farm.plantEvent.slice();
   state.crop = world.farm.crop.slice();
+  state.coins = world.player.coins;
+  state.soldCoins = 0;
+  state.harvested.clear();
+  state.deposited.clear();
   return failures;
 }

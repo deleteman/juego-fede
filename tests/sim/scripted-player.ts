@@ -1,8 +1,20 @@
-// Jugador scripteado para simulaciones largas: rutina fija por hora del día, sin azar.
-import type { Command } from '../../packages/sim/src/index';
+// Jugadores scripteados para simulaciones largas, sin azar. `walker` solo camina; `farmer` (farmer.ts) cultiva.
+import type { Command, SimContent, World } from '../../packages/sim/src/index';
+import { farmer } from './farmer';
 
-/** Comando que el jugador envía antes del tick `t` (null = no toca el joystick). */
-export type Script = (t: number) => Command | null;
+/** Comando que el jugador envía antes del tick `t` (null = no toca el joystick); lee el mundo, no lo muta. */
+export type Script = (t: number, world: Readonly<World>) => Command | null;
+
+export const PLAYERS = ['farmer', 'walker'] as const;
+export type PlayerName = (typeof PLAYERS)[number];
+
+/** Ciclo de descanso del farmer: con 3 de cada 7 días en casa, la Crónica muestra sequía y cosechas pasadas en verano. */
+export const FARMER_REST = { restEvery: 7, restDays: 3 } as const;
+
+/** El guion por nombre, para tests y herramientas (`--player`). */
+export function playerScript(name: PlayerName, content: SimContent): Script {
+  return name === 'walker' ? scriptedPlayer(content.config.ticksPerDay) : farmer(content, FARMER_REST);
+}
 
 /** Ocho direcciones unitarias; la diagonal mide 1 para que la intención nunca pase de 1. */
 const D = Math.SQRT1_2;
