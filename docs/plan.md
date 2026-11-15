@@ -108,9 +108,9 @@ Una tarea es una sesión de Claude Code. Si no cabe, se parte en dos; nunca se m
 
 **Cada sesión.**
 
-1. `/clear` y pegar la tarea tal cual está escrita aquí, con su "hecho cuando", precedida de: "Tarea X.Y del plan. Propón el plan en 10 líneas y espera mi OK."
+1. `/clear` y `/fase X.Y`: lee `docs/HANDOFF.md`, la línea de la tarea y las reglas, propone el plan en 10 líneas y espera el OK.
 2. Revisar el plan propuesto antes de que toque código; corregir ahí es barato.
-3. Al terminar: `pnpm check`, `pnpm test:sim` si tocó la sim, commit, `/retro` si hubo correcciones, y marcar la casilla.
+3. Al terminar: `/fase cerrar` (check, test:sim si tocó la sim, commit, casilla y `HANDOFF.md`), `/retro` si hubo correcciones, y `/clear`.
 4. Si apareció una decisión de arquitectura, pedir el ADR antes de implementarla.
 
 **Cada semana (desde la 0.7).** Build en el teléfono, veinte minutos de juego real, una fila nueva en `docs/PERF-BUDGETS.md` si cambió algo. Lo que se sienta mal en la mano se anota como tarea nueva en el hito en curso, no se arregla sobre la marcha.
