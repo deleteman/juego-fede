@@ -7,3 +7,4 @@ Una línea por regla, imperativa: qué hacer la próxima vez, no qué pasó. Má
 - [2026-11-15] Entrega las pruebas en el teléfono como un APK instalable a mano; nunca dependas de USB ni de adb. (móvil sin cable)
 - [2026-11-15] Saca los datos de depuración del teléfono desde la propia app, con un informe compartible. (móvil sin cable)
 - [2026-11-15] Antes de proponer instalar una toolchain, busca instalaciones existentes en Homebrew y en el JAVA_HOME de otros proyectos. (toolchain ya instalada)
+- [2026-11-15] Cierra cada tarea con una sección "Para probar": pasos numerados (comando, URL, gestos) y qué debería verse en el juego; si no hay nada nuevo, dilo en una línea. (cierre de tarea)
