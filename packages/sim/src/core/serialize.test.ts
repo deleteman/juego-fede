@@ -6,6 +6,7 @@ import { createFarm, cropSlot, emptyFarm } from '../world/farm';
 import { emptyFields } from '../world/fields';
 import { createStorage, emptyStorage } from '../world/storage';
 import { applyCommand, NO_EVENT, type World } from '../world/world';
+import { emptyZombies } from '../world/zombies';
 import type { Command } from './commands';
 import { hashWorld } from './hash';
 import { deserialize, serialize } from './serialize';
@@ -18,6 +19,7 @@ function roundTrip(world: World): World {
 
 const commandArb: fc.Arbitrary<Command> = fc.oneof(
   fc.constant<Command>({ type: 'noop' }),
+  fc.constant<Command>({ type: 'whistle' }),
   fc.record({ dx: fc.double(), dy: fc.double() }).map(({ dx, dy }): Command => ({ type: 'setMoveIntent', dx, dy })),
   fc
     .record({ x: fc.integer({ min: -1, max: 0xfffe }), y: fc.integer({ min: -1, max: 0xfffe }) })
@@ -120,6 +122,7 @@ describe('serialize', () => {
     Object.assign(expected.farm, emptyFarm(0, 0)); // sin granja ni almacenes hasta createCtx
     Object.assign(expected.storage, emptyStorage(0));
     Object.assign(expected.fields, emptyFields(0, 0, 0, 0, 0));
+    Object.assign(expected.zombies, emptyZombies());
     expect(result.world).toEqual(expected);
   });
 
@@ -131,6 +134,7 @@ describe('serialize', () => {
     Object.assign(expected.farm, emptyFarm(0, 0));
     Object.assign(expected.storage, emptyStorage(0));
     Object.assign(expected.fields, emptyFields(0, 0, 0, 0, 0));
+    Object.assign(expected.zombies, emptyZombies());
     expect(result.world).toEqual(expected);
     expect(result.world.weather).toEqual({ precip: 0, windDir: 0, seasonEvent: NO_EVENT });
   });

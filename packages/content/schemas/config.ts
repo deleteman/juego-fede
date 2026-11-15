@@ -9,6 +9,7 @@ export const configSchema = z
     daysPerSeason: z.int().positive().describe('Días de cada estación; el año son cuatro estaciones'),
     dawnHour: hour.describe('Hora del amanecer (0–24): guardado, resumen del día y Crónica'),
     duskHour: hour.describe('Hora del atardecer (0–24): la decisión de refugiarse o salir'),
+    whistleLoudness: z.number().positive().describe('Intensidad del silbido del jugador en el campo de sonido'),
   })
   .refine((c) => c.dawnHour < c.duskHour, { message: 'dawnHour debe ser anterior a duskHour', path: ['duskHour'] })
   .describe('Parámetros globales del mundo (data/config/world.json)');

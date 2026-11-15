@@ -5,7 +5,17 @@ import { calendarAt, createCalendar } from './calendar';
 import { FARM_FLAG, SNAP_FLAG, type SnapshotFrame } from './snapshot';
 import { farmTables } from '../systems/farm-tables';
 
-export const CONTEXT = { none: 0, till: 1, plant: 2, water: 3, harvest: 4, pickup: 5, open: 6, sleep: 7 } as const;
+export const CONTEXT = {
+  none: 0,
+  till: 1,
+  plant: 2,
+  water: 3,
+  harvest: 4,
+  pickup: 5,
+  open: 6,
+  sleep: 7,
+  whistle: 8,
+} as const;
 export type ContextKind = (typeof CONTEXT)[keyof typeof CONTEXT];
 
 export type PlaceKind = 'store' | 'station' | 'vendor';
@@ -72,7 +82,7 @@ function set(out: ContextAction, kind: ContextKind, x: number, y: number, place:
 /**
  * Qué toca en (tx, ty): un lugar en ese tile se abre; si no, la labor de granja que admite el tile
  * (recoger, cosechar, regar, sembrar, labrar); si no hay ninguna, el lugar más cercano al alcance;
- * y de noche, sin nada de eso, refugiarse.
+ * y sin nada de eso, de noche refugiarse y de día silbar (cualquier cosa que suene es una herramienta).
  */
 export function contextAction(
   frame: Readonly<SnapshotFrame>,
@@ -110,5 +120,5 @@ export function contextAction(
     }
   }
   if (best !== null) return set(out, CONTEXT.open, best.x, best.y, best);
-  return set(out, (frame.flags & SNAP_FLAG.night) !== 0 ? CONTEXT.sleep : CONTEXT.none, -1, -1, null);
+  return set(out, (frame.flags & SNAP_FLAG.night) !== 0 ? CONTEXT.sleep : CONTEXT.whistle, -1, -1, null);
 }

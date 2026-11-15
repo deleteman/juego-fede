@@ -76,6 +76,27 @@ export function queryRadius(
   out: Int32Array,
   exclude = -1,
 ): number {
+  AT[0] = x;
+  AT[1] = y;
+  return queryAt(h, t, r, out, exclude);
+}
+
+/**
+ * Vecinos a distancia ≤ r de la fila `i`, sin ella. Para bucles por agente: no pasa doubles sueltos
+ * (V8 los encajaría en cada llamada no inlineada).
+ */
+export function queryNear(h: SpatialHash, t: AgentTable, i: number, r: number, out: Int32Array): number {
+  AT[0] = t.x[i] ?? 0;
+  AT[1] = t.y[i] ?? 0;
+  return queryAt(h, t, r, out, i);
+}
+
+/** Punto de la consulta en curso: evita pasar (x, y) como argumentos. */
+const AT = new Float64Array(2);
+
+function queryAt(h: SpatialHash, t: AgentTable, r: number, out: Int32Array, exclude: number): number {
+  const x = AT[0] ?? 0;
+  const y = AT[1] ?? 0;
   const { cellStart, sorted, cellSize, cols, rows } = h;
   const r2 = r * r;
   const cx0 = cellCoord(x - r, cellSize, cols);

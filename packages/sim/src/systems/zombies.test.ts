@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import { contentWithWalls, TEST_CONTENT, worldWith, type WorldSpec } from '../../tests/builders';
+import { hashWorld } from '../core/hash';
+import { createCtx, SYSTEMS, tick, type SimContent, type TickCtx } from '../tick';
+import { addLight, createFields, depositSmell, depositSpores, emitSound } from '../world/fields';
+import { applyCommand, type World } from '../world/world';
+import { ZSTATE } from '../world/zombies';
+import { WHISTLE_EVENTS } from './whistle';
+import { updateZombies, ZOMBIE_EVENTS } from './zombies';
+
+// Golden de 1.000 ticks: 300 errantes del contenido real, seed 7, silbido cada 250 ticks.
+const GOLDEN_ZOMBIES = 2290019106;
+/** Con ticksPerDay = 100 (TEST_CONTENT), el tick 50 es mediodía y el 0 medianoche. */
+const NOON = 50;
+const MIDNIGHT = 0;
+
+type Run = { world: World; ctx: TickCtx; content: SimContent };
+
+function setup(spec: WorldSpec, walls: readonly (readonly [number, number])[] = []): Run {
+  const content = contentWithWalls(64, 64, walls);
+  const world = worldWith({ player: { x: 2, y: 2 }, ...spec });
+  Object.assign(world.fields, createFields(content));
+  return { world, ctx: createCtx(world, content), content };
+}
+
+function step(run: Run, n: number): void {
+  for (let i = 0; i < n; i++) tick(run.world, run.ctx);
+}
+
+function withSpawn(count: number, minDistanceTiles: number): SimContent {
+  return { ...TEST_CONTENT, zombies: { ...TEST_CONTENT.zombies, spawn: { count, minDistanceTiles } } };
+}
+
+const a = (run: Run): number => run.world.zombies.agents.state[0] ?? -1;
+
+describe('zombies', () => {
+  it('agrupa 15 de 20 errantes a menos de 4 tiles del silbido cuando pasan 600 ticks', () => {
+    const ring: [number, number][] = [];
+    for (let k = 0; k < 20; k++) {
+      const r = 10 + (k % 5) * 2; // de 10 a 18 tiles
+      ring.push([32 + Math.cos(k) * r, 32 + Math.sin(k) * r]);
+    }
+    const run = setup({ tick: MIDNIGHT, player: { x: 32, y: 32 }, zombies: ring });
+    applyCommand(run.world, { type: 'whistle' });
+    step(run, 600);
+    const t = run.world.zombies.agents;
+    let near = 0;
+    for (let i = 0; i < t.count; i++) if (Math.hypot((t.x[i] ?? 0) - 32, (t.y[i] ?? 0) - 32) < 4) near++;
+    expect(near).toBeGreaterThanOrEqual(15);
+  });
+
+  it('cita el silbido como causa cuando los errantes acuden a él', () => {
+    const run = setup({
+      tick: MIDNIGHT,
+      player: { x: 32, y: 32 },
+      zombies: [
+        [40, 32],
+        [32, 41],
+      ],
+    });
+    applyCommand(run.world, { type: 'whistle' });
+    const seen: { type: string; id: number; cause: number | null; actors: readonly number[] }[] = [];
+    for (let i = 0; i < 5; i++) {
+      tick(run.world, run.ctx);
+      seen.push(...run.ctx.events);
+    }
+    const whistle = seen.find((e) => e.type === WHISTLE_EVENTS.whistled);
+    const heard = seen.filter((e) => e.type === ZOMBIE_EVENTS.heard);
+    expect(heard.reduce((n, e) => n + (e.actors[0] ?? 0), 0)).toBe(2);
+    expect(heard.every((e) => e.cause === whistle?.id)).toBe(true);
+  });
+
+  it('persigue al jugador cuando lo ve de día sin muros en medio', () => {
+    const run = setup({ tick: NOON, player: { x: 10, y: 10 }, zombies: [[14, 10]] });
+    updateZombies(run.world, run.ctx);
+    expect(a(run)).toBe(ZSTATE.chase);
+    expect(run.ctx.events.some((e) => e.type === ZOMBIE_EVENTS.sighted)).toBe(true);
+  });
+
+  it('no ve al jugador cuando hay un muro en la línea', () => {
+    const run = setup({ tick: NOON, player: { x: 10.5, y: 10.5 }, zombies: [[14.5, 10.5]] }, [[12, 10]]);
+    updateZombies(run.world, run.ctx);
+    expect(a(run)).toBe(ZSTATE.drift);
+  });
+
+  it('no ve al jugador de noche a oscuras y sí cuando su celda está iluminada', () => {
+    const dark = setup({ tick: MIDNIGHT, player: { x: 10, y: 10 }, zombies: [[14, 10]] });
+    step(dark, 1);
+    expect(a(dark)).toBe(ZSTATE.drift);
+    const lit = setup({ tick: MIDNIGHT, player: { x: 10, y: 10 }, zombies: [[14, 10]] });
+    addLight(lit.world.fields, 10, 10, 1, 4, 0);
+    step(lit, 1);
+    expect(a(lit)).toBe(ZSTATE.chase);
+  });
+
+  it('sigue el rastro hacia la celda vecina con más olor cuando su celda huele', () => {
+    const run = setup({ tick: MIDNIGHT, zombies: [[30, 30]] });
+    const f = run.world.fields;
+    depositSmell(f, 30, 30, 1);
+    depositSmell(f, 34, 30, 3);
+    updateZombies(run.world, run.ctx);
+    const t = run.world.zombies.agents;
+    expect(a(run)).toBe(ZSTATE.investigate);
+    expect(t.memX[0]).toBeGreaterThan(32);
+  });
+
+  it('copia el objetivo de un vecino que investiga cuando deriva cerca de él', () => {
+    const run = setup({
+      tick: MIDNIGHT,
+      zombies: [
+        [30, 30],
+        [31, 30],
+      ],
+    });
+    const t = run.world.zombies.agents;
+    t.state[1] = ZSTATE.investigate;
+    t.memX[1] = 50;
+    t.memY[1] = 50;
+    t.memT[1] = 0;
+    updateZombies(run.world, run.ctx);
+    expect(a(run)).toBe(ZSTATE.herd);
+    expect([t.memX[0], t.memY[0], t.memT[0]]).toEqual([50, 50, 0]);
+  });
+
+  it('vuelve a derivar cuando el recuerdo caduca', () => {
+    const run = setup({ tick: MIDNIGHT, zombies: [[30, 30]] });
+    const t = run.world.zombies.agents;
+    t.state[0] = ZSTATE.investigate;
+    t.memX[0] = 60;
+    t.memY[0] = 60;
+    run.world.tick = run.content.zombies.errante.memoryTicks + 1;
+    run.world.tick -= run.world.tick % 100; // medianoche: que no vea al jugador
+    t.memT[0] = run.world.tick - run.content.zombies.errante.memoryTicks - 1;
+    updateZombies(run.world, run.ctx);
+    expect(a(run)).toBe(ZSTATE.drift);
+  });
+
+  it('deriva hacia la celda vecina con más esporas cuando no hay otro estímulo', () => {
+    const run = setup({ tick: MIDNIGHT, zombies: [[30, 30]] });
+    depositSpores(run.world.fields, 26, 30, 1);
+    updateZombies(run.world, run.ctx);
+    expect(run.world.zombies.agents.vx[0]).toBeLessThan(0);
+  });
+
+  it('va hacia el sonido más fuerte cuando oye dos', () => {
+    const run = setup({ tick: MIDNIGHT, zombies: [[30, 30]] });
+    const sound = run.content.fields.sound;
+    emitSound(run.world.fields, sound, 36, 30, 1, 1);
+    emitSound(run.world.fields, sound, 30, 24, 2, 2);
+    step(run, 2);
+    const t = run.world.zombies.agents;
+    expect(a(run)).toBe(ZSTATE.investigate);
+    expect([t.memX[0], t.memY[0]]).toEqual([30, 24]);
+  });
+
+  it('siembra la población del contenido una sola vez y lejos del jugador', () => {
+    const content = withSpawn(50, 10);
+    const world = worldWith({ player: { x: 32, y: 32 } });
+    const ctx = createCtx(world, content);
+    tick(world, ctx);
+    tick(world, ctx);
+    const t = world.zombies.agents;
+    expect(t.count).toBe(50);
+    for (let i = 0; i < t.count; i++) expect(Math.hypot((t.x[i] ?? 0) - 32, (t.y[i] ?? 0) - 32)).toBeGreaterThan(9);
+  });
+
+  it('da el mismo hash cuando el seed es 7 y pasan 1.000 ticks con 300 errantes', () => {
+    const once = (): number => {
+      const world = worldWith({ seed: 7, player: { x: 32, y: 32 } });
+      const ctx = createCtx(world, withSpawn(300, 8));
+      for (let i = 0; i < 1000; i++) {
+        if (i % 250 === 0) applyCommand(world, { type: 'whistle' });
+        tick(world, ctx, SYSTEMS);
+      }
+      return hashWorld(world);
+    };
+    expect(once()).toBe(once());
+    expect(once()).toBe(GOLDEN_ZOMBIES);
+  });
+});

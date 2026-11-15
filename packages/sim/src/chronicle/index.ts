@@ -5,6 +5,7 @@ import { LIFE_TEMPLATES } from './templates/life';
 import { PROCESSING_TEMPLATES } from './templates/processing';
 import { STORAGE_TEMPLATES } from './templates/storage';
 import { WEATHER_TEMPLATES } from './templates/weather';
+import { ZOMBIE_TEMPLATES } from './templates/zombies';
 
 export type { ChronicleLine, ChronicleParam, ChronicleTemplate } from './template';
 
@@ -14,4 +15,5 @@ export const CHRONICLE_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = 
   ...STORAGE_TEMPLATES,
   ...PROCESSING_TEMPLATES,
   ...LIFE_TEMPLATES,
+  ...ZOMBIE_TEMPLATES,
 };

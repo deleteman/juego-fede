@@ -19,6 +19,7 @@ export type {
   TextTable,
   Vendor,
   WeatherSeason,
+  ZombiesConfig,
 } from '../schemas/index.ts';
 export { SEASONS, WIND_DIRS } from '../schemas/index.ts';
 export { createTranslator, resolveLocale, type TextParams, type Translate } from './i18n.ts';

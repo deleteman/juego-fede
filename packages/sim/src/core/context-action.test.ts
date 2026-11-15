@@ -35,8 +35,8 @@ describe('contextAction', () => {
     expect(actionAt(nextTo())).toMatchObject({ kind: CONTEXT.till, x: TX, y: TY });
   });
 
-  it('no propone nada cuando el tile queda fuera del alcance y no hay lugares cerca', () => {
-    expect(actionAt(nextTo(), TX + 3, TY).kind).toBe(CONTEXT.none);
+  it('propone silbar de día cuando el tile queda fuera del alcance y no hay lugares cerca', () => {
+    expect(actionAt(nextTo(), TX + 3, TY).kind).toBe(CONTEXT.whistle);
   });
 
   it('propone sembrar, regar y cosechar según el estado del tile', () => {

@@ -8,10 +8,30 @@ type Terrain = Content['terrain'];
  * una pared ilumina y se oye por su cara. Deja de contar al llegar a `limit`.
  */
 export function wallsBetween(terrain: Terrain, x0: number, y0: number, x1: number, y1: number, limit: number): number {
-  let x = Math.floor(x0);
-  let y = Math.floor(y0);
-  const tx = Math.floor(x1);
-  const ty = Math.floor(y1);
+  return wallsBetweenTiles(
+    terrain,
+    Math.floor(x0) | 0,
+    Math.floor(y0) | 0,
+    Math.floor(x1) | 0,
+    Math.floor(y1) | 0,
+    limit,
+  );
+}
+
+/**
+ * Igual que `wallsBetween` pero entre tiles enteros. En bucles por agente usar esta: pasar doubles
+ * sueltos a una función que V8 no inlinea los encaja (una asignación por llamada); enteros no.
+ */
+export function wallsBetweenTiles(
+  terrain: Terrain,
+  x0: number,
+  y0: number,
+  tx: number,
+  ty: number,
+  limit: number,
+): number {
+  let x = x0;
+  let y = y0;
   const dx = Math.abs(tx - x);
   const dy = -Math.abs(ty - y);
   const sx = x < tx ? 1 : -1;

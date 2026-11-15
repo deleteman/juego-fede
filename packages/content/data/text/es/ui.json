@@ -9,6 +9,7 @@
   "ui.action.harvest": "Cosechar",
   "ui.action.pickup": "Recoger",
   "ui.action.sleep": "Refugiarse",
+  "ui.action.whistle": "Silbar",
   "ui.action.with-state": "{action} · {state}",
   "ui.crop.state": "{crop}: {stage}",
   "ui.crop.state.need": "{crop}: {stage}, {need}",

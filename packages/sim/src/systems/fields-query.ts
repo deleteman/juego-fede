@@ -1,6 +1,6 @@
 // Sensores: lo que un agente en (x, y) percibe de cada campo. Sin asignaciones; los usarán los zombies.
 import type { Content } from '@barbecho/content';
-import { wallsBetween } from '../core/line-of-sight';
+import { wallsBetween, wallsBetweenTiles } from '../core/line-of-sight';
 import { cellOf, fieldScratch, type Fields } from '../world/fields';
 import type { World } from '../world/world';
 
@@ -44,10 +44,40 @@ export function pulseAt(world: World, content: Content, i: number, x: number, y:
  * Escribe en `out` para no asignar: out[0] = nivel, out[1] = fila.
  */
 export function loudestAt(world: World, content: Content, x: number, y: number, out: Float64Array): Float64Array {
+  AT[0] = x;
+  AT[1] = y;
+  return loudestFrom(world, content, AT, out);
+}
+
+const AT = new Float64Array(2);
+
+/**
+ * Igual que `loudestAt` con el punto en at[0], at[1]: para bucles por agente, donde pasar doubles
+ * sueltos a una función no inlineada asigna. Repite la cuenta de `pulseAt` por lo mismo.
+ */
+export function loudestFrom(world: World, content: Content, at: Float64Array, out: Float64Array): Float64Array {
+  const f = world.fields;
+  const sound = content.fields.sound;
+  const x = at[0] ?? 0;
+  const y = at[1] ?? 0;
+  const tx = Math.floor(x) | 0;
+  const ty = Math.floor(y) | 0;
+  const rain = world.weather.precip === 1;
   let best = 0;
   let row = -1;
-  for (let i = 0; i < world.fields.soundCount; i++) {
-    const level = pulseAt(world, content, i, x, y);
+  for (let i = 0; i < f.soundCount; i++) {
+    const sx = f.soundX[i] ?? 0;
+    const sy = f.soundY[i] ?? 0;
+    const r = f.soundRadius[i] ?? 0;
+    const ddx = x - sx;
+    const ddy = y - sy;
+    const d = Math.sqrt(ddx * ddx + ddy * ddy);
+    if (d >= r || d > (f.soundAge[i] ?? 0) * sound.speedTilesPerTick) continue;
+    let level = (f.soundLevel[i] ?? 0) * (1 - d / r);
+    if (level <= best) continue; // los muros y la lluvia solo bajan: no puede ganar
+    const walls = wallsBetweenTiles(content.terrain, Math.floor(sx) | 0, Math.floor(sy) | 0, tx, ty, MAX_WALLS);
+    for (let w = 0; w < walls; w++) level *= sound.wallLoss;
+    if (rain) level *= sound.rainMask;
     if (level > best) {
       best = level;
       row = i;

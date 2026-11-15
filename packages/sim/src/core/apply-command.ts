@@ -4,6 +4,7 @@ import { applyProcess } from '../systems/processing-commands';
 import { applySell } from '../systems/commerce';
 import { applySleep } from '../systems/rest';
 import { applyMove, applyPickup } from '../systems/storage-commands';
+import { applyWhistle } from '../systems/whistle';
 import type { TickCtx } from '../tick';
 import type { World } from '../world/world';
 import type { Command } from './commands';
@@ -46,6 +47,9 @@ export function applyQueued(world: World, command: Command, ctx: TickCtx): void 
       return;
     case 'sleep':
       applySleep(world, ctx);
+      return;
+    case 'whistle':
+      applyWhistle(world, ctx);
       return;
   }
 }

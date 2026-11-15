@@ -1,12 +1,13 @@
 // Guardado binario little-endian con versión (ADR 0002).
-// v8: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
+// v9: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
 //     · player (x, y, intentX, intentY) 4×f64
 //     · weather (precip u8 · windDir u8 · seasonEvent u32)
 //     · farm (ver serialize-farm.ts) · storage (ver serialize-storage.ts)
 //     · processing (ver serialize-processing.ts) · life (coins u32 · sleeping u8)
-//     · fields (ver serialize-fields.ts)
+//     · fields (ver serialize-fields.ts) · zombies (ver serialize-zombies.ts)
 //     · rngCount u16 · [nameLen u8 · name ascii · 4×u32]* (ordenado por nombre)
 //     · cmdCount u32 · [opcode u8 · payload]*
+// v8: igual que v9 sin el bloque zombies (carga sin zombies ni población sembrada; aparecen en el primer tick).
 // v7: igual que v8 sin el bloque fields (carga con campos 0×0; createCtx los crea vacíos).
 // v6: igual que v7 sin el bloque life (0 monedas, despierto).
 // v5: igual que v6 sin el bloque processing (carga sin trabajos en curso).
@@ -18,6 +19,7 @@ import { emptyFarm } from '../world/farm';
 import { emptyFields } from '../world/fields';
 import { createProcessing } from '../world/processing';
 import { emptyStorage } from '../world/storage';
+import { emptyZombies } from '../world/zombies';
 import { createPlayer, createWeather, type Player, type Weather, type World } from '../world/world';
 import { commandPayloadSize, readCommand, writeCommand, type Command } from './commands';
 import { asciiBytes, type RngStates } from './rng';
@@ -25,8 +27,9 @@ import { farmBytes, readFarm, writeFarm } from './serialize-farm';
 import { fieldsBytes, readFields, writeFields } from './serialize-fields';
 import { processingBytes, readProcessing, writeProcessing } from './serialize-processing';
 import { readStorage, storageBytes, writeStorage } from './serialize-storage';
+import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 const LIFE_BYTES = 5;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
@@ -47,6 +50,7 @@ export function serialize(world: World): ArrayBuffer {
     processingBytes(world.processing) +
     LIFE_BYTES +
     fieldsBytes(world.fields) +
+    zombiesBytes(world.zombies) +
     2 +
     4;
   for (const bytes of encoded) {
@@ -83,6 +87,7 @@ export function serialize(world: World): ArrayBuffer {
   view.setUint8(o + 4, p.sleeping);
   o += LIFE_BYTES;
   o = writeFields(view, o, world.fields);
+  o = writeZombies(view, o, world.zombies);
   view.setUint16(o, names.length, true);
   o += 2;
   for (let i = 0; i < names.length; i++) {
@@ -194,6 +199,12 @@ function readBody(view: DataView, version: number): DeserializeResult {
     fields = read.fields;
     o = read.next;
   }
+  let zombies = emptyZombies();
+  if (version >= 9) {
+    const read = readZombies(view, o);
+    zombies = read.zombies;
+    o = read.next;
+  }
   const rng = readStreams(view, o);
   const commands = readCommands(view, rng.next);
   if (!commands.ok) return commands;
@@ -210,6 +221,7 @@ function readBody(view: DataView, version: number): DeserializeResult {
       storage,
       processing,
       fields,
+      zombies,
       rng: rng.value,
       commands: commands.value,
     },
@@ -226,6 +238,7 @@ const READERS: Readonly<Record<number, (view: DataView) => DeserializeResult>> =
   6: (view) => readBody(view, 6),
   7: (view) => readBody(view, 7),
   8: (view) => readBody(view, 8),
+  9: (view) => readBody(view, 9),
 };
 
 export function deserialize(buf: ArrayBuffer): DeserializeResult {

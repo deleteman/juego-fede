@@ -10,12 +10,14 @@ import { PROCESS_REJECT } from '../systems/processing-commands';
 import { STORAGE_REJECT } from '../systems/storage-commands';
 import { STORAGE_EVENTS } from '../systems/storage-ops';
 import { WEATHER_EVENTS } from '../systems/weather';
+import { WHISTLE_EVENTS } from '../systems/whistle';
+import { ZOMBIE_EVENTS } from '../systems/zombies';
 import { CHRONICLE_TEMPLATES } from './index';
 
 const ev = (type: string, actors: number[] = []): SimEvent => ({ id: 1, tick: 0, type, actors, cause: null });
 
 describe('chronicle', () => {
-  it('tiene plantilla para cada evento del clima, la granja, los almacenes y el procesado', () => {
+  it('tiene plantilla para cada evento del clima, la granja, los almacenes, el procesado y los zombies', () => {
     for (const type of [
       ...Object.values(WEATHER_EVENTS),
       ...Object.values(FARM_EVENTS),
@@ -23,6 +25,8 @@ describe('chronicle', () => {
       ...Object.values(PROCESS_EVENTS),
       ...Object.values(COMMERCE_EVENTS),
       ...Object.values(REST_EVENTS),
+      ...Object.values(WHISTLE_EVENTS),
+      ...Object.values(ZOMBIE_EVENTS),
     ]) {
       expect(CHRONICLE_TEMPLATES[type]).toBeDefined();
     }
@@ -42,6 +46,7 @@ describe('chronicle', () => {
     for (const reason of Object.values(PROCESS_REJECT)) samples.push(ev(PROCESS_EVENTS.rejected, [reason]));
     for (const type of [...Object.values(COMMERCE_EVENTS), ...Object.values(REST_EVENTS)])
       samples.push(ev(type, [0, 2, 6, 0]));
+    for (const type of [...Object.values(WHISTLE_EVENTS), ...Object.values(ZOMBIE_EVENTS)]) samples.push(ev(type, [3]));
     for (const reason of Object.values(COMMERCE_REJECT)) samples.push(ev(COMMERCE_EVENTS.rejected, [reason]));
     for (const e of samples) {
       const line = CHRONICLE_TEMPLATES[e.type]?.(e, CONTENT);

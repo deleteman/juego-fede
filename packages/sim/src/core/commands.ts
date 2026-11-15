@@ -32,7 +32,9 @@ export type Command =
   /** Vende `qty` unidades de la mochila al vendedor (ids de content), primero las más viejas. */
   | { readonly type: 'sell'; readonly vendor: string; readonly item: string; readonly qty: number }
   /** Refugiarse: dormir hasta el amanecer. Solo de noche (entre el atardecer y el amanecer). */
-  | { readonly type: 'sleep' };
+  | { readonly type: 'sleep' }
+  /** Silbar: un pulso de sonido donde está el jugador. Cualquier cosa que suene es una herramienta. */
+  | { readonly type: 'whistle' };
 
 export type CommandType = Command['type'];
 
@@ -49,6 +51,7 @@ export const COMMAND_OPCODES: Readonly<Record<CommandType, number>> = {
   sell: 8,
   sleep: 9,
   pickup: 10,
+  whistle: 11,
 };
 
 /** Coordenada en u16; −1 (sin tile) viaja como 0xffff y vuelve como −1. */
@@ -89,6 +92,7 @@ export function commandPayloadSize(command: Command): number {
     case 'sell':
       return strSize(command.vendor) + strSize(command.item) + 2;
     case 'sleep':
+    case 'whistle':
       return 0;
     case 'till':
     case 'water':
@@ -132,6 +136,7 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
       view.setUint16(o, Math.max(0, Math.min(0xffff, Math.floor(command.qty))), true);
       return o + 2;
     case 'sleep':
+    case 'whistle':
       return o;
   }
 }
@@ -184,6 +189,8 @@ export function readCommand(view: DataView, o: number): { command: Command; next
     }
     case 9:
       return { command: { type: 'sleep' }, next: o };
+    case 11:
+      return { command: { type: 'whistle' }, next: o };
     case 10:
       return {
         command: { type: 'pickup', x: coordIn(view.getUint16(o, true)), y: coordIn(view.getUint16(o + 2, true)) },

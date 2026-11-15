@@ -1,0 +1,191 @@
+// Errantes: deriva hacia el micelio, investiga lo que oye o huele, persigue lo que ve y sigue al rebaño.
+// Toca: fields (lee sonido, olor, esporas y luz), el jugador (lo ven y lo persiguen) y la Crónica, con
+// eventos agregados por causa: «N errantes acuden al silbido» en vez de una línea por zombie.
+// Memoria corta: memX/memY es el punto de interés y memT cuándo se refrescó; caduca a los `memoryTicks`.
+import { wallsBetweenTiles } from '../core/line-of-sight';
+import { queryNear, rebuildSpatialHash } from '../core/spatial-hash';
+import type { TickCtx } from '../tick';
+import { cellOf, fieldScratch } from '../world/fields';
+import type { World } from '../world/world';
+import { ZSTATE, zombieScratch } from '../world/zombies';
+import { loudestFrom } from './fields-query';
+import { isNight } from './rest';
+import { gradientStep, pulseCause, seedZombies } from './zombies-sense';
+
+export const ZOMBIE_EVENTS = {
+  spawned: 'zombies.spawned',
+  /** actors: [cuántos]; cause: el evento que hizo el ruido. */
+  heard: 'zombies.heard',
+  smelled: 'zombies.smelled',
+  sighted: 'zombies.sighted',
+  herded: 'zombies.herded',
+} as const;
+
+export function updateZombies(world: World, ctx: TickCtx): void {
+  const z = world.zombies;
+  if (z.seeded === 0) seedZombies(world, ctx, ZOMBIE_EVENTS.spawned);
+  const t = z.agents;
+  if (t.count === 0) return;
+  const content = ctx.content;
+  const e = content.zombies.errante;
+  const terrain = content.terrain;
+  const s = zombieScratch(t, content);
+  rebuildSpatialHash(s.grid, t);
+
+  const f = world.fields;
+  const p = world.player;
+  const tick = world.tick;
+  const night = isNight(tick, ctx);
+  const playerLit = (fieldScratch(f).light[cellOf(f, p.x, p.y)] ?? 0) >= e.nightSightLight;
+  const playerVisible = p.sleeping === 0 && (!night || playerLit);
+  const sight2 = e.sightTiles * e.sightTiles;
+  const ptx = Math.floor(p.x) | 0;
+  const pty = Math.floor(p.y) | 0;
+  const arrive2 = e.arriveTiles * e.arriveTiles;
+  const heard = s.heard;
+  heard.fill(0);
+  let smelled = 0;
+  let sighted = 0;
+  let herded = 0;
+
+  // Sentidos y transiciones. Prioridad: ver > oír > oler > rebaño; la memoria caduca al final.
+  // A las funciones solo se pasan filas, enteros y arrays: un double suelto se encaja en cada llamada.
+  for (let i = 0; i < t.count; i++) {
+    const x = t.x[i] ?? 0;
+    const y = t.y[i] ?? 0;
+    const prev = t.state[i] ?? 0;
+    const dx = p.x - x;
+    const dy = p.y - y;
+    const tx = Math.floor(x) | 0;
+    const ty = Math.floor(y) | 0;
+    if (playerVisible && dx * dx + dy * dy <= sight2 && wallsBetweenTiles(terrain, tx, ty, ptx, pty, 1) === 0) {
+      t.memX[i] = p.x;
+      t.memY[i] = p.y;
+      t.memT[i] = tick;
+      t.state[i] = ZSTATE.chase;
+      if (prev !== ZSTATE.chase) sighted++;
+      continue;
+    }
+    if (prev === ZSTATE.chase) t.state[i] = ZSTATE.investigate; // lo perdió de vista: va a donde lo vio
+    s.at[0] = x;
+    s.at[1] = y;
+    if (f.soundCount > 0 && (loudestFrom(world, content, s.at, s.loud)[0] ?? 0) >= e.hearing) {
+      const row = s.loud[1] ?? 0;
+      t.memX[i] = f.soundX[row] ?? x;
+      t.memY[i] = f.soundY[row] ?? y;
+      t.memT[i] = tick;
+      t.state[i] = ZSTATE.investigate;
+      if (prev === ZSTATE.drift || prev === ZSTATE.herd) heard[row] = (heard[row] ?? 0) + 1;
+      continue;
+    }
+    const state = t.state[i] ?? 0;
+    const mx = (t.memX[i] ?? 0) - x;
+    const my = (t.memY[i] ?? 0) - y;
+    const arrived = state !== ZSTATE.drift && mx * mx + my * my <= arrive2;
+    if ((state === ZSTATE.drift || arrived) && (f.smell[cellOf(f, x, y)] ?? 0) >= e.smell) {
+      gradientStep(f.smell, f, t, i, s.step);
+      t.memX[i] = s.step[0] ?? x;
+      t.memY[i] = s.step[1] ?? y;
+      t.memT[i] = tick;
+      t.state[i] = ZSTATE.investigate;
+      if (state === ZSTATE.drift) smelled++;
+      continue;
+    }
+    if (state === ZSTATE.drift) {
+      const n = queryNear(s.grid, t, i, e.herdTiles, s.near);
+      for (let k = 0; k < n; k++) {
+        const j = s.near[k] ?? 0;
+        const sj = t.state[j] ?? 0;
+        if (sj !== ZSTATE.investigate && sj !== ZSTATE.chase) continue;
+        // Copia el objetivo y su edad: un rebaño no refresca la memoria, así que se disuelve solo.
+        t.memX[i] = t.memX[j] ?? x;
+        t.memY[i] = t.memY[j] ?? y;
+        t.memT[i] = t.memT[j] ?? tick;
+        t.state[i] = ZSTATE.herd;
+        herded++;
+        break;
+      }
+      continue;
+    }
+    if (tick - (t.memT[i] ?? 0) > e.memoryTicks) t.state[i] = ZSTATE.drift;
+  }
+
+  moveZombies(world, ctx);
+
+  for (let row = 0; row < f.soundCount; row++) {
+    const count = heard[row] ?? 0;
+    if (count > 0) ctx.emit({ type: ZOMBIE_EVENTS.heard, actors: [count], cause: pulseCause(f, row) });
+  }
+  if (sighted > 0) ctx.emit({ type: ZOMBIE_EVENTS.sighted, actors: [sighted], cause: null });
+  if (smelled > 0) ctx.emit({ type: ZOMBIE_EVENTS.smelled, actors: [smelled], cause: null });
+  if (herded > 0) ctx.emit({ type: ZOMBIE_EVENTS.herded, actors: [herded], cause: null });
+}
+
+/** Resolución del giro aleatorio al derivar: pasos por lado. */
+const TURN_STEPS = 1024;
+
+/** Velocidad según el estado e integración; los bordes del mapa rebotan. Sin colisiones con muros aún. */
+function moveZombies(world: World, ctx: TickCtx): void {
+  const t = world.zombies.agents;
+  const f = world.fields;
+  const e = ctx.content.zombies.errante;
+  const { width, height } = ctx.content.terrain;
+  const s = zombieScratch(t, ctx.content);
+  const rng = ctx.rng.for('zombies');
+  const arrive = e.arriveTiles;
+  for (let i = 0; i < t.count; i++) {
+    const x = t.x[i] ?? 0;
+    const y = t.y[i] ?? 0;
+    const state = t.state[i] ?? 0;
+    let vx = t.vx[i] ?? 0;
+    let vy = t.vy[i] ?? 0;
+    let wander = state === ZSTATE.drift;
+    if (!wander) {
+      const mx = (t.memX[i] ?? 0) - x;
+      const my = (t.memY[i] ?? 0) - y;
+      const d = Math.sqrt(mx * mx + my * my);
+      if (d > arrive) {
+        const speed = state === ZSTATE.chase ? e.chaseSpeed : e.investigateSpeed;
+        vx = (mx / d) * speed;
+        vy = (my / d) * speed;
+      } else {
+        wander = true; // llegó: merodea
+      }
+    }
+    if (wander) {
+      let lure = 0;
+      if (state === ZSTATE.drift) {
+        gradientStep(f.spores, f, t, i, s.step);
+        lure = s.step[2] ?? 0;
+      }
+      if (lure > e.sporeLure) {
+        // El micelio atrae: deriva hacia la celda vecina con más esporas.
+        const gx = (s.step[0] ?? x) - x;
+        const gy = (s.step[1] ?? y) - y;
+        const g = Math.sqrt(gx * gx + gy * gy) || 1;
+        vx = (gx / g) * e.driftSpeed;
+        vy = (gy / g) * e.driftSpeed;
+      } else {
+        // nextInt devuelve un entero pequeño (Smi); nextFloat devolvería un double encajado en cada llamada.
+        const turn = (rng.nextInt(TURN_STEPS * 2 + 1) - TURN_STEPS) / TURN_STEPS;
+        const heading = Math.atan2(vy, vx) + turn * e.driftTurn;
+        vx = Math.cos(heading) * e.driftSpeed;
+        vy = Math.sin(heading) * e.driftSpeed;
+      }
+    }
+    let nx = x + vx;
+    let ny = y + vy;
+    if (nx < 0 || nx >= width) {
+      vx = -vx;
+      nx = x;
+    }
+    if (ny < 0 || ny >= height) {
+      vy = -vy;
+      ny = y;
+    }
+    t.x[i] = nx;
+    t.y[i] = ny;
+    t.vx[i] = vx;
+    t.vy[i] = vy;
+  }
+}

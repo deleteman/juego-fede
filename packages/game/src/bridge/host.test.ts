@@ -50,7 +50,7 @@ describe('host', () => {
     };
     for (let i = 0; i < 25; i++) host.step();
     await until(() => stats.length === 2);
-    expect(stats[0]).toMatchObject({ kind: 'stats', agents: 1 });
+    expect(stats[0]).toMatchObject({ kind: 'stats', agents: 1 + CONTENT.zombies.spawn.count });
   });
 
   it('se salta la publicación sin reservar más cuando no vuelve ningún buffer', () => {

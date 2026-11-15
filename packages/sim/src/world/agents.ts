@@ -83,6 +83,8 @@ export function agentIndex(t: AgentTable, id: number): number {
 export function spawnAgent(t: AgentTable, kind: number, x: number, y: number): number {
   if (t.count === t.capacity) return NO_AGENT;
   const slot = t.freeSlots[--t.freeTop] ?? 0;
+  // Lo que queda por encima de freeTop vuelve al valor de createAgentTable: memoria canónica (igual a lo cargado).
+  t.freeSlots[t.freeTop] = t.capacity - 1 - t.freeTop;
   const idx = t.count++;
   const id = (t.gen[slot] ?? 0) * SLOT_SPAN + slot;
   t.slotToIndex[slot] = idx;
@@ -118,6 +120,16 @@ export function removeAgent(t: AgentTable, id: number): boolean {
     t.indexToId[idx] = moved;
     t.slotToIndex[moved & SLOT_MASK] = idx;
   }
+  // La fila que queda libre se pone a cero: memoria canónica (igual a lo cargado).
+  t.x[last] = 0;
+  t.y[last] = 0;
+  t.vx[last] = 0;
+  t.vy[last] = 0;
+  t.state[last] = 0;
+  t.kind[last] = 0;
+  t.memX[last] = 0;
+  t.memY[last] = 0;
+  t.memT[last] = 0;
   t.indexToId[last] = NO_AGENT;
   const slot = id & SLOT_MASK;
   t.slotToIndex[slot] = -1;

@@ -1,0 +1,22 @@
+{
+  "capacity": 512,
+  "gridCellTiles": 4,
+  "spawn": {
+    "count": 300,
+    "minDistanceTiles": 16
+  },
+  "errante": {
+    "driftSpeed": 0.015,
+    "investigateSpeed": 0.04,
+    "chaseSpeed": 0.07,
+    "driftTurn": 0.3,
+    "hearing": 0.1,
+    "smell": 0.5,
+    "sporeLure": 0.05,
+    "sightTiles": 6,
+    "nightSightLight": 0.2,
+    "memoryTicks": 600,
+    "arriveTiles": 2,
+    "herdTiles": 3
+  }
+}

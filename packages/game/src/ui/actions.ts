@@ -22,6 +22,7 @@ const LABEL_KEY: Partial<Record<ContextAction['kind'], string>> = {
   [CONTEXT.harvest]: 'ui.action.harvest',
   [CONTEXT.pickup]: 'ui.action.pickup',
   [CONTEXT.sleep]: 'ui.action.sleep',
+  [CONTEXT.whistle]: 'ui.action.whistle',
 };
 
 export type Actions = {
@@ -94,6 +95,8 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot): 
         return show({ kind: 'plant', x, y });
       case CONTEXT.sleep:
         return show({ kind: 'dusk' });
+      case CONTEXT.whistle:
+        return app.client.send({ type: 'whistle' });
       case CONTEXT.open:
         if (place !== null) show({ kind: 'place', place });
         return;
@@ -141,13 +144,14 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot): 
       contextAction(frame, CONTENT, tile.x, tile.y, action);
 
       const target = app.target;
-      target.visible = action.kind !== CONTEXT.none && action.kind !== CONTEXT.sleep;
+      const anywhere = action.kind === CONTEXT.none || action.kind === CONTEXT.sleep || action.kind === CONTEXT.whistle;
+      target.visible = !anywhere;
       target.x = action.x;
       target.y = action.y;
 
       // La etiqueta solo se reescribe cuando cambia lo que haría el botón o lo que se lee del tile.
       const placeId = action.place?.id ?? '';
-      const onFarm = action.place === null && action.kind !== CONTEXT.none && action.kind !== CONTEXT.sleep;
+      const onFarm = action.place === null && !anywhere;
       const ti = action.y * frame.width + action.x;
       const crop = onFarm ? (frame.farmCrop[ti] ?? 0) : 0;
       const flags = onFarm ? (frame.farmFlags[ti] ?? 0) : 0;

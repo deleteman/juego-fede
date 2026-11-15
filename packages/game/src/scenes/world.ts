@@ -2,6 +2,7 @@ import { CONTENT } from '@barbecho/content';
 import * as Phaser from 'phaser';
 import { SCENES, TILE, type App } from '../app';
 import { createRenderFrame } from '../bridge/client';
+import { createAgentsView, type AgentsView } from '../render/agents-view';
 import { createFarmView, type FarmView } from '../render/farm-view';
 import { frameOf, SHEET_KEY } from '../render/sheet';
 import { createWeatherView, type WeatherView } from '../render/weather-view';
@@ -14,6 +15,7 @@ const DEPTH = {
   objects: 1,
   places: 1.5,
   target: 1.8,
+  agents: 1.9,
   player: 2,
   occlusion: 3,
   sky: 10,
@@ -26,6 +28,7 @@ export class WorldScene extends Phaser.Scene {
   private target!: Phaser.GameObjects.Sprite;
   private day = -1;
   private farm!: FarmView;
+  private agents!: AgentsView;
   private weather!: WeatherView;
   private drawnTick = -1;
 
@@ -43,6 +46,7 @@ export class WorldScene extends Phaser.Scene {
     map.createLayer('objects', tileset)?.setDepth(DEPTH.objects);
     map.createLayer('occlusion', tileset)?.setDepth(DEPTH.occlusion);
     this.farm = createFarmView(this, CONTENT, DEPTH.crops);
+    this.agents = createAgentsView(this, DEPTH.agents);
     this.weather = createWeatherView(this, CONTENT, DEPTH.sky);
     this.placeBuildings();
     this.target = this.add.sprite(0, 0, SHEET_KEY, frameOf(CONTENT.render.ui.target)).setDepth(DEPTH.target);
@@ -89,6 +93,7 @@ export class WorldScene extends Phaser.Scene {
     if (latest.tick !== this.drawnTick) {
       this.drawnTick = latest.tick;
       this.farm.update(latest);
+      this.agents.update(latest);
     }
     const t = this.app.target;
     this.target.setVisible(t.visible).setPosition(t.x * TILE + TILE / 2, t.y * TILE + TILE / 2);

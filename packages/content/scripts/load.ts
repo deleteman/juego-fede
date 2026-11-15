@@ -17,6 +17,7 @@ import {
   storeSchema,
   vendorSchema,
   weatherSchema,
+  zombiesSchema,
   type Bundle,
   type Season,
   type WeatherSeason,
@@ -64,6 +65,7 @@ export function loadContent(root: string): LoadResult {
   const farm = read.single(farmSchema, 'data/config/farm.json');
   const storage = read.single(storageSchema, 'data/config/storage.json');
   const fields = read.single(fieldsSchema, 'data/config/fields.json');
+  const zombies = read.single(zombiesSchema, 'data/config/zombies.json');
   const render = read.single(renderSchema, 'data/config/render.json');
   const i18n = read.single(i18nSchema, 'data/config/i18n.json');
   const map = read.single(mapSchema, MAP_FILE);
@@ -121,7 +123,7 @@ export function loadContent(root: string): LoadResult {
   if (issues.length > 0 || config === null || farm === null || storage === null || render === null || i18n === null) {
     return { ok: false, issues, files };
   }
-  if (fields === null) return { ok: false, issues, files };
+  if (fields === null || zombies === null) return { ok: false, issues, files };
   if (!isComplete(weather)) {
     return { ok: false, issues, files };
   }
@@ -141,6 +143,7 @@ export function loadContent(root: string): LoadResult {
       stores,
       storage,
       fields,
+      zombies,
       stations,
       recipes,
       vendors,

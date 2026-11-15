@@ -110,7 +110,7 @@ export function createSimHost(
       kind: 'stats',
       tickMsAvg: tickMsSum / sinceStats,
       tickMsMax,
-      agents: 1, // solo el jugador hasta que existan tablas de agentes
+      agents: 1 + world.zombies.agents.count, // el jugador y los zombies de la región activa
       dropped,
     };
     port.postMessage(msg, []);

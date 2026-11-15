@@ -18,6 +18,19 @@ function roundTrip(world = worldWith()): ReturnType<typeof createFrame> {
 }
 
 describe('snapshot', () => {
+  it('lleva la posición, el estado y el tipo de cada zombie cuando los hay', () => {
+    const world = worldWith({
+      zombies: [
+        [3.5, 4.25],
+        [10, 20],
+      ],
+    });
+    world.zombies.agents.state[1] = 2;
+    const a = roundTrip(world).agents;
+    expect(a.count).toBe(2);
+    expect([a.x[0], a.y[0], a.x[1], a.y[1], a.state[0], a.state[1], a.kind[0]]).toEqual([3.5, 4.25, 10, 20, 0, 2, 0]);
+  });
+
   it('lleva tick, posición, monedas y flags cuando se escribe y se lee', () => {
     const world = worldWith({ tick: 50, player: { x: 1.5, y: -2.25 }, weather: { precip: 1, windDir: 5 } });
     world.player.coins = 42;

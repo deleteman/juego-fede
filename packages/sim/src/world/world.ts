@@ -6,6 +6,7 @@ import { createFarm, type Farm } from './farm';
 import { createFields, type Fields } from './fields';
 import { createProcessing, type Processing } from './processing';
 import { createStorage, type Storage } from './storage';
+import { createZombies, type Zombies } from './zombies';
 
 export type Player = {
   /** Posición en tiles. */
@@ -43,6 +44,8 @@ export type World = {
   readonly processing: Processing;
   /** Olor, esporas, sonido y luz. */
   readonly fields: Fields;
+  /** Zombies de la región activa. */
+  readonly zombies: Zombies;
   readonly rng: RngStates;
   /** Comandos pendientes; se vacía al inicio de cada tick. */
   readonly commands: Command[];
@@ -59,7 +62,7 @@ export function createWeather(): Weather {
 /** El contenido fija el tamaño y la humedad inicial de la granja (terreno del mapa). */
 export function createWorld(
   seed: number,
-  content: Pick<Content, 'terrain' | 'soils' | 'soilOrder' | 'storage' | 'fields'>,
+  content: Pick<Content, 'terrain' | 'soils' | 'soilOrder' | 'storage' | 'fields' | 'zombies'>,
 ): World {
   return {
     seed: seed >>> 0,
@@ -71,6 +74,7 @@ export function createWorld(
     storage: createStorage(content),
     processing: createProcessing(),
     fields: createFields(content),
+    zombies: createZombies(content),
     rng: new Map(),
     commands: [],
   };

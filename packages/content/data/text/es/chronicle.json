@@ -58,5 +58,16 @@
   "chronicle.commerce.rejected.not-enough": "No tienes tanto.",
   "chronicle.player.slept": "Te refugias para pasar la noche.",
   "chronicle.player.woke": "Te despiertas con el amanecer.",
-  "chronicle.rest.rejected": "Todavía es de día."
+  "chronicle.rest.rejected": "Todavía es de día.",
+  "chronicle.player.whistled": "Silbas.",
+  "chronicle.zombies.spawned.one": "Un errante vaga por la región.",
+  "chronicle.zombies.spawned.other": "{count} errantes vagan por la región.",
+  "chronicle.zombies.heard.one": "Un errante acude al ruido.",
+  "chronicle.zombies.heard.other": "{count} errantes acuden al ruido.",
+  "chronicle.zombies.smelled.one": "Un errante sigue un rastro.",
+  "chronicle.zombies.smelled.other": "{count} errantes siguen un rastro.",
+  "chronicle.zombies.sighted.one": "Un errante te ha visto.",
+  "chronicle.zombies.sighted.other": "{count} errantes te han visto.",
+  "chronicle.zombies.herded.one": "Un errante se une a los que caminan.",
+  "chronicle.zombies.herded.other": "{count} errantes se unen a los que caminan."
 }

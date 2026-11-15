@@ -9,10 +9,12 @@ import { updateFarm } from './systems/farm';
 import { updateFields } from './systems/fields';
 import { updateStorage } from './systems/storage';
 import { updateWeather } from './systems/weather';
+import { updateZombies } from './systems/zombies';
 import type { Content } from '@barbecho/content';
 import { ensureFarm } from './world/farm';
 import { ensureFields } from './world/fields';
 import { ensureStorage } from './world/storage';
+import { ensureZombies } from './world/zombies';
 import type { World } from './world/world';
 
 /** Bundle congelado de @barbecho/content; la sim solo lo lee por ctx.content. */
@@ -39,6 +41,7 @@ export const SYSTEMS: readonly System[] = [
   updateStorage, // tras farm: una pila en el suelo lee la humedad del tile ya actualizada
   updateProcessing, // tras storage: lo recién hecho no envejece en el tick en que sale
   updateFields, // tras weather (lluvia y viento de este tick) y movement (el olor cae donde está el jugador)
+  updateZombies, // tras fields: oye los pulsos ya avanzados y ve con la luz de este tick
 ];
 
 export type CtxOptions = { log?: (msg: string) => void };
@@ -51,6 +54,7 @@ export function createCtx(world: World, content: SimContent, options: CtxOptions
   ensureFarm(world.farm, content); // guardados anteriores a la granja
   ensureStorage(world.storage, content); // y al almacenamiento
   ensureFields(world.fields, content); // y a los campos (v < 8)
+  ensureZombies(world.zombies, content); // y a los zombies (v < 9)
   return {
     world,
     rng: createRng(world.seed, world.rng),

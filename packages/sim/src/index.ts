@@ -42,6 +42,10 @@ export { PROCESS_REJECT } from './systems/processing-commands';
 export type { Processing } from './world/processing';
 export { COMMERCE_EVENTS, COMMERCE_REJECT } from './systems/commerce';
 export { REST_EVENTS } from './systems/rest';
+export { WHISTLE_EVENTS } from './systems/whistle';
+export { ZOMBIE_EVENTS } from './systems/zombies';
+export { ZSTATE, ZKIND } from './world/zombies';
+export { MAX_AGENT_VIEWS, type AgentView } from './core/snapshot-agents';
 export type { Farm } from './world/farm';
 export {
   CHRONICLE_TEMPLATES,

@@ -2,12 +2,17 @@
 import { CONTENT } from '@barbecho/content';
 import type { Command } from '../src/core/commands';
 import { createCtx, SYSTEMS, tick, type SimContent, type System, type TickCtx } from '../src/tick';
+import { spawnErrante } from '../src/systems/zombies-sense';
 import { applyCommand, createWorld, type Weather, type World } from '../src/world/world';
 
-/** Contenido de tests: el bundle real con números redondos en config, independientes del balance. */
+/**
+ * Contenido de tests: el bundle real con números redondos en config, independientes del balance.
+ * Sin población inicial de zombies: cada test pone los suyos con `worldWith({ zombies })`.
+ */
 export const TEST_CONTENT: SimContent = Object.freeze({
   ...CONTENT,
   config: Object.freeze({ ...CONTENT.config, playerSpeed: 0.5, ticksPerDay: 100 }),
+  zombies: Object.freeze({ ...CONTENT.zombies, spawn: Object.freeze({ ...CONTENT.zombies.spawn, count: 0 }) }),
 });
 
 /** TEST_CONTENT con un terreno llano de `width`×`height` y muros (blocked) en los tiles dados. */
@@ -33,6 +38,8 @@ export type WorldSpec = {
   tick?: number;
   player?: { x: number; y: number };
   weather?: Partial<Weather>;
+  /** Errantes en estas posiciones (la población inicial queda sembrada: no aparecen más). */
+  zombies?: readonly (readonly [number, number])[];
 };
 
 export function worldWith(spec: WorldSpec = {}): World {
@@ -43,6 +50,10 @@ export function worldWith(spec: WorldSpec = {}): World {
     world.player.y = spec.player.y;
   }
   if (spec.weather !== undefined) Object.assign(world.weather, spec.weather);
+  if (spec.zombies !== undefined) {
+    world.zombies.seeded = 1;
+    for (const [x, y] of spec.zombies) spawnErrante(world.zombies, x, y);
+  }
   return world;
 }
 
