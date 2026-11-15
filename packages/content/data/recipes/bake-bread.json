@@ -1,0 +1,8 @@
+{
+  "id": "bake-bread",
+  "nameKey": "recipe.bake-bread.name",
+  "station": "kitchen",
+  "inputs": [{ "item": "flour", "qty": 2 }],
+  "output": { "item": "bread", "qty": 1 },
+  "hours": 2
+}

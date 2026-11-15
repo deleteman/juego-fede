@@ -1,0 +1,8 @@
+{
+  "id": "refine-biodiesel",
+  "nameKey": "recipe.refine-biodiesel.name",
+  "station": "press",
+  "inputs": [{ "item": "oil", "qty": 2 }],
+  "output": { "item": "biodiesel", "qty": 1 },
+  "hours": 6
+}

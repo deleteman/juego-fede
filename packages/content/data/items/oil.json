@@ -1,0 +1,7 @@
+{
+  "id": "oil",
+  "nameKey": "item.oil.name",
+  "kind": "fuel",
+  "baseValue": 16,
+  "shelfLife": { "dry": 300, "humid": 120 }
+}

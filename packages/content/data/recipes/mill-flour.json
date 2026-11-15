@@ -1,0 +1,8 @@
+{
+  "id": "mill-flour",
+  "nameKey": "recipe.mill-flour.name",
+  "station": "press",
+  "inputs": [{ "item": "wheat", "qty": 3 }],
+  "output": { "item": "flour", "qty": 2 },
+  "hours": 1
+}

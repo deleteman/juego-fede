@@ -13,5 +13,17 @@
   "store.backpack.name": "la mochila",
   "store.silo.name": "el silo",
   "store.cellar.name": "la bodega",
-  "store.ground.name": "el suelo"
+  "store.ground.name": "el suelo",
+  "item.flour.name": "harina",
+  "item.bread.name": "pan",
+  "item.oil.name": "aceite",
+  "item.biodiesel.name": "biodiésel",
+  "station.press.name": "la prensa",
+  "station.kitchen.name": "la cocina",
+  "station.unknown.name": "una estación olvidada",
+  "recipe.press-oil.name": "prensar aceite",
+  "recipe.refine-biodiesel.name": "refinar biodiésel",
+  "recipe.mill-flour.name": "moler harina",
+  "recipe.bake-bread.name": "hornear pan",
+  "recipe.unknown.name": "una receta olvidada"
 }

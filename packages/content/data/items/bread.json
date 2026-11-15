@@ -1,0 +1,7 @@
+{
+  "id": "bread",
+  "nameKey": "item.bread.name",
+  "kind": "processed",
+  "baseValue": 10,
+  "shelfLife": { "dry": 6, "humid": 2 }
+}

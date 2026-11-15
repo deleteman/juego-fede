@@ -2,5 +2,6 @@
   "id": "wheat",
   "nameKey": "item.wheat.name",
   "kind": "grain",
+  "baseValue": 2,
   "shelfLife": { "dry": 120, "humid": 8 }
 }

@@ -6,8 +6,10 @@ import {
   i18nSchema,
   itemSchema,
   mapSchema,
+  recipeSchema,
   SEASONS,
   soilSchema,
+  stationSchema,
   storageSchema,
   storeSchema,
   weatherSchema,
@@ -17,6 +19,7 @@ import {
 } from '../schemas/index.ts';
 import { loadTexts } from './load-text.ts';
 import { createReader } from './reader.ts';
+import { checkRecipes } from './recipes.ts';
 import { checkStorage } from './storage.ts';
 import { compileTerrain } from './terrain.ts';
 
@@ -40,6 +43,8 @@ export function loadContent(root: string): LoadResult {
   const soils = read.entities(soilSchema, 'data/soil');
   const items = read.entities(itemSchema, 'data/items');
   const stores = read.entities(storeSchema, 'data/stores');
+  const stations = read.entities(stationSchema, 'data/stations');
+  const recipes = read.entities(recipeSchema, 'data/recipes');
   const weather: Partial<Record<Season, WeatherSeason>> = read.entities(weatherSchema, 'data/weather');
   for (const season of SEASONS) {
     if (weather[season] === undefined) {
@@ -61,6 +66,7 @@ export function loadContent(root: string): LoadResult {
   if (terrain !== null && !terrain.ok) issues.push({ file: MAP_FILE, path: '', message: terrain.message });
 
   issues.push(...checkStorage(crops, items, stores, map));
+  issues.push(...checkRecipes(recipes, stations, items, map));
 
   const reference = i18n === null ? undefined : text[i18n.defaultLocale];
   const named = [
@@ -68,6 +74,8 @@ export function loadContent(root: string): LoadResult {
     ...Object.values(soils).map((s) => ({ file: `data/soil/${s.id}.json`, key: s.nameKey })),
     ...Object.values(items).map((i) => ({ file: `data/items/${i.id}.json`, key: i.nameKey })),
     ...Object.values(stores).map((s) => ({ file: `data/stores/${s.id}.json`, key: s.nameKey })),
+    ...Object.values(stations).map((s) => ({ file: `data/stations/${s.id}.json`, key: s.nameKey })),
+    ...Object.values(recipes).map((r) => ({ file: `data/recipes/${r.id}.json`, key: r.nameKey })),
   ];
   for (const { file, key } of named) {
     if (reference !== undefined && !(key in reference)) {
@@ -96,6 +104,8 @@ export function loadContent(root: string): LoadResult {
       items,
       stores,
       storage,
+      stations,
+      recipes,
       weather,
       text,
     },

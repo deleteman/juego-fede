@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -94,6 +94,25 @@ describe('load', () => {
     rmSync(join(dir, 'data/stores/backpack.json'));
     const result = loadContent(dir);
     expect(!result.ok && result.issues.some((i) => i.message.includes('carried'))).toBe(true);
+  });
+
+  it('falla cuando una receta no sube el valor', () => {
+    const dir = copy();
+    const file = join(dir, 'data/items/oil.json');
+    const oil = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+    writeFileSync(file, JSON.stringify({ ...oil, baseValue: 3 }));
+    const result = loadContent(dir);
+    const issues = result.ok ? [] : result.issues;
+    expect(issues.filter((i) => i.file === 'data/recipes/press-oil.json' && i.path === 'output')).toHaveLength(2);
+  });
+
+  it('falla cuando una receta apunta a una estación que no existe', () => {
+    const dir = copy();
+    rmSync(join(dir, 'data/stations/kitchen.json'));
+    const result = loadContent(dir);
+    expect(
+      !result.ok && result.issues.some((i) => i.file === 'data/recipes/bake-bread.json' && i.path === 'station'),
+    ).toBe(true);
   });
 
   it('falla cuando el JSON no se puede parsear', () => {

@@ -5,6 +5,8 @@ import type { FarmConfig } from './farm.ts';
 import type { Soil } from './soil.ts';
 import type { Item } from './item.ts';
 import type { Store } from './store.ts';
+import type { Station } from './station.ts';
+import type { Recipe } from './recipe.ts';
 import type { StorageConfig } from './storage.ts';
 import type { I18n } from './i18n.ts';
 import type { SEASONS } from './common.ts';
@@ -17,6 +19,8 @@ export { mapSchema, isTileLayer, type TiledMap, type TiledTileLayer } from './ma
 export { soilSchema, type Soil } from './soil.ts';
 export { itemSchema, ITEM_KINDS, type Item } from './item.ts';
 export { storeSchema, type Store } from './store.ts';
+export { stationSchema, type Station } from './station.ts';
+export { recipeSchema, type Recipe } from './recipe.ts';
 export { storageSchema, type StorageConfig } from './storage.ts';
 export { configSchema, type Config } from './config.ts';
 export { i18nSchema, type I18n } from './i18n.ts';
@@ -52,6 +56,8 @@ export type Bundle = {
   /** Almacenes; hay exactamente uno `carried` (mochila) y uno `ground` (suelo). */
   readonly stores: Readonly<Record<string, Store>>;
   readonly storage: StorageConfig;
+  readonly stations: Readonly<Record<string, Station>>;
+  readonly recipes: Readonly<Record<string, Recipe>>;
   readonly terrain: Terrain;
   /** Clima por estación; están las cuatro. */
   readonly weather: Readonly<Record<Season, WeatherSeason>>;

@@ -2,5 +2,6 @@
   "id": "sunflower",
   "nameKey": "item.sunflower.name",
   "kind": "grain",
+  "baseValue": 3,
   "shelfLife": { "dry": 90, "humid": 6 }
 }

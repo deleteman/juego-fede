@@ -1,0 +1,6 @@
+{
+  "id": "biodiesel",
+  "nameKey": "item.biodiesel.name",
+  "kind": "fuel",
+  "baseValue": 40
+}
