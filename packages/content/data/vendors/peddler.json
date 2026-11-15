@@ -1,0 +1,7 @@
+{
+  "id": "peddler",
+  "nameKey": "vendor.peddler.name",
+  "position": [4, 4],
+  "buys": ["grain", "produce", "processed", "fuel"],
+  "priceFactor": 1
+}

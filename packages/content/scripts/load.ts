@@ -12,6 +12,7 @@ import {
   stationSchema,
   storageSchema,
   storeSchema,
+  vendorSchema,
   weatherSchema,
   type Bundle,
   type Season,
@@ -45,6 +46,7 @@ export function loadContent(root: string): LoadResult {
   const stores = read.entities(storeSchema, 'data/stores');
   const stations = read.entities(stationSchema, 'data/stations');
   const recipes = read.entities(recipeSchema, 'data/recipes');
+  const vendors = read.entities(vendorSchema, 'data/vendors');
   const weather: Partial<Record<Season, WeatherSeason>> = read.entities(weatherSchema, 'data/weather');
   for (const season of SEASONS) {
     if (weather[season] === undefined) {
@@ -76,6 +78,7 @@ export function loadContent(root: string): LoadResult {
     ...Object.values(stores).map((s) => ({ file: `data/stores/${s.id}.json`, key: s.nameKey })),
     ...Object.values(stations).map((s) => ({ file: `data/stations/${s.id}.json`, key: s.nameKey })),
     ...Object.values(recipes).map((r) => ({ file: `data/recipes/${r.id}.json`, key: r.nameKey })),
+    ...Object.values(vendors).map((v) => ({ file: `data/vendors/${v.id}.json`, key: v.nameKey })),
   ];
   for (const { file, key } of named) {
     if (reference !== undefined && !(key in reference)) {
@@ -106,6 +109,7 @@ export function loadContent(root: string): LoadResult {
       storage,
       stations,
       recipes,
+      vendors,
       weather,
       text,
     },

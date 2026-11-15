@@ -25,5 +25,7 @@
   "recipe.refine-biodiesel.name": "refinar biodiésel",
   "recipe.mill-flour.name": "moler harina",
   "recipe.bake-bread.name": "hornear pan",
-  "recipe.unknown.name": "una receta olvidada"
+  "recipe.unknown.name": "una receta olvidada",
+  "vendor.peddler.name": "el buhonero",
+  "vendor.unknown.name": "alguien"
 }

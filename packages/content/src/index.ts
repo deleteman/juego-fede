@@ -15,6 +15,7 @@ export type {
   StorageConfig,
   Store,
   TextTable,
+  Vendor,
   WeatherSeason,
 } from '../schemas/index.ts';
 export { SEASONS, WIND_DIRS } from '../schemas/index.ts';
