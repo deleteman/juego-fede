@@ -10,6 +10,9 @@ import { cropState, cropStateSig } from './crop-state';
 import { buildMenu, type OpenMenu } from './menu-model';
 import { createMenuView } from './menu-view';
 
+/** Distancia mínima en px base entre la etiqueta del botón y el borde de la pantalla. */
+const LABEL_MARGIN = 4;
+
 export type ButtonSpot = { readonly x: number; readonly y: number; readonly r: number };
 
 const LABEL_KEY: Partial<Record<ContextAction['kind'], string>> = {
@@ -159,6 +162,9 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot): 
         label
           .setText(state === '' ? text : app.t('ui.action.with-state', { action: text, state }))
           .setVisible(key !== undefined);
+        // Centrada sobre el botón, pero sin salirse de la pantalla: el botón está pegado al borde.
+        const half = label.width / 2;
+        label.x = Math.max(LABEL_MARGIN + half, Math.min(spot.x, scene.scale.width - LABEL_MARGIN - half));
         button.setAlpha(action.kind === CONTEXT.none ? 0.4 : 1);
       }
 
