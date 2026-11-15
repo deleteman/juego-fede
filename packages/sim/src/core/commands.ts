@@ -24,7 +24,9 @@ export type Command =
       readonly qty: number;
       readonly x: number;
       readonly y: number;
-    };
+    }
+  /** Pone la estación a hacer la receta (ids de content); consume las entradas de la mochila. */
+  | { readonly type: 'process'; readonly station: string; readonly recipe: string };
 
 export type CommandType = Command['type'];
 
@@ -37,6 +39,7 @@ export const COMMAND_OPCODES: Readonly<Record<CommandType, number>> = {
   water: 4,
   harvest: 5,
   move: 6,
+  process: 7,
 };
 
 /** Coordenada en u16; −1 (sin tile) viaja como 0xffff y vuelve como −1. */
@@ -72,6 +75,8 @@ export function commandPayloadSize(command: Command): number {
       return 4 + strSize(command.crop);
     case 'move':
       return strSize(command.from) + strSize(command.to) + strSize(command.item) + 2 + 4;
+    case 'process':
+      return strSize(command.station) + strSize(command.recipe);
     case 'till':
     case 'water':
     case 'harvest':
@@ -105,6 +110,8 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
       view.setUint16(o + 2, coordOut(command.x), true);
       view.setUint16(o + 4, coordOut(command.y), true);
       return o + 6;
+    case 'process':
+      return writeStr(view, writeStr(view, o, command.station), command.recipe);
   }
 }
 
@@ -142,6 +149,11 @@ export function readCommand(view: DataView, o: number): { command: Command; next
         command: { type: 'move', from: from.value, to: to.value, item: item.value, qty, x, y },
         next: o + 6,
       };
+    }
+    case 7: {
+      const station = readStr(view, o);
+      const recipe = readStr(view, station.next);
+      return { command: { type: 'process', station: station.value, recipe: recipe.value }, next: recipe.next };
     }
     default:
       return null;

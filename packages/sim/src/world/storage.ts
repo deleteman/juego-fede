@@ -67,6 +67,13 @@ export function removeStack(s: Storage, i: number): void {
     s.tile[i] = s.tile[last] ?? NO_TILE;
     s.origin[i] = s.origin[last] ?? 0;
   }
+  // El hueco queda a cero: el estado en memoria es el mismo que tras guardar y cargar.
+  s.item[last] = 0;
+  s.qty[last] = 0;
+  s.freshness[last] = 0;
+  s.store[last] = 0;
+  s.tile[last] = 0;
+  s.origin[last] = 0;
   s.count = last;
 }
 
@@ -75,6 +82,18 @@ export function unitsIn(s: Storage, storeSlot: number, tile: number): number {
   let total = 0;
   for (let i = 0; i < s.count; i++) {
     if (s.store[i] === storeSlot && s.tile[i] === tile) total += s.qty[i] ?? 0;
+  }
+  return total;
+}
+
+/** Unidades de `itemId` en `storeId` (y `tile`), por id; 0 si alguno no está en los registros. */
+export function unitsOf(s: Storage, itemId: string, storeId: string, tile: number): number {
+  const itemSlot = s.itemIds.indexOf(itemId) + 1;
+  const storeSlot = s.storeIds.indexOf(storeId) + 1;
+  if (itemSlot === 0 || storeSlot === 0) return 0;
+  let total = 0;
+  for (let i = 0; i < s.count; i++) {
+    if (s.item[i] === itemSlot && s.store[i] === storeSlot && s.tile[i] === tile) total += s.qty[i] ?? 0;
   }
   return total;
 }

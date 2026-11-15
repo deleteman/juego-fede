@@ -11,7 +11,7 @@ import { FARM_EVENTS, WITHER } from './farm';
 import { REJECT } from './farm-commands';
 import { farmTables } from './farm-tables';
 
-const GOLDEN_FARM = 533136224;
+const GOLDEN_FARM = 2697868289;
 
 /** TEST_CONTENT sin lluvia ni viento: la humedad solo depende del suelo, el sol y el riego. */
 const dry = (w: WeatherSeason): WeatherSeason => ({ ...w, rainStart: 0, rainStop: 1, windShift: 0 });

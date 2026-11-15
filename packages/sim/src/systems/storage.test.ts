@@ -10,10 +10,10 @@ import { createCtx, SYSTEMS, tick, type SimContent, type TickCtx } from '../tick
 import { NO_TILE } from '../world/storage';
 import { applyCommand, type World } from '../world/world';
 import { STORAGE_REJECT } from './storage-commands';
-import { depositHarvest, putUnits, STORAGE_EVENTS } from './storage-ops';
+import { depositOutput, putUnits, STORAGE_EVENTS } from './storage-ops';
 import { shelfLifeDays, storageTables } from './storage-tables';
 
-const GOLDEN_STORAGE = 4206620767;
+const GOLDEN_STORAGE = 4143593638;
 
 const noRain = (w: WeatherSeason): WeatherSeason => ({ ...w, rainStart: 0, rainStop: 1, windShift: 0 });
 const DRY: SimContent = {
@@ -114,7 +114,7 @@ describe('storage', () => {
   it('la cosecha que no cabe en la mochila se queda en el suelo del tile', () => {
     const run = setup();
     putUnits(run.world, run.ctx, 'potato', 18, 'backpack', NO_TILE, 1, 1);
-    depositHarvest(run.world, run.ctx, 'potato', 4, 77, 5);
+    depositOutput(run.world, run.ctx, 'potato', 4, 77, 5);
     expect(units(run.world, 'potato', 'backpack')).toBe(20);
     expect(units(run.world, 'potato', 'ground')).toBe(2);
     expect(ofType(run.ctx.events, STORAGE_EVENTS.dropped)[0]?.actors).toEqual([

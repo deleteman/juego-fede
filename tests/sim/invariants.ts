@@ -93,6 +93,19 @@ export const INVARIANTS: readonly Invariant[] = [
     },
   },
   {
+    name: 'un trabajo por estación como mucho',
+    check: (w) => {
+      const p = w.processing;
+      const seen = new Set<number>();
+      for (let i = 0; i < p.count; i++) {
+        const station = p.station[i] ?? 0;
+        if (station === 0 || seen.has(station)) return `trabajo ${i}: estación ${station} repetida o vacía`;
+        seen.add(station);
+      }
+      return null;
+    },
+  },
+  {
     name: 'guardar y cargar conserva el hash',
     check: (w) => {
       const loaded = deserialize(serialize(w));

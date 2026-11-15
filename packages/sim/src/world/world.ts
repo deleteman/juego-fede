@@ -3,6 +3,7 @@ import type { Command } from '../core/commands';
 import type { Content } from '@barbecho/content';
 import type { RngStates } from '../core/rng';
 import { createFarm, type Farm } from './farm';
+import { createProcessing, type Processing } from './processing';
 import { createStorage, type Storage } from './storage';
 
 export type Player = {
@@ -34,6 +35,7 @@ export type World = {
   readonly weather: Weather;
   readonly farm: Farm;
   readonly storage: Storage;
+  readonly processing: Processing;
   readonly rng: RngStates;
   /** Comandos pendientes; se vacía al inicio de cada tick. */
   readonly commands: Command[];
@@ -60,6 +62,7 @@ export function createWorld(
     weather: createWeather(),
     farm: createFarm(content),
     storage: createStorage(content),
+    processing: createProcessing(),
     rng: new Map(),
     commands: [],
   };

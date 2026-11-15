@@ -1,23 +1,27 @@
 // Guardado binario little-endian con versión (ADR 0002).
-// v5: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
+// v6: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
 //     · player (x, y, intentX, intentY) 4×f64
 //     · weather (precip u8 · windDir u8 · seasonEvent u32)
 //     · farm (ver serialize-farm.ts) · storage (ver serialize-storage.ts)
+//     · processing (ver serialize-processing.ts)
 //     · rngCount u16 · [nameLen u8 · name ascii · 4×u32]* (ordenado por nombre)
 //     · cmdCount u32 · [opcode u8 · payload]*
+// v5: igual que v6 sin el bloque processing (carga sin trabajos en curso).
 // v4: igual que v5 sin el bloque storage (carga con 0 pilas; createCtx da la capacidad de content).
 // v3: igual que v4 sin el bloque farm (carga con granja 0×0; createCtx la crea con el terreno de content).
 // v2: igual que v3 sin el bloque weather (migra seco, viento del norte, sin season.start).
 // v1: igual que v2 sin el bloque player (el jugador aún no existía).
 import { emptyFarm } from '../world/farm';
+import { createProcessing } from '../world/processing';
 import { emptyStorage } from '../world/storage';
 import { createPlayer, createWeather, type Player, type Weather, type World } from '../world/world';
 import { commandPayloadSize, readCommand, writeCommand, type Command } from './commands';
 import { asciiBytes, type RngStates } from './rng';
 import { farmBytes, readFarm, writeFarm } from './serialize-farm';
+import { processingBytes, readProcessing, writeProcessing } from './serialize-processing';
 import { readStorage, storageBytes, writeStorage } from './serialize-storage';
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
 const HEADER = 6;
@@ -27,7 +31,16 @@ export type DeserializeResult = { ok: true; world: World } | { ok: false; reason
 export function serialize(world: World): ArrayBuffer {
   const names = [...world.rng.keys()].sort();
   const encoded = names.map(asciiBytes);
-  let size = HEADER + 12 + 32 + WEATHER_BYTES + farmBytes(world.farm) + storageBytes(world.storage) + 2 + 4;
+  let size =
+    HEADER +
+    12 +
+    32 +
+    WEATHER_BYTES +
+    farmBytes(world.farm) +
+    storageBytes(world.storage) +
+    processingBytes(world.processing) +
+    2 +
+    4;
   for (const bytes of encoded) {
     if (bytes.length > 255) throw new Error('nombre de secuencia de más de 255 bytes');
     size += 1 + bytes.length + 16;
@@ -57,6 +70,7 @@ export function serialize(world: World): ArrayBuffer {
   o += WEATHER_BYTES;
   o = writeFarm(view, o, world.farm);
   o = writeStorage(view, o, world.storage);
+  o = writeProcessing(view, o, world.processing);
   view.setUint16(o, names.length, true);
   o += 2;
   for (let i = 0; i < names.length; i++) {
@@ -149,13 +163,30 @@ function readBody(view: DataView, version: number): DeserializeResult {
     storage = read.storage;
     o = read.next;
   }
+  let processing = createProcessing();
+  if (version >= 6) {
+    const read = readProcessing(view, o);
+    processing = read.processing;
+    o = read.next;
+  }
   const rng = readStreams(view, o);
   const commands = readCommands(view, rng.next);
   if (!commands.ok) return commands;
   if (commands.next !== view.byteLength) return { ok: false, reason: 'bytes sobrantes tras el guardado' };
   return {
     ok: true,
-    world: { seed, tick, nextEventId, player, weather, farm, storage, rng: rng.value, commands: commands.value },
+    world: {
+      seed,
+      tick,
+      nextEventId,
+      player,
+      weather,
+      farm,
+      storage,
+      processing,
+      rng: rng.value,
+      commands: commands.value,
+    },
   };
 }
 
@@ -166,6 +197,7 @@ const READERS: Readonly<Record<number, (view: DataView) => DeserializeResult>> =
   3: (view) => readBody(view, 3),
   4: (view) => readBody(view, 4),
   5: (view) => readBody(view, 5),
+  6: (view) => readBody(view, 6),
 };
 
 export function deserialize(buf: ArrayBuffer): DeserializeResult {

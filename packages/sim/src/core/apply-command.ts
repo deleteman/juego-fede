@@ -1,5 +1,6 @@
 // Efecto de cada comando sobre el World; se llama solo al inicio del tick.
 import { applyFarmCommand } from '../systems/farm-commands';
+import { applyProcess } from '../systems/processing-commands';
 import { applyMove } from '../systems/storage-commands';
 import type { TickCtx } from '../tick';
 import type { World } from '../world/world';
@@ -30,6 +31,9 @@ export function applyQueued(world: World, command: Command, ctx: TickCtx): void 
       return;
     case 'move':
       applyMove(world, ctx, command);
+      return;
+    case 'process':
+      applyProcess(world, ctx, command);
       return;
   }
 }

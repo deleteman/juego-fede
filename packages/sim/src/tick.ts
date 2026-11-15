@@ -3,6 +3,7 @@ import { applyQueued } from './core/apply-command';
 import { createEmitter, type Emit, type SimEvent } from './core/events';
 import { createRng, type Rng } from './core/rng';
 import { updateMovement } from './systems/movement';
+import { updateProcessing } from './systems/processing';
 import { updateFarm } from './systems/farm';
 import { updateStorage } from './systems/storage';
 import { updateWeather } from './systems/weather';
@@ -32,6 +33,7 @@ export const SYSTEMS: readonly System[] = [
   updateWeather, // antes que farm/fields/zombies (cuando lleguen): leen la lluvia y el viento de este tick
   updateFarm, // tras weather: la lluvia de esta hora moja antes de evaluar el crecimiento
   updateStorage, // tras farm: una pila en el suelo lee la humedad del tile ya actualizada
+  updateProcessing, // tras storage: lo recién hecho no envejece en el tick en que sale
 ];
 
 export type CtxOptions = { log?: (msg: string) => void };

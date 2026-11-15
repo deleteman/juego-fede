@@ -22,7 +22,7 @@ export function updateStorage(world: World, ctx: TickCtx): void {
     const store = ctx.content.stores[s.storeIds[(s.store[i] ?? 0) - 1] ?? ''];
     const itemId = s.itemIds[(s.item[i] ?? 0) - 1] ?? '';
     const item = t.items.get(itemId);
-    if (store === undefined || item === undefined) continue; // retirado de content: se conserva tal cual
+    if (store === undefined || item === undefined || !item.perishable) continue; // retirado de content o no caduca
     const tile = s.tile[i] ?? -1;
     const h =
       store.role === 'carried'

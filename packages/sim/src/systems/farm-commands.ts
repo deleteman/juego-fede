@@ -6,7 +6,7 @@ import { cropSlot } from '../world/farm';
 import type { World } from '../world/world';
 import { FARM_EVENTS } from './farm';
 import { farmTables } from './farm-tables';
-import { depositHarvest } from './storage-ops';
+import { depositOutput } from './storage-ops';
 
 /** Motivo de `farm.rejected` (actors[0]); la UI lo traducirá a un aviso. */
 export const REJECT = {
@@ -77,7 +77,7 @@ export function applyFarmCommand(world: World, ctx: TickCtx, cmd: FarmCommand): 
       });
       f.crop[i] = 0;
       f.growth[i] = 0;
-      if (crop !== undefined) depositHarvest(world, ctx, crop.item, qty, i, harvest);
+      if (crop !== undefined) depositOutput(world, ctx, crop.item, qty, i, harvest);
       return;
     }
   }

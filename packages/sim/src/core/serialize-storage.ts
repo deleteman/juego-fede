@@ -6,7 +6,7 @@ import { asciiBytes } from './rng';
 
 const PER_STACK = 1 + 2 + 4 + 1 + 4 + 4;
 
-function idsBytes(ids: readonly string[]): number {
+export function idsBytes(ids: readonly string[]): number {
   let size = 1;
   for (const id of ids) size += 1 + asciiBytes(id).length;
   return size;
@@ -16,7 +16,7 @@ export function storageBytes(s: Storage): number {
   return 2 + idsBytes(s.itemIds) + idsBytes(s.storeIds) + 2 + s.count * PER_STACK;
 }
 
-function writeIds(view: DataView, o: number, ids: readonly string[]): number {
+export function writeIds(view: DataView, o: number, ids: readonly string[]): number {
   if (ids.length > 255) throw new Error('más de 255 ids en un registro de almacenamiento');
   view.setUint8(o++, ids.length);
   for (const id of ids) {
@@ -27,7 +27,7 @@ function writeIds(view: DataView, o: number, ids: readonly string[]): number {
   return o;
 }
 
-function readIds(view: DataView, o: number, out: string[]): number {
+export function readIds(view: DataView, o: number, out: string[]): number {
   const count = view.getUint8(o++);
   for (let c = 0; c < count; c++) {
     const len = view.getUint8(o++);

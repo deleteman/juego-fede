@@ -5,6 +5,8 @@ export type ItemParams = {
   /** Índice en `itemOrder`: lo que llevan los eventos (que no se guardan). */
   readonly order: number;
   readonly kind: string;
+  /** false = no caduca (sin shelfLife en content). */
+  readonly perishable: boolean;
   readonly lnDry: number;
   readonly lnHumid: number;
 };
@@ -29,7 +31,14 @@ export function storageTables(content: Content): StorageTables {
   for (const [order, id] of itemOrder.entries()) {
     const it = content.items[id];
     if (it === undefined) continue;
-    items.set(id, { order, kind: it.kind, lnDry: Math.log(it.shelfLife.dry), lnHumid: Math.log(it.shelfLife.humid) });
+    const life = it.shelfLife;
+    items.set(id, {
+      order,
+      kind: it.kind,
+      perishable: life !== undefined,
+      lnDry: Math.log(life?.dry ?? 1),
+      lnHumid: Math.log(life?.humid ?? 1),
+    });
   }
   const byRole = (role: Store['role']): string => Object.values(content.stores).find((s) => s.role === role)?.id ?? '';
   const tables = { items, itemOrder, storeOrder, carried: byRole('carried'), ground: byRole('ground') };

@@ -1,7 +1,7 @@
 // Operaciones sobre pilas que usan la cosecha y el comando move: meter, fusionar y sacar unidades.
 import type { Store } from '@barbecho/content';
 import type { TickCtx } from '../tick';
-import { slotOf, unitsIn, type Storage } from '../world/storage';
+import { removeStack, slotOf, unitsIn, type Storage } from '../world/storage';
 import type { World } from '../world/world';
 import { storageTables } from './storage-tables';
 
@@ -60,23 +60,47 @@ export function putUnits(
   return add;
 }
 
-/** La cosecha va a la mochila; lo que no cabe queda en el suelo del tile cosechado. */
-export function depositHarvest(
+/** Saca hasta `qty` unidades, primero las menos frescas. Devuelve cuántas sacó. */
+export function takeUnits(s: Storage, itemId: string, storeId: string, tile: number, qty: number): number {
+  const itemSlot = s.itemIds.indexOf(itemId) + 1;
+  const storeSlot = s.storeIds.indexOf(storeId) + 1;
+  let left = qty;
+  while (left > 0 && itemSlot !== 0 && storeSlot !== 0) {
+    let oldest = -1;
+    for (let i = 0; i < s.count; i++) {
+      if (s.item[i] !== itemSlot || s.store[i] !== storeSlot || s.tile[i] !== tile) continue;
+      if (oldest < 0 || (s.freshness[i] ?? 0) < (s.freshness[oldest] ?? 0)) oldest = i;
+    }
+    if (oldest < 0) break;
+    const take = Math.min(left, s.qty[oldest] ?? 0);
+    s.qty[oldest] = (s.qty[oldest] ?? 0) - take;
+    if (s.qty[oldest] === 0) removeStack(s, oldest);
+    left -= take;
+  }
+  return qty - left;
+}
+
+/**
+ * Lo recién producido (cosecha, procesado) va a la mochila si `carry`; lo que no cabe, o todo si el
+ * jugador no está, queda en el suelo de `tile`. `cause` es el evento que lo produjo.
+ */
+export function depositOutput(
   world: World,
   ctx: TickCtx,
   itemId: string,
   qty: number,
   tile: number,
-  harvest: number,
+  cause: number,
+  carry = true,
 ): void {
   const t = storageTables(ctx.content);
   const order = t.items.get(itemId)?.order ?? -1;
-  const stored = putUnits(world, ctx, itemId, qty, t.carried, -1, harvest, 1);
+  const stored = carry ? putUnits(world, ctx, itemId, qty, t.carried, -1, cause, 1) : 0;
   if (stored > 0) {
-    ctx.emit({ type: STORAGE_EVENTS.stored, actors: [order, stored, t.storeOrder.indexOf(t.carried)], cause: harvest });
+    ctx.emit({ type: STORAGE_EVENTS.stored, actors: [order, stored, t.storeOrder.indexOf(t.carried)], cause });
   }
   const rest = qty - stored;
   if (rest <= 0) return;
-  const dropped = putUnits(world, ctx, itemId, rest, t.ground, tile, harvest, 1);
-  if (dropped > 0) ctx.emit({ type: STORAGE_EVENTS.dropped, actors: [order, dropped, tile], cause: harvest });
+  const dropped = putUnits(world, ctx, itemId, rest, t.ground, tile, cause, 1);
+  if (dropped > 0) ctx.emit({ type: STORAGE_EVENTS.dropped, actors: [order, dropped, tile], cause });
 }

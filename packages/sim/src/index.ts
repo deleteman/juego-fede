@@ -19,6 +19,9 @@ export { REJECT } from './systems/farm-commands';
 export { STORAGE_EVENTS } from './systems/storage-ops';
 export { STORAGE_REJECT } from './systems/storage-commands';
 export type { Storage } from './world/storage';
+export { PROCESS_EVENTS } from './systems/processing';
+export { PROCESS_REJECT } from './systems/processing-commands';
+export type { Processing } from './world/processing';
 export type { Farm } from './world/farm';
 export {
   CHRONICLE_TEMPLATES,
