@@ -2,7 +2,7 @@
 // Sin --summary imprime una línea por día; con --summary solo el resumen final.
 import { CONTENT } from '@barbecho/content';
 import { hashWorld } from '@barbecho/sim';
-import { checkInvariants, type InvariantState } from '../../../tests/sim/invariants';
+import { checkInvariants, createInvariantState, observeEvents } from '../../../tests/sim/invariants';
 import { scriptedPlayer } from '../../../tests/sim/scripted-player';
 import { parseRunArgs } from './args';
 import { percentile, simulate } from './simulate';
@@ -12,7 +12,7 @@ const ticksPerDay = CONTENT.config.ticksPerDay;
 const tickMs = new Float64Array(days * ticksPerDay);
 const eventsByType = new Map<string, number>();
 const failures: string[] = [];
-const invariantState: InvariantState = { lastTick: -1 };
+const invariantState = createInvariantState();
 let t = 0;
 
 const fmt = (n: number): string => n.toFixed(2);
@@ -24,6 +24,7 @@ const world = simulate({
   script: scriptedPlayer(ticksPerDay),
   onTick: (_w, events, ms) => {
     tickMs[t++] = ms;
+    observeEvents(events, invariantState);
     for (const e of events) eventsByType.set(e.type, (eventsByType.get(e.type) ?? 0) + 1);
   },
   onDay: (w, day) => {
