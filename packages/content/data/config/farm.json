@@ -2,7 +2,7 @@
   "defaultSoil": "meadow",
   "shadeRadius": 1,
   "reach": 1.5,
-  "rainPerHour": 0.08,
+  "rainPerHour": 0.04,
   "evaporation": {
     "spring": 0.012,
     "summer": 0.025,

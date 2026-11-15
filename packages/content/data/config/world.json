@@ -1,6 +1,6 @@
 {
   "playerSpeed": 0.4,
-  "ticksPerDay": 6000,
+  "ticksPerDay": 3600,
   "daysPerSeason": 14,
   "dawnHour": 6,
   "duskHour": 20

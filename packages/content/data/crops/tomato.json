@@ -2,7 +2,7 @@
   "id": "tomato",
   "nameKey": "crop.tomato.name",
   "seasons": ["summer"],
-  "growthDays": 5,
+  "growthDays": 3,
   "water": "high",
   "sun": "high",
   "yield": 6,

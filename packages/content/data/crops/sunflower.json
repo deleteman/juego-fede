@@ -2,7 +2,7 @@
   "id": "sunflower",
   "nameKey": "crop.sunflower.name",
   "seasons": ["spring", "summer"],
-  "growthDays": 6,
+  "growthDays": 3,
   "water": "low",
   "sun": "high",
   "yield": 2,
