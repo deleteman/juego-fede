@@ -13,6 +13,7 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 - `pickup` (opcode 10) es un comando nuevo: recoge todo el montón del tile, objeto a objeto, hasta llenar la mochila.
 - Los menús salen a la izquierda (x = 40, y = 18) para no tapar el HUD; tienen 7 filas por columna como máximo.
 - Smoke: `data-menu` en `<body>` dice qué menú hay abierto.
+- Ritmo (a3aa233): día de 6 min, growthDays a la mitad, lluvia 0,04/h; tinte azul de encharcado (7c6ca85). Presupuesto de asignaciones por hora de juego (≤ 250 B).
 
 **Pendientes conocidos:**
 - Los almacenes y estaciones no bloquean el paso: el jugador se pone encima del silo o de la prensa.
@@ -20,3 +21,4 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 - Los menús se reconstruyen a 10 Hz mientras están abiertos: asignan objetos, pero solo en la UI y no en el tick.
 - Los objetos de un solo tile siempre se dibujan bajo el jugador (no hay orden por fila).
 - El `(vacío)` queda unos píxeles más metido que las cabeceras de columna.
+- Revisar al cerrar el hito 2: si esperar la cosecha sigue vacío, proponer un verbo de "dejar pasar el tiempo" (sentarse en el porche, interrumpible por errantes o lluvia), nunca un slider de velocidad.
