@@ -4,3 +4,6 @@ Una línea por regla, imperativa: qué hacer la próxima vez, no qué pasó. Má
 
 - [2026-11-14] Todo desbloqueo se diseña como un verbo nuevo, nunca como un "+X %"; si una tarea lo pide, proponer el verbo equivalente. (GDD, pilares)
 - [2026-11-14] Las decisiones se proponen en una línea con una recomendación y se espera el OK; no se implementan dos alternativas. (forma de trabajo)
+- [2026-11-15] Entrega las pruebas en el teléfono como un APK instalable a mano; nunca dependas de USB ni de adb. (móvil sin cable)
+- [2026-11-15] Saca los datos de depuración del teléfono desde la propia app, con un informe compartible. (móvil sin cable)
+- [2026-11-15] Antes de proponer instalar una toolchain, busca instalaciones existentes en Homebrew y en el JAVA_HOME de otros proyectos. (toolchain ya instalada)

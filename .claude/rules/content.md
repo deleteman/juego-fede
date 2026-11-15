@@ -12,3 +12,4 @@ paths:
 - Antes de dar por hecho: `pnpm content:check`. El bundle se importa congelado (`Object.freeze` profundo) en `sim` y `game`.
 - Documentar cada campo del esquema con `.describe()`; de ahí se genera la referencia para el diseñador.
 - Valores que son verbos (una capacidad nueva) se modelan como enums o flags; evitar modificadores porcentuales salvo que el GDD lo pida explícitamente.
+- Un nombre que se inserta con artículo usa su clave `.definite` («la primavera»); la plantilla nunca fija el artículo.

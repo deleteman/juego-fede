@@ -17,3 +17,5 @@ paths:
 - Reporter `dot` siempre; ante un fallo, leer solo el fallo. No imprimir estados enteros en los asserts: usar `hashWorld` o campos concretos.
 - Un test rojo nunca se arregla tocando el test salvo que el test estuviera mal; en ese caso la explicación va en el commit.
 - Tests lentos (> 2 s) se marcan y van a `pnpm test:sim`, no a `pnpm test`.
+- Benchmarks con la API de Vitest 5: `test('x', async ({ bench }) => { await bench('y', fn).run(); })`; `bench` ya no se importa.
+- Fija las tolerancias estadísticas midiendo la dispersión con muchos seeds y deja el margen en ≈3σ; nunca a ojo.
