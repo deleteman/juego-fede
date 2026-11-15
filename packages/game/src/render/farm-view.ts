@@ -7,6 +7,8 @@ import { SHEET_KEY } from './sheet';
 
 /** Tinte de un cultivo con sed: amarillento, se lee de un vistazo. */
 const THIRSTY_TINT = 0xffd27a;
+/** Encharcada: azul frío, el contrapunto del amarillo de sed. */
+const SOGGY_TINT = 0x8fb4ff;
 
 export type FarmView = { update(frame: Readonly<SnapshotFrame>): void };
 
@@ -48,7 +50,8 @@ export function createFarmView(scene: Phaser.Scene, content: Content, depth: num
         if (f === NO_FRAME) crops.removeTileAt(x, y);
         else {
           const tile = crops.putTileAt(f, x, y);
-          tile.tint = (flags & FARM_FLAG.thirsty) !== 0 ? THIRSTY_TINT : 0xffffff;
+          tile.tint =
+            (flags & FARM_FLAG.thirsty) !== 0 ? THIRSTY_TINT : (flags & FARM_FLAG.soggy) !== 0 ? SOGGY_TINT : 0xffffff;
         }
         if ((flags & FARM_FLAG.pile) !== 0) piles.putTileAt(frames.pile, x, y);
         else piles.removeTileAt(x, y);

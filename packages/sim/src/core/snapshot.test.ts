@@ -46,6 +46,24 @@ describe('snapshot', () => {
     expect((f.farmFlags[4] ?? 0) & FARM_FLAG.pile).toBe(FARM_FLAG.pile);
   });
 
+  it('marca encharcado el cultivo con humedad sobre su banda y no el que está en ella ni el listo', () => {
+    const world = worldWith();
+    const fm = world.farm;
+    fm.crop[0] = cropSlot(fm, 'wheat');
+    fm.growth[0] = 0.4;
+    fm.moisture[0] = 1;
+    fm.crop[1] = cropSlot(fm, 'wheat');
+    fm.growth[1] = 0.4;
+    fm.moisture[1] = 0.5;
+    fm.crop[2] = cropSlot(fm, 'wheat');
+    fm.growth[2] = 1;
+    fm.moisture[2] = 1;
+    const f = roundTrip(world);
+    expect((f.farmFlags[0] ?? 0) & (FARM_FLAG.soggy | FARM_FLAG.thirsty)).toBe(FARM_FLAG.soggy);
+    expect((f.farmFlags[1] ?? 0) & (FARM_FLAG.soggy | FARM_FLAG.thirsty)).toBe(0);
+    expect((f.farmFlags[2] ?? 0) & FARM_FLAG.soggy).toBe(0);
+  });
+
   it('agrupa la mochila por objeto con la frescura más baja', () => {
     const world = worldWith();
     const ctx = createCtx(world, TEST_CONTENT);

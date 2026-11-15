@@ -24,8 +24,8 @@ export const MAX_STORED = 32;
 const ENTRY = 6;
 const HEADER = 32;
 
-/** Bits de flags por tile. stage: 0–2 creciendo por tercios, 3 = listo. */
-export const FARM_FLAG = { stageMask: 0b11, tilled: 1 << 2, thirsty: 1 << 3, pile: 1 << 4 } as const;
+/** Bits de flags por tile. stage: 0–2 creciendo por tercios, 3 = listo. thirsty/soggy: humedad bajo/sobre su banda. */
+export const FARM_FLAG = { stageMask: 0b11, tilled: 1 << 2, thirsty: 1 << 3, pile: 1 << 4, soggy: 1 << 5 } as const;
 export const SNAP_FLAG = { sleeping: 1 << 0, raining: 1 << 1, night: 1 << 2 } as const;
 
 export function snapshotBytes(width: number, height: number): number {
@@ -116,6 +116,7 @@ export function copyFrame(from: SnapshotFrame, to: SnapshotFrame): void {
 const cropOrderOfSlot = new Uint8Array(256);
 const itemOrderOfSlot = new Uint8Array(256);
 const bandLoOfSlot = new Float32Array(256);
+const bandHiOfSlot = new Float32Array(256);
 const storeOrderOfSlot = new Uint8Array(256);
 
 /**
@@ -175,6 +176,7 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
     const crop = ft.crops.get(f.cropIds[s] ?? '');
     cropOrderOfSlot[s + 1] = crop === undefined ? 0 : crop.order + 1;
     bandLoOfSlot[s + 1] = crop?.bandLo ?? 0;
+    bandHiOfSlot[s + 1] = crop?.bandHi ?? 1;
   }
   let o = HEADER;
   for (let i = 0; i < n; i++, o += 2) {
@@ -183,7 +185,9 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
     let tileFlags = f.tilled[i] === 1 ? FARM_FLAG.tilled : 0;
     if (slot !== 0) {
       tileFlags |= growth >= 1 ? 3 : Math.min(2, Math.floor(growth * 3));
-      if ((f.moisture[i] ?? 0) < (bandLoOfSlot[slot] ?? 0) && growth < 1) tileFlags |= FARM_FLAG.thirsty;
+      const m = f.moisture[i] ?? 0;
+      if (growth < 1 && m < (bandLoOfSlot[slot] ?? 0)) tileFlags |= FARM_FLAG.thirsty;
+      if (growth < 1 && m > (bandHiOfSlot[slot] ?? 1)) tileFlags |= FARM_FLAG.soggy;
     }
     view.setUint8(o, slot === 0 ? 0 : (cropOrderOfSlot[slot] ?? 0));
     view.setUint8(o + 1, tileFlags);
