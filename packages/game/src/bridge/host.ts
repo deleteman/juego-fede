@@ -4,12 +4,16 @@ import {
   applyCommand,
   createCtx,
   createWorld,
+  deserialize,
+  serialize,
   SNAPSHOT_BYTES,
+  WEATHER_EVENTS,
   tick,
   writeSnapshot,
   type SimContent,
+  type World,
 } from '@barbecho/sim';
-import { TICK_HZ, type FromWorker, type Port, type ToWorker } from './protocol';
+import { TICK_HZ, type FromWorker, type LoadSource, type Port, type ToWorker } from './protocol';
 
 /** Buffers en vuelo como máximo; sin buffer libre se salta la publicación del tick. */
 const MAX_BUFFERS = 3;
@@ -28,9 +32,36 @@ export type SimHost = {
   readonly stats: () => HostStats;
 };
 
+export type HostOptions = {
+  /** Guardado actual y copia del día anterior; se prueba uno, luego el otro, luego partida nueva. */
+  save?: ArrayBuffer | null;
+  backup?: ArrayBuffer | null;
+  /** Pausa y reanudación las gestiona quien lleva el reloj (sim.worker.ts). */
+  onControl?: (kind: 'pause' | 'resume') => void;
+};
+
+function load(seed: number, content: SimContent, options: HostOptions): { world: World; source: LoadSource } {
+  const candidates: [ArrayBuffer | null | undefined, LoadSource][] = [
+    [options.save, 'save'],
+    [options.backup, 'backup'],
+  ];
+  for (const [buf, source] of candidates) {
+    if (buf === null || buf === undefined) continue;
+    const result = deserialize(buf);
+    if (result.ok) return { world: result.world, source };
+  }
+  return { world: createWorld(seed, content), source: 'new' };
+}
+
 /** `ticksPerStats`: cada cuántos ticks se publican las métricas (TICK_HZ = una vez por segundo a 1×). */
-export function createSimHost(port: Port, seed: number, content: SimContent, ticksPerStats = TICK_HZ): SimHost {
-  const world = createWorld(seed, content);
+export function createSimHost(
+  port: Port,
+  seed: number,
+  content: SimContent,
+  ticksPerStats = TICK_HZ,
+  options: HostOptions = {},
+): SimHost {
+  const { world, source } = load(seed, content, options);
   const ctx = createCtx(world, content);
   const free: ArrayBuffer[] = [];
   let allocated = 0;
@@ -45,10 +76,28 @@ export function createSimHost(port: Port, seed: number, content: SimContent, tic
       case 'recycle':
         free.push(msg.buf);
         return;
+      case 'save':
+        publishSave(false);
+        return;
+      case 'pause':
+      case 'resume':
+        options.onControl?.(msg.kind);
+        return;
       case 'init':
         return; // ya inicializado
     }
   };
+
+  const dayOf = (): number => Math.floor(world.tick / content.config.ticksPerDay);
+
+  function publishSave(rotate: boolean): void {
+    const buf = serialize(world);
+    const msg: FromWorker = { kind: 'save', buf, rotate, day: dayOf() };
+    port.postMessage(msg, [buf]);
+  }
+
+  const loaded: FromWorker = { kind: 'loaded', source, day: dayOf() };
+  port.postMessage(loaded, []);
 
   let tickMsSum = 0;
   let tickMsMax = 0;
@@ -73,6 +122,10 @@ export function createSimHost(port: Port, seed: number, content: SimContent, tic
       const t0 = performance.now();
       tick(world, ctx);
       const ms = performance.now() - t0;
+      // Guardado del amanecer (GDD): rota la copia del día anterior.
+      for (let i = 0; i < ctx.events.length; i++) {
+        if (ctx.events[i]?.type === WEATHER_EVENTS.dawn) publishSave(true);
+      }
       tickMsSum += ms;
       if (ms > tickMsMax) tickMsMax = ms;
       if (++sinceStats === ticksPerStats) publishStats();

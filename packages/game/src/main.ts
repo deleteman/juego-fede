@@ -2,6 +2,9 @@
 import * as Phaser from 'phaser';
 import { BASE_HEIGHT, BASE_WIDTH, type App } from './app';
 import { startSim } from './bridge/start';
+import { watchLifecycle } from './platform/lifecycle';
+import { platformSaveStore } from './platform/save-native';
+import type { SaveFiles } from './platform/save-store';
 import { createOrientation, nativeOrientationPort } from './platform/orientation';
 import { attachRenderProbe, createRenderProbe } from './render/render-probe';
 import { BootScene } from './scenes/boot';
@@ -18,8 +21,31 @@ const devTools = import.meta.env.DEV || import.meta.env.VITE_DEVTOOLS === '1';
 // `?timescale=200` acelera el reloj de la sim (un día en ~3 s); solo con devTools.
 const timescale = devTools ? Number(query.get('timescale') ?? 1) || 1 : 1;
 
+// Guardado: se lee antes de arrancar la sim; `?new=1` (solo devTools) empieza de cero sin borrar nada.
+const store = platformSaveStore();
+const NO_SAVE: SaveFiles = { current: null, backup: null };
+const files = devTools && query.has('new') ? NO_SAVE : await store.read().catch(() => NO_SAVE);
+const marks = document.body.dataset; // marcas para el smoke (tests/smoke)
+
+const client = startSim({
+  seed,
+  timescale,
+  save: files.current,
+  backup: files.backup,
+  onLoaded: (source, day) => {
+    marks['loaded'] = source;
+    marks['loadedDay'] = String(day);
+  },
+  onSave: (buf, rotate, day) => {
+    store.write(buf, rotate).then(
+      () => (marks['savedDay'] = String(day)),
+      (e: unknown) => (marks['saveError'] = e instanceof Error ? e.message : String(e)),
+    );
+  },
+});
+
 const app: App = {
-  client: startSim(seed, timescale),
+  client,
   frameStats: createFrameStats(),
   probe: createRenderProbe(),
   perf: createPerfRecorder(),
@@ -44,3 +70,16 @@ const game = new Phaser.Game({
 if (app.devTools) {
   game.events.once(Phaser.Core.Events.READY, () => attachRenderProbe(game, app.probe));
 }
+
+// Segundo plano: guardar, y pausar sim y render. Al volver, seguir sin recuperar el tiempo pasado.
+watchLifecycle({
+  onBackground: () => {
+    client.requestSave();
+    client.pause();
+    game.loop.sleep();
+  },
+  onForeground: () => {
+    client.resume();
+    game.loop.wake();
+  },
+});

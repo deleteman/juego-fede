@@ -1,5 +1,6 @@
 import { CONTENT } from '@barbecho/content';
 import { afterEach, describe, expect, it } from 'vitest';
+import { createWorld, deserialize, serialize, tickOfHour } from '@barbecho/sim';
 import { createSimHost } from './host';
 import type { FromWorker } from './protocol';
 
@@ -57,5 +58,46 @@ describe('host', () => {
     const host = createSimHost(worker, 7, CONTENT);
     for (let i = 0; i < 10; i++) host.step();
     expect(host.stats()).toMatchObject({ tick: 10, allocated: 3, dropped: 7 });
+  });
+
+  it('arranca desde el guardado, y desde la copia cuando el guardado está corrupto', async () => {
+    const world = createWorld(7, CONTENT);
+    world.tick = 1234;
+    const save = serialize(world);
+    const sources: string[] = [];
+    for (const [s, b] of [
+      [save, null],
+      [new ArrayBuffer(8), save],
+      [new ArrayBuffer(8), null],
+    ] as const) {
+      const [main, worker] = channel();
+      main.onmessage = (event: MessageEvent<FromWorker>) => {
+        if (event.data.kind === 'loaded') sources.push(event.data.source);
+      };
+      const host = createSimHost(worker, 7, CONTENT, 10, { save: s, backup: b });
+      expect(host.stats().tick).toBe(s === save || b === save ? 1234 : 0);
+    }
+    await until(() => sources.length === 3);
+    expect(sources).toEqual(['save', 'backup', 'new']);
+  });
+
+  it('manda un guardado que rota al amanecer y otro que no cuando se le pide', async () => {
+    const [main, worker] = channel();
+    const saves: { rotate: boolean; day: number; tick: number }[] = [];
+    main.onmessage = (event: MessageEvent<FromWorker>) => {
+      const msg = event.data;
+      if (msg.kind === 'snapshot') main.postMessage({ kind: 'recycle', buf: msg.buf }, [msg.buf]);
+      if (msg.kind !== 'save') return;
+      const loaded = deserialize(msg.buf);
+      saves.push({ rotate: msg.rotate, day: msg.day, tick: loaded.ok ? loaded.world.tick : -1 });
+    };
+    const host = createSimHost(worker, 7, CONTENT);
+    const dawn = tickOfHour(CONTENT.config.dawnHour, CONTENT.config.ticksPerDay);
+    for (let i = 0; i <= dawn; i++) host.step();
+    main.postMessage({ kind: 'save' });
+    await until(() => saves.length === 1 && host.stats().tick > dawn);
+    await until(() => (host.step(), saves.length === 2));
+    expect(saves[0]).toEqual({ rotate: true, day: 0, tick: dawn + 1 });
+    expect(saves[1]?.rotate).toBe(false);
   });
 });

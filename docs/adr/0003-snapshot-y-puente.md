@@ -23,3 +23,9 @@ Layout v1 (little-endian, 16 bytes): `version u16 · reservado u16 · tick u32 �
 - El layout lo definen la escritura y la lectura de `sim`; `game` solo lee los frames ya copiados. Cada campo nuevo sube `SNAPSHOT_VERSION`.
 - El render muestra el estado con un tick de retraso (100 ms) a cambio de interpolar sin saltos.
 - Cuando lleguen agentes, el layout pasa a tener tamaño variable (cabecera + tablas por tipo) y el pool reserva según el presupuesto de agentes de content.
+
+## Adenda 2026-11-15 (tarea 1.5): guardado y ciclo de vida
+
+- `init` lleva el guardado y la copia del día anterior (`ArrayBuffer` transferidos). El host prueba uno, luego el otro, luego partida nueva, y responde `loaded { source, day }`.
+- El worker manda `save { buf, rotate, day }`: con `rotate` al amanecer (al ver `day.dawn` en los eventos del tick) y sin él cuando el hilo principal pide `save` al pasar a segundo plano. Quien escribe es el hilo principal, porque el plugin Filesystem de Capacitor no existe en el worker.
+- `pause` y `resume` paran el reloj del worker; al reanudar se crea un paso fijo nuevo para no recuperar en ráfaga el tiempo en segundo plano.

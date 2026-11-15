@@ -1,6 +1,6 @@
 // Lado hilo principal del puente: envía comandos, recibe snapshots e interpola (ADR 0003).
 import { createFrame, readSnapshot, type Command, type SnapshotFrame } from '@barbecho/sim';
-import { TICK_MS, type FromWorker, type Port, type ToWorker, type WorkerStats } from './protocol';
+import { TICK_MS, type FromWorker, type Port, type ToWorker, type WorkerStats, type LoadSource } from './protocol';
 
 /** Estado interpolado para el render; `tick` es fraccionario. */
 export type RenderFrame = { tick: number; playerX: number; playerY: number };
@@ -19,6 +19,10 @@ export type SimClient = {
   rejected(): number;
   /** Últimas métricas del worker, o null si aún no llegaron. */
   workerStats(): WorkerStats | null;
+  /** Pide un guardado (segundo plano); llega por `onSave`. */
+  requestSave(): void;
+  pause(): void;
+  resume(): void;
 };
 
 export type ClientOptions = {
@@ -27,6 +31,12 @@ export type ClientOptions = {
   timescale?: number;
   now: () => number;
   onSnapshot?: (frame: Readonly<SnapshotFrame>) => void;
+  /** Guardado y copia del día anterior para arrancar; sin ellos, partida nueva. */
+  save?: ArrayBuffer | null;
+  backup?: ArrayBuffer | null;
+  /** El worker manda un guardado: quien lo recibe lo escribe (SaveStore). */
+  onSave?: (buf: ArrayBuffer, rotate: boolean, day: number) => void;
+  onLoaded?: (source: LoadSource, day: number) => void;
 };
 
 function copyFrame(from: SnapshotFrame, to: SnapshotFrame): void {
@@ -53,6 +63,14 @@ export function createSimClient(port: Port, options: ClientOptions): SimClient {
       stats = msg;
       return;
     }
+    if (msg.kind === 'save') {
+      options.onSave?.(msg.buf, msg.rotate, msg.day);
+      return;
+    }
+    if (msg.kind === 'loaded') {
+      options.onLoaded?.(msg.source, msg.day);
+      return;
+    }
     // Se intercambian las referencias: el frame actual pasa a ser el anterior sin copiar.
     const spare = prev;
     prev = curr;
@@ -71,7 +89,10 @@ export function createSimClient(port: Port, options: ClientOptions): SimClient {
     post({ kind: 'recycle', buf: msg.buf }, [msg.buf]);
   };
 
-  post({ kind: 'init', seed: options.seed, timescale: options.timescale ?? 1 });
+  const save = options.save ?? null;
+  const backup = options.backup ?? null;
+  const transfer = [save, backup].filter((b): b is ArrayBuffer => b !== null);
+  post({ kind: 'init', seed: options.seed, timescale: options.timescale ?? 1, save, backup }, transfer);
 
   return {
     send: (command) => post({ kind: 'command', command }),
@@ -86,5 +107,8 @@ export function createSimClient(port: Port, options: ClientOptions): SimClient {
     latest: () => curr,
     rejected: () => rejected,
     workerStats: () => stats,
+    requestSave: () => post({ kind: 'save' }),
+    pause: () => post({ kind: 'pause' }),
+    resume: () => post({ kind: 'resume' }),
   };
 }

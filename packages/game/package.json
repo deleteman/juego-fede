@@ -14,7 +14,9 @@
   "dependencies": {
     "@barbecho/content": "workspace:*",
     "@barbecho/sim": "workspace:*",
+    "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.6.0",
+    "@capacitor/filesystem": "8.1.5",
     "@capacitor/screen-orientation": "8.0.2",
     "@capacitor/share": "8.0.3",
     "phaser": "4.2.1"

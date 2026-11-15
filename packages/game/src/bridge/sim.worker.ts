@@ -11,7 +11,19 @@ port.onmessage = (event) => {
   const msg = event.data as ToWorker;
   if (msg.kind !== 'init') return;
   const scale = Math.min(MAX_TIMESCALE, Math.max(1, Math.floor(msg.timescale)));
-  const host = createSimHost(port, msg.seed, CONTENT, TICK_HZ * scale); // reemplaza onmessage
-  const advance = createFixedStep(host.step, TICK_MS / scale, 5 * scale);
-  setInterval(() => advance(performance.now()), TICK_MS / 4);
+  let paused = false;
+  // Al reanudar se crea un paso fijo nuevo: el tiempo en segundo plano no se recupera a ráfagas.
+  const newStep = (): ((now: number) => number) => createFixedStep(host.step, TICK_MS / scale, 5 * scale);
+  const host = createSimHost(port, msg.seed, CONTENT, TICK_HZ * scale, {
+    save: msg.save,
+    backup: msg.backup,
+    onControl: (kind) => {
+      paused = kind === 'pause';
+      if (!paused) advance = newStep();
+    },
+  }); // reemplaza onmessage
+  let advance = newStep();
+  setInterval(() => {
+    if (!paused) advance(performance.now());
+  }, TICK_MS / 4);
 };

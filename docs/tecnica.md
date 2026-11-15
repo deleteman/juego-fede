@@ -157,7 +157,7 @@ Todo lo que es balance o texto vive en datos, y todo lo que es arte entra por he
 El mismo build de Vite se sirve en navegador para jugar en el portátil y se empaqueta con Capacitor para el teléfono. Se prueba en el teléfono real desde el segundo hito, cada semana.
 
 - **Build.** `pnpm build` genera `dist/`; `pnpm mobile:sync` lo copia al proyecto nativo; `pnpm mobile:android` y `pnpm mobile:ios` abren Android Studio o Xcode. iOS necesita un Mac y la cuenta de desarrollador de Apple; TestFlight para instalárselo al chico. Android se instala directo por USB.
-- **Guardado.** Plugin Filesystem de Capacitor con JSON versionado y escritura atómica (escribir a temporal, renombrar); copia de seguridad del día anterior. Nunca `localStorage`. En navegador, IndexedDB con la misma interfaz.
+- **Guardado.** El binario versionado de `serialize` (ADR 0002), que escribe el hilo principal: Filesystem de Capacitor con escritura atómica (escribir a temporal, renombrar) y copia del día anterior (`save.prev.bin`, rota en el guardado del amanecer). Nunca `localStorage`. En navegador, IndexedDB con la misma interfaz (`game/src/platform/save-store.ts`).
 - **Ciclo de vida.** Plugin App: al pasar a segundo plano se guarda y se pausa la sim y el render; al volver, se reanuda sin saltos. Botón atrás de Android mapeado a pausa.
 - **Pantalla.** Horizontal forzado, áreas seguras respetadas, escalado entero de 480×270 con letterbox si hace falta.
 - **Input.** Joystick virtual propio con zona muerta y botón contextual grande; swipe para esquivar, toque rápido para el agarrón y el minijuego de vínculo, pellizco para el mapa.
