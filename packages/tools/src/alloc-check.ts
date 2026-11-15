@@ -5,18 +5,23 @@
 // Lo que reserva `emit` (objeto + actores por evento) se informa aparte: es diseño, no fuga.
 import { Session } from 'node:inspector/promises';
 import { CONTENT } from '@barbecho/content';
-import { applyCommand, createCtx, createWorld, tick } from '@barbecho/sim';
+import { applyCommand, createCtx, createWorld, tick, ticksPerHour } from '@barbecho/sim';
 
-/** 50 días de juego: V8 tarda ~1.000 pasadas horarias de farm en terminar de optimizarla. */
-const WARMUP = CONTENT.config.ticksPerDay * 50;
-const MEASURED = CONTENT.config.ticksPerDay * 20;
+/**
+ * Fijos en ticks, no en días: el JIT de V8 calienta por llamadas a `tick`, no por pasadas horarias.
+ * Con 50 días de 3.600 ticks a veces se medía farm sin optimizar del todo (bimodal, ~0,6 B/tick).
+ */
+const WARMUP = 300_000;
+const MEASURED = 120_000;
 /** Bytes por muestra del perfilador: pequeño para no perder asignaciones sueltas. */
 const SAMPLING_INTERVAL = 32;
 /**
- * Medido en la 1.2: 0,76 B/tick, todo doubles que V8 encaja (HeapNumber) en código horario
- * (calendarAt, tiradas de rng, pasada de farm), nunca objetos propios. Un objeto por tick son ~100.
+ * Por hora de juego, no por tick: lo que queda son doubles que V8 encaja (HeapNumber) en código
+ * horario (calendarAt, tiradas de rng, pasada de farm), nunca objetos propios; por tick depende
+ * de ticksPerDay. Medido: 190 B/hora en la 1.2 (días de 6.000 ticks), ~155 con días de 3.600.
+ * Un objeto por tick serían ~100 B/tick, miles por hora.
  */
-const MAX_BYTES_PER_TICK = 1;
+const MAX_BYTES_PER_HOUR = 250;
 /** Eventos: objeto + array de actores, con margen; por encima, un emit está reservando de más. */
 const MAX_BYTES_PER_EVENT = 256;
 
@@ -67,16 +72,18 @@ function walk(n: ProfileNode): void {
 }
 walk(profile.head);
 
+const hours = MEASURED / ticksPerHour(CONTENT.config.ticksPerDay);
 const perTick = tickBytes / MEASURED;
+const perHour = tickBytes / hours;
 const perEvent = events === 0 ? 0 : emitBytes / events;
 console.log(
-  `alloc-check: ${MEASURED} ticks · ${perTick.toFixed(3)} B/tick fuera de eventos · ` +
-    `${events} eventos a ${perEvent.toFixed(0)} B`,
+  `alloc-check: ${MEASURED} ticks · ${perHour.toFixed(0)} B/hora de juego (${perTick.toFixed(3)} B/tick) ` +
+    `fuera de eventos · ${events} eventos a ${perEvent.toFixed(0)} B`,
 );
 const top = [...hot].sort((a, b) => b[1] - a[1]).slice(0, 5);
-for (const [where, bytes] of top) console.log(`  ${(bytes / MEASURED).toFixed(3)} B/tick  ${where}`);
-if (perTick > MAX_BYTES_PER_TICK || perEvent > MAX_BYTES_PER_EVENT) {
-  console.error(`alloc-check: supera ${MAX_BYTES_PER_TICK} B/tick o ${MAX_BYTES_PER_EVENT} B/evento`);
+for (const [where, bytes] of top) console.log(`  ${(bytes / hours).toFixed(1)} B/hora  ${where}`);
+if (perHour > MAX_BYTES_PER_HOUR || perEvent > MAX_BYTES_PER_EVENT) {
+  console.error(`alloc-check: supera ${MAX_BYTES_PER_HOUR} B/hora de juego o ${MAX_BYTES_PER_EVENT} B/evento`);
   process.exit(1);
 }
 console.log('alloc-check: ok');

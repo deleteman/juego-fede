@@ -12,7 +12,7 @@ Factor de tolerancia en `pnpm check`: 1.5× (evita rojos por ruido del portátil
 | `updateFarm` (pasada horaria sobre 64×64, todo sembrado) | ≤ 0.3 ms | ≤ 0.8 ms | `farm.bench.ts` |
 | `evaluateTraps` (50 componentes) | ≤ 0.2 ms | ≤ 0.5 ms | `traps.bench.ts` |
 | Snapshot (serializar a ArrayBuffer) | ≤ 0.5 ms | ≤ 1.5 ms | `snapshot.bench.ts` |
-| Asignaciones por tick sostenidas | 0 objetos (≤ 1 B/tick de doubles encajados por V8) | igual | `pnpm bench:alloc` (perfil de muestreo de heap, 20 días tras 50 de calentamiento) |
+| Asignaciones por tick sostenidas | 0 objetos (≤ 250 B por hora de juego de doubles encajados por V8) | igual | `pnpm bench:alloc` (perfil de muestreo de heap, 120.000 ticks tras 300.000 de calentamiento) |
 | Frame de render | — | ≤ 8 ms | Overlay de debug |
 | Draw calls por frame | — | ≤ 40 | Overlay de debug |
 | Memoria total | — | ≤ 200 MB | Chrome remoto / Web Inspector |
