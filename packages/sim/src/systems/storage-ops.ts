@@ -82,7 +82,8 @@ export function takeUnits(s: Storage, itemId: string, storeId: string, tile: num
 
 /**
  * Lo recién producido (cosecha, procesado) va a la mochila si `carry`; lo que no cabe, o todo si el
- * jugador no está, queda en el suelo de `tile`. `cause` es el evento que lo produjo.
+ * jugador no está, queda en el suelo de `tile`. `cause` es el evento que lo produjo. Sale con `freshness`
+ * (una cosecha tardía, la que le quedaba en la planta).
  */
 export function depositOutput(
   world: World,
@@ -92,15 +93,16 @@ export function depositOutput(
   tile: number,
   cause: number,
   carry = true,
+  freshness = 1,
 ): void {
   const t = storageTables(ctx.content);
   const order = t.items.get(itemId)?.order ?? -1;
-  const stored = carry ? putUnits(world, ctx, itemId, qty, t.carried, -1, cause, 1) : 0;
+  const stored = carry ? putUnits(world, ctx, itemId, qty, t.carried, -1, cause, freshness) : 0;
   if (stored > 0) {
     ctx.emit({ type: STORAGE_EVENTS.stored, actors: [order, stored, t.storeOrder.indexOf(t.carried)], cause });
   }
   const rest = qty - stored;
   if (rest <= 0) return;
-  const dropped = putUnits(world, ctx, itemId, rest, t.ground, tile, cause, 1);
+  const dropped = putUnits(world, ctx, itemId, rest, t.ground, tile, cause, freshness);
   if (dropped > 0) ctx.emit({ type: STORAGE_EVENTS.dropped, actors: [order, dropped, tile], cause });
 }

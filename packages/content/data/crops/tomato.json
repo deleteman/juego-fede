@@ -3,6 +3,7 @@
   "nameKey": "crop.tomato.name",
   "seasons": ["summer"],
   "growthDays": 3,
+  "ripeDays": 1.5,
   "water": "high",
   "sun": "high",
   "yield": 6,

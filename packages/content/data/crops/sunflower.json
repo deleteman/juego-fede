@@ -3,6 +3,7 @@
   "nameKey": "crop.sunflower.name",
   "seasons": ["spring", "summer"],
   "growthDays": 3,
+  "ripeDays": 3,
   "water": "low",
   "sun": "high",
   "yield": 2,

@@ -12,6 +12,13 @@
   "shadeEvaporation": 0.6,
   "waterAmount": 0.35,
   "droughtHours": 36,
+  "ripeHeat": {
+    "spring": 1,
+    "summer": 1.6,
+    "autumn": 0.8,
+    "winter": 0.5
+  },
+  "overripeAt": 0.5,
   "waterBands": {
     "low": [0.12, 0.7],
     "medium": [0.25, 0.85],

@@ -33,7 +33,7 @@ describe('chronicle', () => {
     const samples = [ev(WEATHER_EVENTS.season, [3]), ev(WEATHER_EVENTS.wind, [6]), ev(WEATHER_EVENTS.dawn, [1])];
     for (const type of Object.values(WEATHER_EVENTS)) samples.push(ev(type));
     for (const type of Object.values(FARM_EVENTS)) samples.push(ev(type, [5, 0, 3]));
-    samples.push(ev(FARM_EVENTS.withered, [5, 1, WITHER.season]));
+    for (const reason of Object.values(WITHER)) samples.push(ev(FARM_EVENTS.withered, [5, 1, reason]));
     samples.push(ev(FARM_EVENTS.tilled, [5, 1]));
     for (const reason of Object.values(REJECT)) samples.push(ev(FARM_EVENTS.rejected, [reason, 5]));
     for (const type of Object.values(STORAGE_EVENTS)) samples.push(ev(type, [0, 2, 1, 0]));

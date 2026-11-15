@@ -14,6 +14,7 @@
   "chronicle.crop.harvested.other": "Cosechas {count} de {crop}.",
   "chronicle.crop.withered.drought": "Se seca por falta de agua: {crop}.",
   "chronicle.crop.withered.season": "No aguanta el cambio de estación: {crop}.",
+  "chronicle.crop.withered.overripe": "Se pasa sin cosechar y se pudre en la planta: {crop}.",
   "chronicle.farm.rejected.out-of-bounds": "Ahí no hay tierra.",
   "chronicle.farm.rejected.out-of-reach": "Queda demasiado lejos.",
   "chronicle.farm.rejected.not-tillable": "Esa tierra no se puede labrar.",

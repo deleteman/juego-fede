@@ -10,7 +10,9 @@ export type Farm = {
   tilled: Uint8Array;
   /** 0 = vacío; si no, índice + 1 en `cropIds`. */
   crop: Uint8Array;
-  /** Progreso hasta la cosecha en [0, 1]; 1 = listo. */
+  /**
+   * [0, 1): creciendo · 1: listo · (1, 2): listo y pasándose, con frescura en la planta 2 − growth · 2: se pudre.
+   */
   growth: Float32Array;
   /** Horas seguidas por debajo de la banda de humedad del cultivo. */
   dryHours: Uint16Array;

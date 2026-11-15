@@ -71,6 +71,7 @@ export function applyFarmCommand(world: World, ctx: TickCtx, cmd: FarmCommand): 
       const crop = t.crops.get(f.cropIds[slot - 1] ?? '');
       const order = crop?.order ?? -1;
       const qty = crop?.yield ?? 0;
+      const fresh = 2 - (f.growth[i] ?? 1); // la frescura que le quedaba en la planta
       const harvest = ctx.emit({
         type: FARM_EVENTS.harvested,
         actors: [i, order, qty],
@@ -78,7 +79,7 @@ export function applyFarmCommand(world: World, ctx: TickCtx, cmd: FarmCommand): 
       });
       f.crop[i] = 0;
       f.growth[i] = 0;
-      if (crop !== undefined) depositOutput(world, ctx, crop.item, qty, i, harvest);
+      if (crop !== undefined) depositOutput(world, ctx, crop.item, qty, i, harvest, true, fresh);
       return;
     }
   }

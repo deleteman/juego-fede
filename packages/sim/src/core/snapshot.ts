@@ -24,7 +24,10 @@ export const MAX_STORED = 32;
 const ENTRY = 6;
 const HEADER = 32;
 
-/** Bits de flags por tile. stage: 0–2 creciendo por tercios, 3 = listo. thirsty/soggy: humedad bajo/sobre su banda. */
+/**
+ * Bits de flags por tile. stage: 0–2 creciendo por tercios, 3 = listo. thirsty/soggy: humedad bajo/sobre su banda.
+ * withered: restos de un cultivo marchito. overripe: listo con la frescura en la planta bajo farm.overripeAt.
+ */
 export const FARM_FLAG = {
   stageMask: 0b11,
   tilled: 1 << 2,
@@ -32,6 +35,7 @@ export const FARM_FLAG = {
   pile: 1 << 4,
   soggy: 1 << 5,
   withered: 1 << 6,
+  overripe: 1 << 7,
 } as const;
 export const SNAP_FLAG = { sleeping: 1 << 0, raining: 1 << 1, night: 1 << 2 } as const;
 
@@ -196,6 +200,7 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
       const m = f.moisture[i] ?? 0;
       if (growth < 1 && m < (bandLoOfSlot[slot] ?? 0)) tileFlags |= FARM_FLAG.thirsty;
       if (growth < 1 && m > (bandHiOfSlot[slot] ?? 1)) tileFlags |= FARM_FLAG.soggy;
+      if (2 - growth < content.farm.overripeAt) tileFlags |= FARM_FLAG.overripe;
     }
     view.setUint8(o, slot === 0 ? 0 : (cropOrderOfSlot[slot] ?? 0));
     view.setUint8(o + 1, tileFlags);

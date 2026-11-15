@@ -1,5 +1,6 @@
 // Tablas derivadas del contenido para la granja: se calculan una vez por bundle (no por tick).
 import { SEASONS, type Content } from '@barbecho/content';
+import { ticksPerHour } from '../core/calendar';
 
 export type CropParams = {
   /** Índice en content.cropOrder: lo que llevan los eventos (que no se guardan). */
@@ -11,6 +12,8 @@ export type CropParams = {
   readonly seasonMask: number;
   /** Crecimiento por hora con luz y agua dentro de banda: growthDays días de luz completos. */
   readonly growthPerHour: number;
+  /** Frescura que pierde por hora un cultivo listo en la planta, con el calor de la primavera (farm.ripeHeat = 1). */
+  readonly ripeLossPerHour: number;
   readonly yield: number;
   /** Objeto que da la cosecha. */
   readonly item: string;
@@ -44,6 +47,7 @@ export function farmTables(content: Content): FarmTables {
     evapFactor[i] = 1 - (terrain.shade[i] ?? 0) * farm.shadeEvaporation;
   }
   const daylight = config.duskHour - config.dawnHour;
+  const hoursPerDay = config.ticksPerDay / ticksPerHour(config.ticksPerDay);
   const crops = new Map<string, CropParams>();
   for (const [order, id] of content.cropOrder.entries()) {
     const c = content.crops[id];
@@ -58,6 +62,7 @@ export function farmTables(content: Content): FarmTables {
       shadeMax: farm.shadeTolerance[c.sun],
       seasonMask,
       growthPerHour: 1 / (c.growthDays * daylight),
+      ripeLossPerHour: 1 / (c.ripeDays * hoursPerDay),
       yield: c.yield,
       item: c.item,
     });

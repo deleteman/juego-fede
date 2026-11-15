@@ -15,6 +15,11 @@ describe('crop', () => {
     expect(result.error?.issues[0]?.path).toEqual(['growthDays']);
   });
 
+  it('falla en ripeDays cuando es cero', () => {
+    const result = cropSchema.safeParse({ ...(example as object), ripeDays: 0 });
+    expect(result.error?.issues[0]?.path).toEqual(['ripeDays']);
+  });
+
   it('falla cuando el id no es kebab-case o hay campos desconocidos', () => {
     expect(cropSchema.safeParse({ ...(example as object), id: 'Wheat_1' }).success).toBe(false);
     expect(cropSchema.safeParse({ ...(example as object), yieldBonus: 0.2 }).success).toBe(false);

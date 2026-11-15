@@ -7,6 +7,7 @@ const band = z
   .refine(([lo, hi]) => lo < hi, 'el mínimo debe ser menor que el máximo')
   .describe('Humedad [mínima, máxima] en la que el cultivo crece');
 const perSeason = z.strictObject({ spring: unit, summer: unit, autumn: unit, winter: unit });
+const factor = z.number().positive().max(10);
 const perLevel = <T extends z.ZodType>(t: T) => z.strictObject({ low: t, medium: t, high: t });
 
 export const farmSchema = z
@@ -23,6 +24,10 @@ export const farmSchema = z
     shadeEvaporation: unit.describe('Fracción de la evaporación que quita la sombra total (1 = no evapora)'),
     waterAmount: unit.describe('Humedad que suma un riego'),
     droughtHours: z.int().positive().describe('Horas seguidas por debajo de su banda hasta que el cultivo se seca'),
+    ripeHeat: z
+      .strictObject({ spring: factor, summer: factor, autumn: factor, winter: factor })
+      .describe('Cuánto más deprisa se pasa un cultivo listo, por estación (1 = primavera: ripeDays tal cual)'),
+    overripeAt: unit.describe('Frescura en la planta por debajo de la cual un cultivo listo se ve pasándose'),
     waterBands: perLevel(band).describe('Banda de humedad según la necesidad de agua del cultivo'),
     shadeTolerance: perLevel(unit).describe('Sombra máxima con la que crece, según su necesidad de sol'),
   })

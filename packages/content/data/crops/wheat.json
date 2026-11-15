@@ -3,6 +3,7 @@
   "nameKey": "crop.wheat.name",
   "seasons": ["spring", "autumn"],
   "growthDays": 4,
+  "ripeDays": 3,
   "water": "medium",
   "sun": "high",
   "yield": 3,

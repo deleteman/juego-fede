@@ -9,6 +9,8 @@ import { SHEET_KEY } from './sheet';
 const THIRSTY_TINT = 0xffd27a;
 /** Encharcada: azul frío, el contrapunto del amarillo de sed. */
 const SOGGY_TINT = 0x8fb4ff;
+/** Listo y pasándose: pardo, entre el color de listo y el de los restos. */
+const OVERRIPE_TINT = 0xc89a6a;
 /** Tierra apelmazada bajo los restos de un cultivo marchito: apagada, pide volver a labrar. */
 const PACKED_TINT = 0xb0a090;
 
@@ -53,7 +55,13 @@ export function createFarmView(scene: Phaser.Scene, content: Content, depth: num
         else {
           const tile = crops.putTileAt(f, x, y);
           tile.tint =
-            (flags & FARM_FLAG.thirsty) !== 0 ? THIRSTY_TINT : (flags & FARM_FLAG.soggy) !== 0 ? SOGGY_TINT : 0xffffff;
+            (flags & FARM_FLAG.thirsty) !== 0
+              ? THIRSTY_TINT
+              : (flags & FARM_FLAG.soggy) !== 0
+                ? SOGGY_TINT
+                : (flags & FARM_FLAG.overripe) !== 0
+                  ? OVERRIPE_TINT
+                  : 0xffffff;
         }
         if ((flags & FARM_FLAG.pile) !== 0) piles.putTileAt(frames.pile, x, y);
         else piles.removeTileAt(x, y);

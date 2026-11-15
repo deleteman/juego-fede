@@ -14,6 +14,10 @@ const REJECT_KEYS: Readonly<Record<number, string>> = Object.fromEntries(
   Object.entries(REJECT).map(([k, v]) => [v, k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)]),
 );
 
+const WITHER_KEYS: Readonly<Record<number, string>> = Object.fromEntries(
+  Object.entries(WITHER).map(([k, v]) => [v, k]),
+);
+
 export const FARM_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
   [FARM_EVENTS.tilled]: (e, c) => ({
     key: e.actors[1] === 1 ? 'chronicle.soil.tilled.remains' : 'chronicle.soil.tilled',
@@ -30,7 +34,7 @@ export const FARM_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
     params: { crop: cropName(c, e.actors[1]), count: e.actors[2] ?? 0 },
   }),
   [FARM_EVENTS.withered]: (e, c) => ({
-    key: e.actors[2] === WITHER.season ? 'chronicle.crop.withered.season' : 'chronicle.crop.withered.drought',
+    key: `chronicle.crop.withered.${WITHER_KEYS[e.actors[2] ?? WITHER.drought] ?? 'drought'}`,
     params: { crop: cropName(c, e.actors[1]) },
   }),
   [FARM_EVENTS.rejected]: (e) => ({

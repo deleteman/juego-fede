@@ -17,7 +17,7 @@ export const FARM_EVENTS = {
 } as const;
 
 /** Motivo de `crop.withered` (actors[2]). */
-export const WITHER = { drought: 0, season: 1 } as const;
+export const WITHER = { drought: 0, season: 1, overripe: 2 } as const;
 
 const cal = createCalendar();
 const GROWTH_EPS = 1e-4;
@@ -41,6 +41,15 @@ export function updateFarm(world: World, ctx: TickCtx): void {
         : cal.season === 2
           ? params.evaporation.autumn
           : params.evaporation.winter;
+  const { ripeHeat } = params;
+  const heat =
+    cal.season === 0
+      ? ripeHeat.spring
+      : cal.season === 1
+        ? ripeHeat.summer
+        : cal.season === 2
+          ? ripeHeat.autumn
+          : ripeHeat.winter;
   const seasonCause = world.weather.seasonEvent === NO_EVENT ? null : world.weather.seasonEvent;
 
   for (let i = 0; i < n; i++) {
@@ -54,8 +63,15 @@ export function updateFarm(world: World, ctx: TickCtx): void {
     if (slot === 0) continue;
     const crop = t.crops.get(f.cropIds[slot - 1] ?? '');
     const growth = f.growth[i] ?? 0;
-    if (crop === undefined || growth >= 1) continue; // retirado de content o ya listo: no cambia
+    if (crop === undefined) continue; // retirado de content: no cambia
     const cause = f.plantEvent[i] ?? 0;
+    if (growth >= 1) {
+      // Listo: se va pasando en la planta, llueva o no, y más deprisa con calor; a 2 se pudre.
+      const over = growth + crop.ripeLossPerHour * heat;
+      if (over >= 2) wither(world, ctx, i, crop.order, WITHER.overripe, cause);
+      else f.growth[i] = over;
+      continue;
+    }
 
     if ((crop.seasonMask & seasonBit) === 0) {
       if (newSeason) wither(world, ctx, i, crop.order, WITHER.season, seasonCause);

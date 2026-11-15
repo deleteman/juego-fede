@@ -6,6 +6,7 @@ import type * as Phaser from 'phaser';
 import type { App } from '../app';
 import { targetTile, updateFacing } from '../input/facing';
 import type { Vec } from '../input/stick';
+import { cropState, cropStateSig } from './crop-state';
 import { buildMenu, type OpenMenu } from './menu-model';
 import { createMenuView } from './menu-view';
 
@@ -52,6 +53,7 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot): 
   let wasNight: boolean | null = null;
   let shownKind = -1;
   let shownPlace = '';
+  let shownSig = -1;
 
   const refresh = (): void => {
     if (open === null) return;
@@ -140,13 +142,23 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot): 
       target.x = action.x;
       target.y = action.y;
 
-      // La etiqueta solo se reescribe cuando cambia lo que haría el botón.
+      // La etiqueta solo se reescribe cuando cambia lo que haría el botón o lo que se lee del tile.
       const placeId = action.place?.id ?? '';
-      if (action.kind !== shownKind || placeId !== shownPlace) {
+      const onFarm = action.place === null && action.kind !== CONTEXT.none && action.kind !== CONTEXT.sleep;
+      const ti = action.y * frame.width + action.x;
+      const crop = onFarm ? (frame.farmCrop[ti] ?? 0) : 0;
+      const flags = onFarm ? (frame.farmFlags[ti] ?? 0) : 0;
+      const sig = cropStateSig(crop, flags);
+      if (action.kind !== shownKind || placeId !== shownPlace || sig !== shownSig) {
         shownKind = action.kind;
         shownPlace = placeId;
+        shownSig = sig;
         const key = action.place === null ? LABEL_KEY[action.kind] : placeNameKey(action.place.kind, placeId);
-        label.setText(key === undefined ? '' : app.t(key)).setVisible(key !== undefined);
+        const state = sig === 0 ? '' : cropState(crop, flags, CONTENT, app.t);
+        const text = key === undefined ? '' : app.t(key);
+        label
+          .setText(state === '' ? text : app.t('ui.action.with-state', { action: text, state }))
+          .setVisible(key !== undefined);
         button.setAlpha(action.kind === CONTEXT.none ? 0.4 : 1);
       }
 

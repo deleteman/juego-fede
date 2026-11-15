@@ -11,7 +11,7 @@ import { FARM_EVENTS, WITHER } from './farm';
 import { REJECT } from './farm-commands';
 import { farmTables } from './farm-tables';
 
-const GOLDEN_FARM = 851179503;
+const GOLDEN_FARM = 1664433286; // 1.6d: un cultivo listo se pasa en la planta
 
 /** TEST_CONTENT sin lluvia ni viento: la humedad solo depende del suelo, el sol y el riego. */
 const dry = (w: WeatherSeason): WeatherSeason => ({ ...w, rainStart: 0, rainStop: 1, windShift: 0 });
@@ -74,16 +74,21 @@ describe('farm', () => {
       const [lo, hi] = CONTENT.farm.waterBands[crop.water];
       run.step(1, () => ({ type: 'till', ...tile }));
       run.step(1, () => ({ type: 'plant', ...tile, crop: id }));
-      // Riega al empezar cada hora si la humedad baja a la parte baja de su banda.
+      // Riega al empezar cada hora si la humedad baja a la parte baja de su banda; cosecha en cuanto está listo.
       run.step((crop.growthDays + 2) * TPD, (w) =>
-        w.tick % HOUR === 0 && (w.farm.moisture[i] ?? 0) < lo + (hi - lo) * 0.2 ? { type: 'water', ...tile } : null,
+        (w.farm.crop[i] ?? 0) === 0
+          ? null
+          : (w.farm.growth[i] ?? 0) >= 1
+            ? { type: 'harvest', ...tile }
+            : w.tick % HOUR === 0 && (w.farm.moisture[i] ?? 0) < lo + (hi - lo) * 0.2
+              ? { type: 'water', ...tile }
+              : null,
       );
       const [ready] = ofType(run.events, FARM_EVENTS.ready);
       const [planted] = ofType(run.events, FARM_EVENTS.planted);
       expect(ready?.cause).toBe(planted?.id);
       // growthDays días de luz con agua en banda, más el margen del día en que se siembra.
       expect((ready?.tick ?? Infinity) - (planted?.tick ?? 0)).toBeLessThanOrEqual((crop.growthDays + 1) * TPD);
-      run.step(1, () => ({ type: 'harvest', ...tile }));
       const [harvest] = ofType(run.events, FARM_EVENTS.harvested);
       expect(harvest?.actors).toEqual([i, CONTENT.cropOrder.indexOf(id), crop.yield]);
       expect(run.world.farm.crop[i]).toBe(0);
@@ -114,6 +119,40 @@ describe('farm', () => {
     const seasons = ofType(run.events, 'season.start');
     expect(withered?.actors[2]).toBe(WITHER.season);
     expect(withered?.cause).toBe(seasons.at(-1)?.id);
+  });
+
+  it('se pudre en la planta cuando nadie lo cosecha, y antes con el calor del verano', () => {
+    const tile = sunnyTile();
+    const i = tile.y * CONTENT.terrain.width + tile.x;
+    const ripeDays = CONTENT.crops['sunflower']?.ripeDays ?? 0;
+    const hoursFor = (season: number): number => {
+      const run = farmAt(tile, season);
+      run.step(1, () => ({ type: 'till', ...tile }));
+      run.step(1, () => ({ type: 'plant', ...tile, crop: 'sunflower' }));
+      run.world.farm.growth[i] = 1; // ya listo
+      run.step(Math.ceil(ripeDays * 4) * TPD);
+      const [rot] = ofType(run.events, FARM_EVENTS.withered);
+      expect(rot?.actors[2]).toBe(WITHER.overripe);
+      expect(rot?.cause).toBe(ofType(run.events, FARM_EVENTS.planted)[0]?.id);
+      expect(run.world.farm.tilled[i]).toBe(2);
+      return ((rot?.tick ?? 0) - season * DPS * TPD) / HOUR;
+    };
+    const heat = CONTENT.farm.ripeHeat;
+    expect(hoursFor(SEASON_INDEX.summer)).toBeCloseTo((ripeDays * (TPD / HOUR)) / heat.summer, -1);
+    expect(hoursFor(SEASON_INDEX.summer)).toBeLessThan(hoursFor(SEASON_INDEX.spring));
+  });
+
+  it('cosecha con la frescura que le quedaba en la planta cuando se cosecha tarde', () => {
+    const tile = sunnyTile();
+    const i = tile.y * CONTENT.terrain.width + tile.x;
+    const run = farmAt(tile, SEASON_INDEX.summer);
+    run.step(1, () => ({ type: 'till', ...tile }));
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato' }));
+    run.world.farm.growth[i] = 1.4; // le queda 0,6
+    run.step(1, () => ({ type: 'harvest', ...tile }));
+    const s = run.world.storage;
+    expect(s.count).toBe(1);
+    expect(s.freshness[0]).toBeCloseTo(0.6, 2);
   });
 
   it('deja restos que piden volver a labrar cuando un cultivo se marchita', () => {
