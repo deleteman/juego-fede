@@ -1,0 +1,6 @@
+{
+  "id": "potato",
+  "nameKey": "item.potato.name",
+  "kind": "produce",
+  "shelfLife": { "dry": 60, "humid": 8 }
+}

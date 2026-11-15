@@ -1,0 +1,9 @@
+{
+  "id": "cellar",
+  "nameKey": "store.cellar.name",
+  "role": "placed",
+  "accepts": ["grain", "produce"],
+  "capacity": 100,
+  "humidity": 0.4,
+  "position": [1, 3]
+}

@@ -6,5 +6,6 @@
   "water": "medium",
   "sun": "high",
   "yield": 3,
+  "item": "wheat",
   "fuel": false
 }

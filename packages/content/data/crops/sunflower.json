@@ -6,5 +6,6 @@
   "water": "low",
   "sun": "high",
   "yield": 2,
+  "item": "sunflower",
   "fuel": true
 }

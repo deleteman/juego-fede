@@ -10,6 +10,7 @@ export const cropSchema = z
     water: z.enum(LEVELS).describe('Necesidad de agua'),
     sun: z.enum(LEVELS).describe('Necesidad de sol'),
     yield: z.int().positive().describe('Unidades que da una cosecha'),
+    item: entityId.describe('Objeto que da la cosecha (data/items)'),
     fuel: z.boolean().describe('La cosecha se puede convertir en combustible (aceite o alcohol)'),
     ...deprecation,
   })

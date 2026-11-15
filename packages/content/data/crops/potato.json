@@ -6,5 +6,6 @@
   "water": "medium",
   "sun": "medium",
   "yield": 4,
+  "item": "potato",
   "fuel": false
 }

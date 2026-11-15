@@ -4,9 +4,12 @@ import {
   cropSchema,
   farmSchema,
   i18nSchema,
+  itemSchema,
   mapSchema,
   SEASONS,
   soilSchema,
+  storageSchema,
+  storeSchema,
   weatherSchema,
   type Bundle,
   type Season,
@@ -14,6 +17,7 @@ import {
 } from '../schemas/index.ts';
 import { loadTexts } from './load-text.ts';
 import { createReader } from './reader.ts';
+import { checkStorage } from './storage.ts';
 import { compileTerrain } from './terrain.ts';
 
 export type Issue = { file: string; path: string; message: string };
@@ -34,6 +38,8 @@ export function loadContent(root: string): LoadResult {
 
   const crops = read.entities(cropSchema, 'data/crops');
   const soils = read.entities(soilSchema, 'data/soil');
+  const items = read.entities(itemSchema, 'data/items');
+  const stores = read.entities(storeSchema, 'data/stores');
   const weather: Partial<Record<Season, WeatherSeason>> = read.entities(weatherSchema, 'data/weather');
   for (const season of SEASONS) {
     if (weather[season] === undefined) {
@@ -43,6 +49,7 @@ export function loadContent(root: string): LoadResult {
 
   const config = read.single(configSchema, 'data/config/world.json');
   const farm = read.single(farmSchema, 'data/config/farm.json');
+  const storage = read.single(storageSchema, 'data/config/storage.json');
   const i18n = read.single(i18nSchema, 'data/config/i18n.json');
   const map = read.single(mapSchema, MAP_FILE);
   const text = loadTexts(read, root, i18n, issues);
@@ -53,10 +60,14 @@ export function loadContent(root: string): LoadResult {
   const terrain = map !== null && farm !== null ? compileTerrain(map, soils, soilOrder, farm) : null;
   if (terrain !== null && !terrain.ok) issues.push({ file: MAP_FILE, path: '', message: terrain.message });
 
+  issues.push(...checkStorage(crops, items, stores, map));
+
   const reference = i18n === null ? undefined : text[i18n.defaultLocale];
   const named = [
     ...Object.values(crops).map((c) => ({ file: `data/crops/${c.id}.json`, key: c.nameKey })),
     ...Object.values(soils).map((s) => ({ file: `data/soil/${s.id}.json`, key: s.nameKey })),
+    ...Object.values(items).map((i) => ({ file: `data/items/${i.id}.json`, key: i.nameKey })),
+    ...Object.values(stores).map((s) => ({ file: `data/stores/${s.id}.json`, key: s.nameKey })),
   ];
   for (const { file, key } of named) {
     if (reference !== undefined && !(key in reference)) {
@@ -64,13 +75,30 @@ export function loadContent(root: string): LoadResult {
     }
   }
 
-  if (issues.length > 0 || config === null || farm === null || i18n === null || !isComplete(weather)) {
+  if (issues.length > 0 || config === null || farm === null || storage === null || i18n === null) {
+    return { ok: false, issues, files };
+  }
+  if (!isComplete(weather)) {
     return { ok: false, issues, files };
   }
   if (terrain === null || !terrain.ok) return { ok: false, issues, files };
   return {
     ok: true,
-    bundle: { config, i18n, crops, cropOrder, soils, soilOrder, farm, terrain: terrain.terrain, weather, text },
+    bundle: {
+      config,
+      i18n,
+      crops,
+      cropOrder,
+      soils,
+      soilOrder,
+      farm,
+      terrain: terrain.terrain,
+      items,
+      stores,
+      storage,
+      weather,
+      text,
+    },
     files,
   };
 }

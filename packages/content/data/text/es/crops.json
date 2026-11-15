@@ -5,5 +5,13 @@
   "crop.tomato.name": "Tomate",
   "soil.loam.name": "Tierra",
   "soil.meadow.name": "Pradera",
-  "soil.gravel.name": "Grava"
+  "soil.gravel.name": "Grava",
+  "item.wheat.name": "trigo",
+  "item.sunflower.name": "pipas de girasol",
+  "item.potato.name": "patatas",
+  "item.tomato.name": "tomates",
+  "store.backpack.name": "la mochila",
+  "store.silo.name": "el silo",
+  "store.cellar.name": "la bodega",
+  "store.ground.name": "el suelo"
 }

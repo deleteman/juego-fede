@@ -80,6 +80,22 @@ describe('load', () => {
     expect(!result.ok && result.issues.some((i) => i.file === 'data/weather/summer.json')).toBe(true);
   });
 
+  it('falla cuando un cultivo apunta a un objeto que no existe', () => {
+    const dir = copy();
+    rmSync(join(dir, 'data/items/tomato.json'));
+    const result = loadContent(dir);
+    expect(!result.ok && result.issues.some((i) => i.file === 'data/crops/tomato.json' && i.path === 'item')).toBe(
+      true,
+    );
+  });
+
+  it('falla cuando no hay exactamente un almacén carried', () => {
+    const dir = copy();
+    rmSync(join(dir, 'data/stores/backpack.json'));
+    const result = loadContent(dir);
+    expect(!result.ok && result.issues.some((i) => i.message.includes('carried'))).toBe(true);
+  });
+
   it('falla cuando el JSON no se puede parsear', () => {
     const dir = copy();
     writeFileSync(join(dir, 'data/config/world.json'), '{ "playerSpeed": ');

@@ -1,0 +1,6 @@
+{
+  "id": "tomato",
+  "nameKey": "item.tomato.name",
+  "kind": "produce",
+  "shelfLife": { "dry": 10, "humid": 3 }
+}

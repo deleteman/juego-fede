@@ -1,0 +1,9 @@
+{
+  "id": "silo",
+  "nameKey": "store.silo.name",
+  "role": "placed",
+  "accepts": ["grain"],
+  "capacity": 200,
+  "humidity": 0.15,
+  "position": [3, 1]
+}
