@@ -10,6 +10,7 @@ export type {
   I18n,
   Item,
   Recipe,
+  RenderConfig,
   Season,
   Station,
   StorageConfig,

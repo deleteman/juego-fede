@@ -1,0 +1,6 @@
+{
+  "ui.hud.clock": "Día {day} · {season} · {time}",
+  "ui.hud.weather": "{sky} · viento del {wind}",
+  "ui.weather.clear": "despejado",
+  "ui.weather.rain": "lluvia"
+}

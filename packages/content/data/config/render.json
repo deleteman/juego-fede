@@ -1,0 +1,23 @@
+{
+  "tilled": 306,
+  "growing": [307, 308, 310],
+  "pile": 940,
+  "coin": 819,
+  "items": {
+    "wheat": 1013,
+    "potato": 867,
+    "tomato": 915,
+    "sunflower": "custom:sunflower",
+    "flour": 940,
+    "bread": 402,
+    "oil": 964,
+    "biodiesel": "custom:biodiesel"
+  },
+  "places": {
+    "silo": 990,
+    "cellar": 1031,
+    "press": 401,
+    "kitchen": 400,
+    "peddler": 987
+  }
+}

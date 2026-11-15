@@ -7,6 +7,7 @@ import {
   itemSchema,
   mapSchema,
   recipeSchema,
+  renderSchema,
   SEASONS,
   soilSchema,
   stationSchema,
@@ -57,6 +58,7 @@ export function loadContent(root: string): LoadResult {
   const config = read.single(configSchema, 'data/config/world.json');
   const farm = read.single(farmSchema, 'data/config/farm.json');
   const storage = read.single(storageSchema, 'data/config/storage.json');
+  const render = read.single(renderSchema, 'data/config/render.json');
   const i18n = read.single(i18nSchema, 'data/config/i18n.json');
   const map = read.single(mapSchema, MAP_FILE);
   const text = loadTexts(read, root, i18n, issues);
@@ -69,6 +71,23 @@ export function loadContent(root: string): LoadResult {
 
   issues.push(...checkStorage(crops, items, stores, map));
   issues.push(...checkRecipes(recipes, stations, items, map));
+  if (render !== null) {
+    for (const id of Object.keys(items)) {
+      if (!(id in render.items))
+        issues.push({ file: 'data/config/render.json', path: `items.${id}`, message: 'objeto sin sprite' });
+    }
+    const placed = [
+      ...Object.values(stores)
+        .filter((s) => s.role === 'placed')
+        .map((s) => s.id),
+      ...Object.keys(stations),
+      ...Object.keys(vendors),
+    ];
+    for (const id of placed) {
+      if (!(id in render.places))
+        issues.push({ file: 'data/config/render.json', path: `places.${id}`, message: 'sin sprite' });
+    }
+  }
 
   const reference = i18n === null ? undefined : text[i18n.defaultLocale];
   const named = [
@@ -86,7 +105,7 @@ export function loadContent(root: string): LoadResult {
     }
   }
 
-  if (issues.length > 0 || config === null || farm === null || storage === null || i18n === null) {
+  if (issues.length > 0 || config === null || farm === null || storage === null || render === null || i18n === null) {
     return { ok: false, issues, files };
   }
   if (!isComplete(weather)) {
@@ -110,6 +129,7 @@ export function loadContent(root: string): LoadResult {
       stations,
       recipes,
       vendors,
+      render,
       weather,
       text,
     },

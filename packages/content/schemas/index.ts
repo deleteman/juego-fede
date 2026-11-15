@@ -8,6 +8,7 @@ import type { Store } from './store.ts';
 import type { Station } from './station.ts';
 import type { Recipe } from './recipe.ts';
 import type { Vendor } from './vendor.ts';
+import type { RenderConfig } from './render.ts';
 import type { StorageConfig } from './storage.ts';
 import type { I18n } from './i18n.ts';
 import type { SEASONS } from './common.ts';
@@ -23,6 +24,7 @@ export { storeSchema, type Store } from './store.ts';
 export { stationSchema, type Station } from './station.ts';
 export { recipeSchema, type Recipe } from './recipe.ts';
 export { vendorSchema, type Vendor } from './vendor.ts';
+export { renderSchema, type RenderConfig } from './render.ts';
 export { storageSchema, type StorageConfig } from './storage.ts';
 export { configSchema, type Config } from './config.ts';
 export { i18nSchema, type I18n } from './i18n.ts';
@@ -61,6 +63,7 @@ export type Bundle = {
   readonly stations: Readonly<Record<string, Station>>;
   readonly recipes: Readonly<Record<string, Recipe>>;
   readonly vendors: Readonly<Record<string, Vendor>>;
+  readonly render: RenderConfig;
   readonly terrain: Terrain;
   /** Clima por estación; están las cuatro. */
   readonly weather: Readonly<Record<Season, WeatherSeason>>;
