@@ -10,6 +10,24 @@ export const TEST_CONTENT: SimContent = Object.freeze({
   config: Object.freeze({ ...CONTENT.config, playerSpeed: 0.5, ticksPerDay: 100 }),
 });
 
+/** TEST_CONTENT con un terreno llano de `width`×`height` y muros (blocked) en los tiles dados. */
+export function contentWithWalls(
+  width: number,
+  height: number,
+  walls: readonly (readonly [number, number])[],
+  overrides: Partial<SimContent> = {},
+): SimContent {
+  const n = width * height;
+  const blocked = new Array<number>(n).fill(0);
+  for (const [x, y] of walls) blocked[y * width + x] = 1;
+  const zeros = new Array<number>(n).fill(0);
+  return {
+    ...TEST_CONTENT,
+    terrain: { width, height, soil: zeros, shade: zeros, blocked, covered: zeros },
+    ...overrides,
+  };
+}
+
 export type WorldSpec = {
   seed?: number;
   tick?: number;

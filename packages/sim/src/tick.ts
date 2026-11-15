@@ -6,10 +6,12 @@ import { updateMovement } from './systems/movement';
 import { updateProcessing } from './systems/processing';
 import { updateRest } from './systems/rest';
 import { updateFarm } from './systems/farm';
+import { updateFields } from './systems/fields';
 import { updateStorage } from './systems/storage';
 import { updateWeather } from './systems/weather';
 import type { Content } from '@barbecho/content';
 import { ensureFarm } from './world/farm';
+import { ensureFields } from './world/fields';
 import { ensureStorage } from './world/storage';
 import type { World } from './world/world';
 
@@ -36,6 +38,7 @@ export const SYSTEMS: readonly System[] = [
   updateFarm, // tras weather: la lluvia de esta hora moja antes de evaluar el crecimiento
   updateStorage, // tras farm: una pila en el suelo lee la humedad del tile ya actualizada
   updateProcessing, // tras storage: lo recién hecho no envejece en el tick en que sale
+  updateFields, // tras weather (lluvia y viento de este tick) y movement (el olor cae donde está el jugador)
 ];
 
 export type CtxOptions = { log?: (msg: string) => void };
@@ -47,6 +50,7 @@ export function createCtx(world: World, content: SimContent, options: CtxOptions
   const events: SimEvent[] = [];
   ensureFarm(world.farm, content); // guardados anteriores a la granja
   ensureStorage(world.storage, content); // y al almacenamiento
+  ensureFields(world.fields, content); // y a los campos (v < 8)
   return {
     world,
     rng: createRng(world.seed, world.rng),

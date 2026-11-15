@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { runTicks, TEST_CONTENT, worldWith } from '../../tests/builders';
 import { createCtx } from '../tick';
 import { createFarm, cropSlot, emptyFarm } from '../world/farm';
+import { emptyFields } from '../world/fields';
 import { createStorage, emptyStorage } from '../world/storage';
 import { applyCommand, NO_EVENT, type World } from '../world/world';
 import type { Command } from './commands';
@@ -118,6 +119,7 @@ describe('serialize', () => {
     applyCommand(expected, { type: 'noop' });
     Object.assign(expected.farm, emptyFarm(0, 0)); // sin granja ni almacenes hasta createCtx
     Object.assign(expected.storage, emptyStorage(0));
+    Object.assign(expected.fields, emptyFields(0, 0, 0, 0, 0));
     expect(result.world).toEqual(expected);
   });
 
@@ -128,6 +130,7 @@ describe('serialize', () => {
     expected.nextEventId = 3;
     Object.assign(expected.farm, emptyFarm(0, 0));
     Object.assign(expected.storage, emptyStorage(0));
+    Object.assign(expected.fields, emptyFields(0, 0, 0, 0, 0));
     expect(result.world).toEqual(expected);
     expect(result.world.weather).toEqual({ precip: 0, windDir: 0, seasonEvent: NO_EVENT });
   });

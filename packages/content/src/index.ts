@@ -7,6 +7,7 @@ export type {
   Bundle as Content,
   Config,
   Crop,
+  FieldsConfig,
   I18n,
   Item,
   Recipe,

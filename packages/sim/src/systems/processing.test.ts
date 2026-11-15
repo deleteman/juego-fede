@@ -12,7 +12,7 @@ import { PROCESS_EVENTS } from './processing';
 import { PROCESS_REJECT } from './processing-commands';
 import { putUnits, STORAGE_EVENTS } from './storage-ops';
 
-const GOLDEN_PROCESSING = 3499674857;
+const GOLDEN_PROCESSING = 4220376984;
 
 const C = TEST_CONTENT;
 const HOUR = ticksPerHour(C.config.ticksPerDay);

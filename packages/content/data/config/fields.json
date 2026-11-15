@@ -1,0 +1,26 @@
+{
+  "cellTiles": 4,
+  "floor": 0.001,
+  "smell": {
+    "halfLifeHours": 3,
+    "rainHalfLifeHours": 0.25,
+    "windCellsPerHour": 1,
+    "playerPerHour": 1
+  },
+  "spores": {
+    "halfLifeHours": 12,
+    "windCellsPerHour": 2
+  },
+  "sound": {
+    "maxPulses": 64,
+    "halfLifeTicks": 10,
+    "audible": 0.05,
+    "tilesPerLoudness": 12,
+    "speedTilesPerTick": 6,
+    "wallLoss": 0.4,
+    "rainMask": 0.5
+  },
+  "light": {
+    "maxSources": 64
+  }
+}
