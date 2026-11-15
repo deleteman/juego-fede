@@ -12,7 +12,7 @@ paths:
 - Simulación larga en `tests/sim/*.sim.test.ts`: 100 días con jugador scripteado (`tests/sim/scripted-player.ts`) y la lista de invariantes de `tests/sim/invariants.ts`. Un invariante nuevo por cada bug sistémico encontrado.
 - Propiedades con fast-check: economía (precios > 0, stock se conserva), campos (no negativos, decaen a 0), serialización (ida y vuelta idéntica).
 - Golden de la Crónica: snapshot de texto de un seed conocido. Se actualiza solo con intención, nunca con `-u` a ciegas.
-- Benchmarks en `*.bench.ts` con `bench()` de Vitest; cada uno asserta su presupuesto con el factor de tolerancia de `docs/PERF-BUDGETS.md`. Sin asserts de tiempo en tests unitarios.
+- Benchmarks en `*.bench.ts`; `pnpm bench:check` compara cada uno con su fila de `docs/PERF-BUDGETS.md` (columna "Cómo se mide" con el nombre del archivo) × tolerancia. Bench sin fila = rojo. Sin asserts de tiempo en tests unitarios.
 - Smoke con Playwright en `tests/smoke`: el build arranca, sin errores de consola, dibuja el primer frame, pasa un día.
 - Reporter `dot` siempre; ante un fallo, leer solo el fallo. No imprimir estados enteros en los asserts: usar `hashWorld` o campos concretos.
 - Un test rojo nunca se arregla tocando el test salvo que el test estuviera mal; en ese caso la explicación va en el commit.
