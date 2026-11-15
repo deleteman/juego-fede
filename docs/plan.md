@@ -54,7 +54,7 @@ El loop diario completo sin un solo zombie. Si esto no engancha una estación, l
 
 El hito más largo y el que decide el rendimiento. Se mide en el teléfono en cada tarea a partir de la 2.3.
 
-- [ ] **2.1 Agentes y rejilla espacial.** Tabla SoA genérica de agentes (posición, velocidad, estado, memoria, tipo) con swap-remove e ids estables; `spatial-hash.ts` con consulta de vecinos por radio; benchmarks de ambos. Hecho cuando 1.000 agentes caben en presupuesto de portátil y el test de ids estables pasa.
+- [x] **2.1 Agentes y rejilla espacial.** Tabla SoA genérica de agentes (posición, velocidad, estado, memoria, tipo) con swap-remove e ids estables; `spatial-hash.ts` con consulta de vecinos por radio; benchmarks de ambos. Hecho cuando 1.000 agentes caben en presupuesto de portátil y el test de ids estables pasa.
 - [ ] **2.2 Campos.** Sonido como eventos con radio, decaimiento y oclusión por la capa del mapa; olor y esporas como rejillas de 4×4 tiles con advección por viento y decaimiento, doble buffer; luz nocturna desde fuentes con línea de visión. Hecho cuando los property tests (no negativos, decaen a cero, la lluvia borra el olor) y el bench pasan.
 - [ ] **2.3 Errantes.** Máquina de estados (deriva, investiga, persigue, sigue al rebaño), sensores a los tres campos, memoria corta, atracción al micelio. Hecho cuando una fuente de ruido agrupa N errantes en M ticks en un test y lo ves en el teléfono con 300 agentes dentro de presupuesto.
 - [ ] **2.4 Gritón y hordas emergentes.** Regla de rebaño; el Gritón emite un sonido grande al detectar; invariante: al menos una horda por estación. Hecho cuando el test "un gritón convierte un encuentro en horda" pasa y la Crónica registra la horda con su causa.

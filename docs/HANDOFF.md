@@ -2,19 +2,18 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** tarea 1.7 cerrada (c6f24e5): jugador scripteado `farmer`, invariantes de monedas, mochila y cosechas, y test de la Crónica de 100 días (cosechas en tres estaciones, pérdidas por sequía, estación y pasado). Hito 1 completo.
+**Hecho:** tarea 2.1 cerrada (feb188b): `world/agents.ts` (tabla SoA, swap-remove, ids estables slot+generación) y `core/spatial-hash.ts` (counting sort, `queryRadius` sin asignar), con tests y benchmarks. Con 1.000 agentes: tabla 6 µs, rejilla 0,09 ms.
 
-**Siguiente:** 2.1. Tabla SoA genérica de agentes con swap-remove e ids estables, y `spatial-hash.ts` con consulta de vecinos por radio y sus benchmarks. Empieza el hito 2 (zombies).
+**Siguiente:** 2.2. Campos: sonido como eventos con radio, decaimiento y oclusión; olor y esporas en rejillas de 4×4 tiles con advección por viento y doble buffer; luz nocturna con línea de visión. Property tests + `fields.bench.ts`.
 
 **Decisiones vigentes:**
-- Los guiones de `tests/sim` son `(t, world) => Command | null`: leen el mundo sin mutarlo y no guardan estado propio, así que el mismo guion sirve tras guardar y cargar.
-- `--player farmer|walker` en `pnpm days` y `pnpm chronicle`, con `farmer` por defecto. `walker` es el caminante de antes.
-- El farmer trabaja la parcela x 6–9, y 5–7 (toda labrable) y vende al buhonero. Descansa 3 de cada 7 días (`FARMER_REST`); con menos, en 100 días no hay sequía ni cosechas pasadas.
-- El tope del invariante de crecimiento es 2: [1, 2) es una cosecha que se pasa en la planta.
-- `Farm.tilled`/`growth`, el ritmo de pasarse y la etiqueta cualitativa del botón siguen como en 1.6 (código y `core/context-action.ts`).
+- La tabla de agentes y la rejilla aún no están en `World` ni en la serialización. Se conectan con el primer tipo de agente (los Errantes); entonces se sube `SCHEMA_VERSION` con su migración y se pone la capacidad (300) y el tamaño de celda en content.
+- Id = generación (15 bits) · 2¹⁶ + slot: cabe en un Int32 positivo, máx. 65.536 agentes por tabla. `NO_AGENT = -1`.
+- `queryRadius` devuelve filas, no ids: valen hasta el siguiente spawn/remove o rebuild. Orden determinista (celdas por filas, fila ascendente dentro de la celda). Fuera del mapa se agrupa en la celda del borde.
+- Los guiones de `tests/sim` son `(t, world) => Command | null`, sin estado propio. `--player farmer|walker` en `pnpm days`/`chronicle`.
 
 **Pendientes conocidos:**
-- Balance: en la pradera (base 0,45) la sequía solo mata en verano, y solo si el jugador falta más de ~2 días. Revisarlo con el hito 3 o cuando haya más suelos.
+- Balance: en la pradera (base 0,45) la sequía solo mata en verano, y solo si el jugador falta más de ~2 días.
 - Texto de la Crónica: «Vendes … a el buhonero» (falta la contracción «al»).
 - El calor de la estación acelera la pudrición en la planta, pero no la de los almacenes (GDD, línea 66).
 - La patata crece con sprites de lechuga; los brotes del tomate y del trigo se parecen.
