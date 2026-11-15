@@ -1,0 +1,14 @@
+{
+  "season.spring.name": "primavera",
+  "season.summer.name": "verano",
+  "season.autumn.name": "otoño",
+  "season.winter.name": "invierno",
+  "wind.n.name": "norte",
+  "wind.ne.name": "nordeste",
+  "wind.e.name": "este",
+  "wind.se.name": "sudeste",
+  "wind.s.name": "sur",
+  "wind.sw.name": "sudoeste",
+  "wind.w.name": "oeste",
+  "wind.nw.name": "noroeste"
+}

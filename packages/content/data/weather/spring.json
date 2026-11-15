@@ -1,0 +1,7 @@
+{
+  "id": "spring",
+  "rainStart": 0.04,
+  "rainStop": 0.2,
+  "windShift": 0.08,
+  "windWeights": [2, 1, 1, 1, 1, 2, 3, 2]
+}

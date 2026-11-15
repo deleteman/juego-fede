@@ -73,6 +73,13 @@ describe('load', () => {
     expect(issues).toContainEqual(expect.objectContaining({ path: 'crop.x.y' }));
   });
 
+  it('falla cuando falta el clima de una estación', () => {
+    const dir = copy();
+    rmSync(join(dir, 'data/weather/summer.json'));
+    const result = loadContent(dir);
+    expect(!result.ok && result.issues.some((i) => i.file === 'data/weather/summer.json')).toBe(true);
+  });
+
   it('falla cuando el JSON no se puede parsear', () => {
     const dir = copy();
     writeFileSync(join(dir, 'data/config/world.json'), '{ "playerSpeed": ');

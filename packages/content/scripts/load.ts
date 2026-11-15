@@ -6,10 +6,14 @@ import {
   configSchema,
   cropSchema,
   i18nSchema,
+  SEASONS,
   textSchema,
+  weatherSchema,
   type Bundle,
   type Crop,
+  type Season,
   type TextTable,
+  type WeatherSeason,
 } from '../schemas/index.ts';
 
 export type Issue = { file: string; path: string; message: string };
@@ -22,6 +26,10 @@ function jsonFiles(dir: string): string[] {
     .filter((f) => f.endsWith('.json'))
     .sort()
     .map((f) => join(dir, f));
+}
+
+function isComplete(w: Partial<Record<Season, WeatherSeason>>): w is Record<Season, WeatherSeason> {
+  return SEASONS.every((s) => w[s] !== undefined);
 }
 
 export function loadContent(root: string): LoadResult {
@@ -54,6 +62,25 @@ export function loadContent(root: string): LoadResult {
       issues.push({ file: rel(file), path: 'id', message: `el id "${crop.id}" no coincide con el nombre del archivo` });
     }
     crops[crop.id] = crop;
+  }
+
+  const weather: Partial<Record<Season, WeatherSeason>> = {};
+  for (const file of jsonFiles(join(root, 'data/weather'))) {
+    const season = parse(weatherSchema, file);
+    if (season === null) continue;
+    if (season.id !== basename(file, '.json')) {
+      issues.push({
+        file: rel(file),
+        path: 'id',
+        message: `el id "${season.id}" no coincide con el nombre del archivo`,
+      });
+    }
+    weather[season.id] = season;
+  }
+  for (const season of SEASONS) {
+    if (weather[season] === undefined) {
+      issues.push({ file: `data/weather/${season}.json`, path: '', message: 'falta el clima de la estación' });
+    }
   }
 
   const worldFile = join(root, 'data/config/world.json');
@@ -111,8 +138,10 @@ export function loadContent(root: string): LoadResult {
     }
   }
 
-  if (issues.length > 0 || config === null || i18n === null) return { ok: false, issues, files };
-  return { ok: true, bundle: { config, i18n, crops, text }, files };
+  if (issues.length > 0 || config === null || i18n === null || !isComplete(weather)) {
+    return { ok: false, issues, files };
+  }
+  return { ok: true, bundle: { config, i18n, crops, weather, text }, files };
 }
 
 export function formatIssues(issues: readonly Issue[]): string {

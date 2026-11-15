@@ -1,0 +1,8 @@
+{
+  "chronicle.day.dawn": "Amanece el día {day}.",
+  "chronicle.day.dusk": "Cae la tarde.",
+  "chronicle.season.start": "Empieza el {season}.",
+  "chronicle.rain.start": "Empieza a llover.",
+  "chronicle.rain.stop": "Deja de llover.",
+  "chronicle.wind.change": "El viento rola al {dir}."
+}
