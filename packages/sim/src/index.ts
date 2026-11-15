@@ -16,6 +16,9 @@ export { calendarAt, createCalendar, tickOfHour, ticksPerHour, type Calendar } f
 export { WEATHER_EVENTS } from './systems/weather';
 export { FARM_EVENTS, WITHER } from './systems/farm';
 export { REJECT } from './systems/farm-commands';
+export { STORAGE_EVENTS } from './systems/storage-ops';
+export { STORAGE_REJECT } from './systems/storage-commands';
+export type { Storage } from './world/storage';
 export type { Farm } from './world/farm';
 export {
   CHRONICLE_TEMPLATES,

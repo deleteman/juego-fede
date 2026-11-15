@@ -54,7 +54,7 @@ describe('load', () => {
 
   it('agrupa los textos por idioma cuando data/ es válido', () => {
     const result = loadContent(root);
-    expect(result.ok && result.bundle.text['es']?.['crop.wheat.name']).toBe('Trigo');
+    expect(result.ok && result.bundle.text['es']?.['crop.wheat.name']).toBe('trigo');
   });
 
   it('falla cuando a un idioma le falta una clave o le sobra otra', () => {

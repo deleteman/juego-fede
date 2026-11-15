@@ -81,6 +81,18 @@ export const INVARIANTS: readonly Invariant[] = [
     },
   },
   {
+    name: 'pilas con unidades y frescura en (0, 1]',
+    check: (w) => {
+      const st = w.storage;
+      if (st.count > st.capacity) return `${st.count} pilas para ${st.capacity}`;
+      for (let i = 0; i < st.count; i++) {
+        const f = st.freshness[i] ?? 0;
+        if ((st.qty[i] ?? 0) <= 0 || !(f > 0 && f <= 1)) return `pila ${i}: qty ${st.qty[i]}, frescura ${f}`;
+      }
+      return null;
+    },
+  },
+  {
     name: 'guardar y cargar conserva el hash',
     check: (w) => {
       const loaded = deserialize(serialize(w));

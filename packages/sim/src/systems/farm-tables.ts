@@ -12,6 +12,8 @@ export type CropParams = {
   /** Crecimiento por hora con luz y agua dentro de banda: growthDays días de luz completos. */
   readonly growthPerHour: number;
   readonly yield: number;
+  /** Objeto que da la cosecha. */
+  readonly item: string;
 };
 
 export type FarmTables = {
@@ -57,6 +59,7 @@ export function farmTables(content: Content): FarmTables {
       seasonMask,
       growthPerHour: 1 / (c.growthDays * daylight),
       yield: c.yield,
+      item: c.item,
     });
   }
   const tables = { baseMoisture, drainage, tillable, evapFactor, crops };

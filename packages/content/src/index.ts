@@ -3,7 +3,18 @@ import { BUNDLE } from '../generated/bundle.ts';
 import type { Bundle } from '../schemas/index.ts';
 import { deepFreeze } from './freeze.ts';
 
-export type { Bundle as Content, Config, Crop, I18n, Season, TextTable, WeatherSeason } from '../schemas/index.ts';
+export type {
+  Bundle as Content,
+  Config,
+  Crop,
+  I18n,
+  Item,
+  Season,
+  StorageConfig,
+  Store,
+  TextTable,
+  WeatherSeason,
+} from '../schemas/index.ts';
 export { SEASONS, WIND_DIRS } from '../schemas/index.ts';
 export { createTranslator, resolveLocale, type TextParams, type Translate } from './i18n.ts';
 export type { CropId } from '../generated/bundle.ts';

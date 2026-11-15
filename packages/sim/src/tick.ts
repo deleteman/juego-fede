@@ -4,9 +4,11 @@ import { createEmitter, type Emit, type SimEvent } from './core/events';
 import { createRng, type Rng } from './core/rng';
 import { updateMovement } from './systems/movement';
 import { updateFarm } from './systems/farm';
+import { updateStorage } from './systems/storage';
 import { updateWeather } from './systems/weather';
 import type { Content } from '@barbecho/content';
 import { ensureFarm } from './world/farm';
+import { ensureStorage } from './world/storage';
 import type { World } from './world/world';
 
 /** Bundle congelado de @barbecho/content; la sim solo lo lee por ctx.content. */
@@ -29,6 +31,7 @@ export const SYSTEMS: readonly System[] = [
   updateMovement, // primero: el resto lee la posición ya actualizada
   updateWeather, // antes que farm/fields/zombies (cuando lleguen): leen la lluvia y el viento de este tick
   updateFarm, // tras weather: la lluvia de esta hora moja antes de evaluar el crecimiento
+  updateStorage, // tras farm: una pila en el suelo lee la humedad del tile ya actualizada
 ];
 
 export type CtxOptions = { log?: (msg: string) => void };
@@ -39,6 +42,7 @@ const noLog = (): void => {};
 export function createCtx(world: World, content: SimContent, options: CtxOptions = {}): TickCtx {
   const events: SimEvent[] = [];
   ensureFarm(world.farm, content); // guardados anteriores a la granja
+  ensureStorage(world.storage, content); // y al almacenamiento
   return {
     world,
     rng: createRng(world.seed, world.rng),

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { runTicks, TEST_CONTENT, worldWith } from '../../tests/builders';
 import { createCtx } from '../tick';
 import { createFarm, cropSlot, emptyFarm } from '../world/farm';
+import { createStorage, emptyStorage } from '../world/storage';
 import { applyCommand, NO_EVENT, type World } from '../world/world';
 import type { Command } from './commands';
 import { hashWorld } from './hash';
@@ -112,7 +113,8 @@ describe('serialize', () => {
     expected.nextEventId = 3;
     expected.rng.set('probe', Uint32Array.of(1, 2, 3, 4));
     applyCommand(expected, { type: 'noop' });
-    Object.assign(expected.farm, emptyFarm(0, 0)); // sin granja hasta createCtx
+    Object.assign(expected.farm, emptyFarm(0, 0)); // sin granja ni almacenes hasta createCtx
+    Object.assign(expected.storage, emptyStorage(0));
     expect(result.world).toEqual(expected);
   });
 
@@ -122,15 +124,17 @@ describe('serialize', () => {
     const expected = worldWith({ seed: 7, tick: 42, player: { x: 1.5, y: -2 } });
     expected.nextEventId = 3;
     Object.assign(expected.farm, emptyFarm(0, 0));
+    Object.assign(expected.storage, emptyStorage(0));
     expect(result.world).toEqual(expected);
     expect(result.world.weather).toEqual({ precip: 0, windDir: 0, seasonEvent: NO_EVENT });
   });
 
-  it('crea la granja con el terreno de content cuando un guardado antiguo se liga a su contexto', () => {
+  it('crea la granja y los almacenes de content cuando un guardado antiguo se liga a su contexto', () => {
     const result = deserialize(v2Save());
     if (!result.ok) throw new Error(result.reason);
     createCtx(result.world, TEST_CONTENT);
     expect(result.world.farm).toEqual(createFarm(TEST_CONTENT));
+    expect(result.world.storage).toEqual(createStorage(TEST_CONTENT));
   });
 
   it('conserva la granja cuando hay tiles labrados y cultivos plantados', () => {

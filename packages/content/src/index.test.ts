@@ -14,6 +14,6 @@ describe('@barbecho/content', () => {
 
   it('trae los datos compilados de data/ cuando se importa', () => {
     expect(CONTENT.crops['sunflower']?.fuel).toBe(true);
-    expect(CONTENT.text['es']?.['crop.wheat.name']).toBe('Trigo');
+    expect(CONTENT.text['es']?.['crop.wheat.name']).toBe('trigo');
   });
 });

@@ -11,7 +11,20 @@ export type Command =
   /** `crop` es el id de content (p. ej. 'wheat'). */
   | (TileCommand<'plant'> & { readonly crop: string })
   | TileCommand<'water'>
-  | TileCommand<'harvest'>;
+  | TileCommand<'harvest'>
+  /**
+   * Lleva `qty` unidades de `item` de un almacén a otro (ids de content), primero las más viejas.
+   * (x, y) es el tile cuando uno de los dos es el suelo; si no, −1.
+   */
+  | {
+      readonly type: 'move';
+      readonly from: string;
+      readonly to: string;
+      readonly item: string;
+      readonly qty: number;
+      readonly x: number;
+      readonly y: number;
+    };
 
 export type CommandType = Command['type'];
 
@@ -23,7 +36,28 @@ export const COMMAND_OPCODES: Readonly<Record<CommandType, number>> = {
   plant: 3,
   water: 4,
   harvest: 5,
+  move: 6,
 };
+
+/** Coordenada en u16; −1 (sin tile) viaja como 0xffff y vuelve como −1. */
+const NO_COORD = 0xffff;
+const coordOut = (v: number): number => (v < 0 ? NO_COORD : v & 0xffff);
+const coordIn = (v: number): number => (v === NO_COORD ? -1 : v);
+const strSize = (v: string): number => 1 + Math.min(255, v.length);
+
+function writeStr(view: DataView, o: number, v: string): number {
+  const len = Math.min(255, v.length);
+  view.setUint8(o++, len);
+  for (let i = 0; i < len; i++) view.setUint8(o++, v.charCodeAt(i) & 0x7f);
+  return o;
+}
+
+function readStr(view: DataView, o: number): { value: string; next: number } {
+  const len = view.getUint8(o++);
+  let value = '';
+  for (let i = 0; i < len; i++) value += String.fromCharCode(view.getUint8(o++));
+  return { value, next: o };
+}
 
 const TILE_TYPES = ['till', 'plant', 'water', 'harvest'] as const;
 
@@ -35,7 +69,9 @@ export function commandPayloadSize(command: Command): number {
     case 'setMoveIntent':
       return 16;
     case 'plant':
-      return 4 + 1 + Math.min(255, command.crop.length);
+      return 4 + strSize(command.crop);
+    case 'move':
+      return strSize(command.from) + strSize(command.to) + strSize(command.item) + 2 + 4;
     case 'till':
     case 'water':
     case 'harvest':
@@ -55,17 +91,20 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
     case 'till':
     case 'plant':
     case 'water':
-    case 'harvest': {
-      // Coordenadas de tile: enteros 0–65535 (fuera de rango se rechaza al aplicar, no al guardar).
-      view.setUint16(o, command.x & 0xffff, true);
-      view.setUint16(o + 2, command.y & 0xffff, true);
+    case 'harvest':
+      // Coordenadas de tile en u16 (fuera de rango se rechaza al aplicar, no al guardar).
+      view.setUint16(o, coordOut(command.x), true);
+      view.setUint16(o + 2, coordOut(command.y), true);
       o += 4;
-      if (command.type !== 'plant') return o;
-      const len = Math.min(255, command.crop.length);
-      view.setUint8(o++, len);
-      for (let i = 0; i < len; i++) view.setUint8(o++, command.crop.charCodeAt(i) & 0x7f);
-      return o;
-    }
+      return command.type === 'plant' ? writeStr(view, o, command.crop) : o;
+    case 'move':
+      o = writeStr(view, o, command.from);
+      o = writeStr(view, o, command.to);
+      o = writeStr(view, o, command.item);
+      view.setUint16(o, Math.max(0, Math.min(0xffff, Math.floor(command.qty))), true);
+      view.setUint16(o + 2, coordOut(command.x), true);
+      view.setUint16(o + 4, coordOut(command.y), true);
+      return o + 6;
   }
 }
 
@@ -84,15 +123,25 @@ export function readCommand(view: DataView, o: number): { command: Command; next
     case 3:
     case 4:
     case 5: {
-      const x = view.getUint16(o, true);
-      const y = view.getUint16(o + 2, true);
-      o += 4;
+      const x = coordIn(view.getUint16(o, true));
+      const y = coordIn(view.getUint16(o + 2, true));
       const type = TILE_TYPES[op - 2] ?? 'till';
-      if (type !== 'plant') return { command: { type, x, y }, next: o };
-      const len = view.getUint8(o++);
-      let crop = '';
-      for (let i = 0; i < len; i++) crop += String.fromCharCode(view.getUint8(o++));
-      return { command: { type, x, y, crop }, next: o };
+      if (type !== 'plant') return { command: { type, x, y }, next: o + 4 };
+      const crop = readStr(view, o + 4);
+      return { command: { type, x, y, crop: crop.value }, next: crop.next };
+    }
+    case 6: {
+      const from = readStr(view, o);
+      const to = readStr(view, from.next);
+      const item = readStr(view, to.next);
+      o = item.next;
+      const qty = view.getUint16(o, true);
+      const x = coordIn(view.getUint16(o + 2, true));
+      const y = coordIn(view.getUint16(o + 4, true));
+      return {
+        command: { type: 'move', from: from.value, to: to.value, item: item.value, qty, x, y },
+        next: o + 6,
+      };
     }
     default:
       return null;

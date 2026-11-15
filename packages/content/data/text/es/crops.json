@@ -1,8 +1,8 @@
 {
-  "crop.wheat.name": "Trigo",
-  "crop.sunflower.name": "Girasol",
-  "crop.potato.name": "Patata",
-  "crop.tomato.name": "Tomate",
+  "crop.wheat.name": "trigo",
+  "crop.sunflower.name": "girasol",
+  "crop.potato.name": "patata",
+  "crop.tomato.name": "tomate",
   "soil.loam.name": "Tierra",
   "soil.meadow.name": "Pradera",
   "soil.gravel.name": "Grava",

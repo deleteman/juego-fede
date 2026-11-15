@@ -3,6 +3,7 @@ import type { Command } from '../core/commands';
 import type { Content } from '@barbecho/content';
 import type { RngStates } from '../core/rng';
 import { createFarm, type Farm } from './farm';
+import { createStorage, type Storage } from './storage';
 
 export type Player = {
   /** Posición en tiles. */
@@ -32,6 +33,7 @@ export type World = {
   readonly player: Player;
   readonly weather: Weather;
   readonly farm: Farm;
+  readonly storage: Storage;
   readonly rng: RngStates;
   /** Comandos pendientes; se vacía al inicio de cada tick. */
   readonly commands: Command[];
@@ -46,7 +48,10 @@ export function createWeather(): Weather {
 }
 
 /** El contenido fija el tamaño y la humedad inicial de la granja (terreno del mapa). */
-export function createWorld(seed: number, content: Pick<Content, 'terrain' | 'soils' | 'soilOrder'>): World {
+export function createWorld(
+  seed: number,
+  content: Pick<Content, 'terrain' | 'soils' | 'soilOrder' | 'storage'>,
+): World {
   return {
     seed: seed >>> 0,
     tick: 0,
@@ -54,6 +59,7 @@ export function createWorld(seed: number, content: Pick<Content, 'terrain' | 'so
     player: createPlayer(),
     weather: createWeather(),
     farm: createFarm(content),
+    storage: createStorage(content),
     rng: new Map(),
     commands: [],
   };
