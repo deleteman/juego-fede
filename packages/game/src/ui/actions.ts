@@ -1,0 +1,168 @@
+// Botón contextual (y tecla E) y menús: mira el tile delante del jugador, pregunta a la sim qué toca y
+// despacha el comando o abre el menú. Al caer la noche abre el menú del atardecer. Sin reglas de juego.
+import { CONTENT } from '@barbecho/content';
+import { CONTEXT, contextAction, createContextAction, SNAP_FLAG, type ContextAction } from '@barbecho/sim';
+import type * as Phaser from 'phaser';
+import type { App } from '../app';
+import { targetTile, updateFacing } from '../input/facing';
+import type { Vec } from '../input/stick';
+import { buildMenu, type OpenMenu } from './menu-model';
+import { createMenuView } from './menu-view';
+
+export type ButtonSpot = { readonly x: number; readonly y: number; readonly r: number };
+
+const LABEL_KEY: Partial<Record<ContextAction['kind'], string>> = {
+  [CONTEXT.till]: 'ui.action.till',
+  [CONTEXT.plant]: 'ui.action.plant',
+  [CONTEXT.water]: 'ui.action.water',
+  [CONTEXT.harvest]: 'ui.action.harvest',
+  [CONTEXT.pickup]: 'ui.action.pickup',
+  [CONTEXT.sleep]: 'ui.action.sleep',
+};
+
+export type Actions = {
+  /** true si hay un menú abierto: el joystick no mueve y los toques van al menú. */
+  readonly blocking: boolean;
+  /** Toque en pantalla base; true si lo consumió el botón o un menú. */
+  down(x: number, y: number): boolean;
+  up(): void;
+  /** Tecla E: lo mismo que el botón; con un menú abierto, lo cierra. */
+  press(): void;
+  close(): void;
+  update(intent: Readonly<Vec>): void;
+};
+
+export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot): Actions {
+  const button = scene.add.circle(spot.x, spot.y, spot.r, 0xffffff, 0.15);
+  const label = scene.add
+    .text(spot.x, spot.y - spot.r - 3, '', {
+      fontFamily: 'monospace',
+      fontSize: '8px',
+      color: '#efe6d8',
+      backgroundColor: '#00000099',
+    })
+    .setOrigin(0.5, 1)
+    .setPadding(2, 1);
+  const menu = createMenuView(scene);
+  const facing: Vec = { x: 0, y: 1 };
+  const tile: Vec = { x: 0, y: 0 };
+  const action = createContextAction();
+  let open: OpenMenu | null = null;
+  let menuTick = -1;
+  let wasNight: boolean | null = null;
+  let shownKind = -1;
+  let shownPlace = '';
+
+  const refresh = (): void => {
+    if (open === null) return;
+    const frame = app.client.latest();
+    menuTick = frame.tick;
+    menu.show(buildMenu(open, frame, CONTENT, app.t));
+  };
+  // Marca para el smoke (tests/smoke): qué menú hay abierto; solo se escribe al abrir o cerrar.
+  const mark = (kind: string): void => {
+    document.body.dataset['menu'] = kind;
+  };
+  const show = (m: OpenMenu): void => {
+    open = m;
+    mark(m.kind === 'place' ? m.place.id : m.kind);
+    refresh();
+  };
+  const close = (): void => {
+    open = null;
+    mark('');
+    menu.hide();
+  };
+
+  const act = (): void => {
+    const { kind, x, y, place } = action;
+    switch (kind) {
+      case CONTEXT.till:
+        return app.client.send({ type: 'till', x, y });
+      case CONTEXT.water:
+        return app.client.send({ type: 'water', x, y });
+      case CONTEXT.harvest:
+        return app.client.send({ type: 'harvest', x, y });
+      case CONTEXT.pickup:
+        return app.client.send({ type: 'pickup', x, y });
+      case CONTEXT.plant:
+        return show({ kind: 'plant', x, y });
+      case CONTEXT.sleep:
+        return show({ kind: 'dusk' });
+      case CONTEXT.open:
+        if (place !== null) show({ kind: 'place', place });
+        return;
+      default:
+        return;
+    }
+  };
+
+  const pick = (index: number): void => {
+    if (open === null) return;
+    const row = buildMenu(open, app.client.latest(), CONTENT, app.t).rows[index];
+    if (row === undefined) return;
+    if (row.command !== null) app.client.send(row.command);
+    if (row.close) close();
+  };
+
+  return {
+    get blocking() {
+      return open !== null;
+    },
+    down(x, y) {
+      if (open !== null) {
+        const hit = menu.hit(x, y);
+        if (hit.kind === 'row') pick(hit.index);
+        else if (hit.kind === 'close' || hit.kind === 'outside') close();
+        return true;
+      }
+      if (Math.hypot(x - spot.x, y - spot.y) > spot.r) return false;
+      button.setFillStyle(0xffffff, 0.35);
+      act();
+      return true;
+    },
+    up() {
+      button.setFillStyle(0xffffff, 0.15);
+    },
+    press() {
+      if (open !== null) close();
+      else act();
+    },
+    close,
+    update(intent) {
+      const frame = app.client.latest();
+      if (open === null) updateFacing(intent, facing);
+      targetTile(frame.playerX, frame.playerY, facing, tile);
+      contextAction(frame, CONTENT, tile.x, tile.y, action);
+
+      const target = app.target;
+      target.visible = action.kind !== CONTEXT.none && action.kind !== CONTEXT.sleep;
+      target.x = action.x;
+      target.y = action.y;
+
+      // La etiqueta solo se reescribe cuando cambia lo que haría el botón.
+      const placeId = action.place?.id ?? '';
+      if (action.kind !== shownKind || placeId !== shownPlace) {
+        shownKind = action.kind;
+        shownPlace = placeId;
+        const key = action.place === null ? LABEL_KEY[action.kind] : placeNameKey(action.place.kind, placeId);
+        label.setText(key === undefined ? '' : app.t(key)).setVisible(key !== undefined);
+        button.setAlpha(action.kind === CONTEXT.none ? 0.4 : 1);
+      }
+
+      // Al caer la noche (y no al cargar ya de noche): el menú del atardecer.
+      const sleeping = (frame.flags & SNAP_FLAG.sleeping) !== 0;
+      const night = (frame.flags & SNAP_FLAG.night) !== 0;
+      if (wasNight === false && night && !sleeping && open === null) show({ kind: 'dusk' });
+      if (frame.tick !== 0) wasNight = night;
+      if (sleeping && open?.kind === 'dusk') close();
+      if (open !== null && frame.tick !== menuTick) refresh();
+    },
+  };
+}
+
+function placeNameKey(kind: 'store' | 'station' | 'vendor', id: string): string | undefined {
+  if (kind === 'store') return CONTENT.stores[id]?.nameKey;
+  if (kind === 'station') return CONTENT.stations[id]?.nameKey;
+  return CONTENT.vendors[id]?.nameKey;
+}

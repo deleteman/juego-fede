@@ -16,6 +16,7 @@ export function checkFrames(render: RenderConfig): Issue[] {
     ['tilled', render.tilled],
     ['pile', render.pile],
     ['coin', render.coin],
+    ...Object.entries(render.ui).map(([k, v]): [string, string] => [`ui.${k}`, v]),
     ...Object.entries(render.items).map(([k, v]): [string, string] => [`items.${k}`, v]),
     ...Object.entries(render.places).map(([k, v]): [string, string] => [`places.${k}`, v]),
     ...Object.entries(render.crops).flatMap(([k, c]): [string, string][] => [

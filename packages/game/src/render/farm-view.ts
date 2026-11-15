@@ -1,8 +1,8 @@
-// Capas de cultivos y de pilas sobre el mapa: solo se reescriben los tiles que cambian entre snapshots.
+// Capas de tierra labrada, cultivos y pilas sobre el mapa: solo se reescriben los tiles que cambian entre snapshots.
 import type { Content } from '@barbecho/content';
 import { FARM_FLAG, type SnapshotFrame } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
-import { cropFrame, farmFrames, NO_FRAME } from './farm-tiles';
+import { cropFrame, farmFrames, NO_FRAME, soilFrame } from './farm-tiles';
 import { SHEET_KEY } from './sheet';
 
 /** Tinte de un cultivo con sed: amarillento, se lee de un vistazo. */
@@ -19,10 +19,12 @@ export function createFarmView(scene: Phaser.Scene, content: Content, depth: num
   const map = scene.make.tilemap({ width, height, tileWidth: 16, tileHeight: 16 });
   const tileset = map.addTilesetImage(SHEET_KEY, SHEET_KEY, 16, 16, 0, 0);
   if (tileset === null) throw new Error('no se pudo añadir la hoja combinada al mapa de la granja');
+  const soil = map.createBlankLayer('soil', tileset, 0, 0, width, height);
   const crops = map.createBlankLayer('crops', tileset, 0, 0, width, height);
   const piles = map.createBlankLayer('piles', tileset, 0, 0, width, height);
-  if (crops === null || piles === null) throw new Error('no se pudieron crear las capas de la granja');
-  crops.setDepth(depth);
+  if (soil === null || crops === null || piles === null) throw new Error('no se pudieron crear las capas de la granja');
+  soil.setDepth(depth);
+  crops.setDepth(depth + 0.05);
   piles.setDepth(depth + 0.1);
   const frames = farmFrames(content);
   // Lo último dibujado por tile; 0xff fuerza el primer dibujado.
@@ -39,6 +41,9 @@ export function createFarmView(scene: Phaser.Scene, content: Content, depth: num
         drawnFlags[i] = flags;
         const x = i % width;
         const y = (i - x) / width;
+        const s = soilFrame(frames, flags);
+        if (s === NO_FRAME) soil.removeTileAt(x, y);
+        else soil.putTileAt(s, x, y);
         const f = cropFrame(frames, crop, flags);
         if (f === NO_FRAME) crops.removeTileAt(x, y);
         else {

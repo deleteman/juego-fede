@@ -69,6 +69,7 @@ const app: App = {
   t,
   describe,
   feed,
+  target: { x: 0, y: 0, visible: false },
 };
 
 const game = new Phaser.Game({

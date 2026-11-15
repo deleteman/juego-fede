@@ -4,6 +4,7 @@ import { moveIntent } from '../bridge/commands';
 import { intentChanged, keysVector, STICK_RADIUS, stickVector, type Vec } from '../input/stick';
 import type { WorkerStats } from '../bridge/protocol';
 import { shareText } from '../platform/share';
+import { createActions, type Actions } from '../ui/actions';
 import { createFrameSummary } from '../ui/frame-stats';
 import { createHud, type Hud } from '../ui/hud';
 import { deviceName } from '../ui/perf-report';
@@ -24,7 +25,7 @@ export class UiScene extends Phaser.Scene {
   private keys: Keys | null = null;
   private base!: Phaser.GameObjects.Arc;
   private knob!: Phaser.GameObjects.Arc;
-  private button!: Phaser.GameObjects.Arc;
+  private actions!: Actions;
   private debug!: Phaser.GameObjects.Text;
   private measure!: Phaser.GameObjects.Text;
   private lastDebug = 0;
@@ -44,7 +45,7 @@ export class UiScene extends Phaser.Scene {
     this.hud = createHud(this, this.app);
     this.base = this.add.circle(0, 0, STICK_RADIUS, 0xffffff, 0.12).setVisible(false);
     this.knob = this.add.circle(0, 0, 9, 0xffffff, 0.35).setVisible(false);
-    this.button = this.add.circle(BUTTON.x, BUTTON.y, BUTTON.r, 0xffffff, 0.15);
+    this.actions = createActions(this, this.app, BUTTON);
     this.debug = this.add
       .text(4, 4, '', { fontFamily: 'monospace', fontSize: '8px', color: '#cfc6b8', backgroundColor: '#00000088' })
       .setVisible(false);
@@ -74,6 +75,8 @@ export class UiScene extends Phaser.Scene {
         right: kb.addKey(K.RIGHT),
       };
       kb.addKey(K.F3).on('down', this.toggleDebug);
+      kb.addKey(K.E).on('down', () => this.actions.press());
+      kb.addKey(K.ESC).on('down', () => this.actions.close());
     }
   }
 
@@ -84,10 +87,7 @@ export class UiScene extends Phaser.Scene {
       if (!this.app.perf.recording(performance.now())) this.app.perf.start(performance.now());
       return;
     }
-    if (Phaser.Math.Distance.Between(p.x, p.y, BUTTON.x, BUTTON.y) <= BUTTON.r) {
-      this.button.setFillStyle(0xffffff, 0.35); // aún sin acción contextual
-      return;
-    }
+    if (this.actions.down(p.x, p.y)) return;
     if (this.stickPointer === null && p.x < BASE_WIDTH / 2) {
       this.stickPointer = p.id;
       this.stickOrigin = { x: p.x, y: p.y };
@@ -107,14 +107,18 @@ export class UiScene extends Phaser.Scene {
 
   private readonly onUp = (p: Phaser.Input.Pointer): void => {
     this.down.delete(p.id);
-    this.button.setFillStyle(0xffffff, 0.15);
-    if (p.id !== this.stickPointer) return;
+    this.actions.up();
+    if (p.id === this.stickPointer) this.releaseStick();
+  };
+
+  /** Suelta el joystick: al soltar el dedo o al abrirse un menú (con un menú abierto no se camina). */
+  private releaseStick(): void {
     this.stickPointer = null;
     this.intent.x = 0;
     this.intent.y = 0;
     this.base.setVisible(false);
     this.knob.setVisible(false);
-  };
+  }
 
   private readonly toggleDebug = (): void => {
     if (!this.app.devTools) return;
@@ -161,7 +165,8 @@ export class UiScene extends Phaser.Scene {
 
   override update(time: number): void {
     const k = this.keys;
-    if (this.stickPointer === null && k !== null) {
+    if (this.actions.blocking) this.releaseStick();
+    else if (this.stickPointer === null && k !== null) {
       keysVector(
         k.a.isDown || k.left.isDown,
         k.d.isDown || k.right.isDown,
@@ -170,6 +175,7 @@ export class UiScene extends Phaser.Scene {
         this.intent,
       );
     }
+    this.actions.update(this.intent);
     if (intentChanged(this.sent, this.intent)) {
       this.app.client.send(moveIntent(this.intent.x, this.intent.y));
       this.sent.x = this.intent.x;

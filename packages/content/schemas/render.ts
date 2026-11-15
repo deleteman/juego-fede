@@ -32,6 +32,14 @@ export const renderSchema = z
     coin: frameRef.describe('Icono de monedas del HUD'),
     items: z.record(z.string(), frameRef).describe('Icono por objeto (data/items)'),
     places: z.record(z.string(), frameRef).describe('Sprite por almacén fijo, estación o vendedor (por id)'),
+    ui: z
+      .strictObject({
+        panel: frameRef.describe('Fondo de los menús (9-slice de un tile, márgenes de 5 px)'),
+        row: frameRef.describe('Fila pulsable de un menú (9-slice, 3 px a los lados y 5 arriba y abajo)'),
+        close: frameRef.describe('Botón de cerrar un menú'),
+        target: frameRef.describe('Marco sobre el tile al que apunta el botón contextual'),
+      })
+      .describe('Piezas de la interfaz'),
   })
   .describe('Sprites del juego (data/config/render.json); cambiar aquí no toca código');
 

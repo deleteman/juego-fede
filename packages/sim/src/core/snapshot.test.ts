@@ -19,11 +19,11 @@ function roundTrip(world = worldWith()): ReturnType<typeof createFrame> {
 
 describe('snapshot', () => {
   it('lleva tick, posición, monedas y flags cuando se escribe y se lee', () => {
-    const world = worldWith({ tick: 12, player: { x: 1.5, y: -2.25 }, weather: { precip: 1, windDir: 5 } });
+    const world = worldWith({ tick: 50, player: { x: 1.5, y: -2.25 }, weather: { precip: 1, windDir: 5 } });
     world.player.coins = 42;
     world.player.sleeping = 1;
     const f = roundTrip(world);
-    expect([f.tick, f.playerX, f.playerY, f.coins, f.windDir]).toEqual([12, 1.5, -2.25, 42, 5]);
+    expect([f.tick, f.playerX, f.playerY, f.coins, f.windDir]).toEqual([50, 1.5, -2.25, 42, 5]);
     expect(f.flags).toBe(SNAP_FLAG.sleeping | SNAP_FLAG.raining);
   });
 
@@ -55,6 +55,31 @@ describe('snapshot', () => {
     const f = roundTrip(world);
     expect(f.backpackCount).toBe(1);
     expect([f.bpQty[0], f.bpFresh[0]]).toEqual([5, 128]);
+  });
+
+  it('agrupa lo que hay en los almacenes fijos por almacén y objeto', () => {
+    const world = worldWith();
+    const ctx = createCtx(world, TEST_CONTENT);
+    putUnits(world, ctx, 'wheat', 150, 'silo', NO_TILE, 1, 1);
+    putUnits(world, ctx, 'wheat', 120, 'silo', NO_TILE, 2, 0.5);
+    putUnits(world, ctx, 'wheat', 4, 'cellar', NO_TILE, 3, 1);
+    putUnits(world, ctx, 'tomato', 1, 'backpack', NO_TILE, 4, 1);
+    const f = roundTrip(world);
+    const stores = Object.keys(TEST_CONTENT.stores).sort();
+    const rows = Array.from({ length: f.storedCount }, (_, j) => [stores[(f.stStore[j] ?? 0) - 1], f.stQty[j]]);
+    // El silo tiene capacidad 200: entran 150 + 50.
+    expect(rows).toEqual([
+      ['silo', 200],
+      ['cellar', 4],
+    ]);
+    expect(f.backpackCount).toBe(1);
+  });
+
+  it('marca la noche desde el atardecer hasta el amanecer', () => {
+    const { ticksPerDay, duskHour } = TEST_CONTENT.config;
+    expect(roundTrip(worldWith({ tick: ticksPerDay / 2 })).flags & SNAP_FLAG.night).toBe(0);
+    const dusk = Math.round((duskHour / 24) * ticksPerDay);
+    expect(roundTrip(worldWith({ tick: dusk })).flags & SNAP_FLAG.night).toBe(SNAP_FLAG.night);
   });
 
   it('rechaza el buffer cuando la versión o el tamaño del mapa no coinciden', () => {

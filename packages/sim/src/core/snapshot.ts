@@ -1,28 +1,35 @@
 // Snapshot de lo visible para el render, en un ArrayBuffer transferible (ADR 0003).
-// v2 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×2 · mochila · trabajos.
-//   0 version u16 · 2 flags u16 (bit0 dormido, bit1 lluvia) · 4 tick u32 · 8 x f32 · 12 y f32 · 16 coins u32
-//  20 windDir u8 · 21 backpackCount u8 · 22 jobCount u8 · 23 — · 24 width u16 · 26 height u16 · 28 —
+// v3 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×2 · mochila · trabajos · almacenes.
+//   0 version u16 · 2 flags u16 (bit0 dormido, bit1 lluvia, bit2 noche) · 4 tick u32 · 8 x f32 · 12 y f32
+//  16 coins u32 · 20 windDir u8 · 21 backpackCount u8 · 22 jobCount u8 · 23 storedCount u8
+//  24 width u16 · 26 height u16 · 28 —
 //  granja, por tile: crop u8 (índice + 1 en content.cropOrder; 0 = nada) · flags u8 (FARM_FLAG)
-//  mochila, MAX_BACKPACK × (item u8 = índice + 1 en itemOrder · fresh u8 (0–255) · qty u16), agregada por objeto
+//  mochila, MAX_BACKPACK × entrada (store 0 · item u8 = índice + 1 en itemOrder · fresh u8 0–255 · — · qty u16)
 //  trabajos, MAX_JOB_VIEWS × (station u8 · recipe u8 = índices + 1 · hoursLeft u16)
+//  almacenes fijos, MAX_STORED × entrada (store u8 = índice + 1 en storeOrder · item · fresh · — · qty)
+//  Ambas tablas van agregadas por (almacén, objeto).
 import type { Content } from '@barbecho/content';
-import { ticksPerHour } from './calendar';
+import { isNightAt, ticksPerHour } from './calendar';
 import { farmTables } from '../systems/farm-tables';
 import { processingTables } from '../systems/processing-tables';
 import { storageTables } from '../systems/storage-tables';
 import type { World } from '../world/world';
 
-export const SNAPSHOT_VERSION = 2;
+export const SNAPSHOT_VERSION = 3;
 export const MAX_BACKPACK = 32;
 export const MAX_JOB_VIEWS = 8;
+/** Entradas (almacén, objeto) de los almacenes fijos: silo y bodega, agregadas por objeto. */
+export const MAX_STORED = 32;
+/** Mochila y almacenes: entradas de 6 bytes (store u8 · item u8 · fresh u8 · — · qty u16). */
+const ENTRY = 6;
 const HEADER = 32;
 
 /** Bits de flags por tile. stage: 0–2 creciendo por tercios, 3 = listo. */
 export const FARM_FLAG = { stageMask: 0b11, tilled: 1 << 2, thirsty: 1 << 3, pile: 1 << 4 } as const;
-export const SNAP_FLAG = { sleeping: 1 << 0, raining: 1 << 1 } as const;
+export const SNAP_FLAG = { sleeping: 1 << 0, raining: 1 << 1, night: 1 << 2 } as const;
 
 export function snapshotBytes(width: number, height: number): number {
-  return HEADER + width * height * 2 + MAX_BACKPACK * 4 + MAX_JOB_VIEWS * 4;
+  return HEADER + width * height * 2 + (MAX_BACKPACK + MAX_STORED) * ENTRY + MAX_JOB_VIEWS * 4;
 }
 
 /** Frame plano que el lector rellena in place; se reutiliza, nunca se crea por tick. */
@@ -45,6 +52,12 @@ export type SnapshotFrame = {
   readonly jobStation: Uint8Array;
   readonly jobRecipe: Uint8Array;
   readonly jobHours: Uint16Array;
+  storedCount: number;
+  /** Índice + 1 en storeOrder (ids de content.stores ordenados). */
+  readonly stStore: Uint8Array;
+  readonly stItem: Uint8Array;
+  readonly stFresh: Uint8Array;
+  readonly stQty: Uint16Array;
 };
 
 export function createFrame(width: number, height: number): SnapshotFrame {
@@ -67,6 +80,11 @@ export function createFrame(width: number, height: number): SnapshotFrame {
     jobStation: new Uint8Array(MAX_JOB_VIEWS),
     jobRecipe: new Uint8Array(MAX_JOB_VIEWS),
     jobHours: new Uint16Array(MAX_JOB_VIEWS),
+    storedCount: 0,
+    stStore: new Uint8Array(MAX_STORED),
+    stItem: new Uint8Array(MAX_STORED),
+    stFresh: new Uint8Array(MAX_STORED),
+    stQty: new Uint16Array(MAX_STORED),
   };
 }
 
@@ -87,12 +105,49 @@ export function copyFrame(from: SnapshotFrame, to: SnapshotFrame): void {
   to.jobStation.set(from.jobStation);
   to.jobRecipe.set(from.jobRecipe);
   to.jobHours.set(from.jobHours);
+  to.storedCount = from.storedCount;
+  to.stStore.set(from.stStore);
+  to.stItem.set(from.stItem);
+  to.stFresh.set(from.stFresh);
+  to.stQty.set(from.stQty);
 }
 
 /** Índice + 1 en content.cropOrder / itemOrder por slot de los registros del World; se rellenan en cada escritura. */
 const cropOrderOfSlot = new Uint8Array(256);
 const itemOrderOfSlot = new Uint8Array(256);
 const bandLoOfSlot = new Float32Array(256);
+const storeOrderOfSlot = new Uint8Array(256);
+
+/**
+ * Suma `qty` a la entrada (store, item) de una tabla agregada de entradas ENTRY y se queda con la
+ * frescura más baja (lo que se estropea antes). Devuelve el nuevo número de entradas.
+ */
+function aggregate(
+  view: DataView,
+  start: number,
+  max: number,
+  count: number,
+  store: number,
+  item: number,
+  fresh: number,
+  qty: number,
+): number {
+  let at = start;
+  let j = 0;
+  for (; j < count; j++, at += ENTRY) if (view.getUint8(at) === store && view.getUint8(at + 1) === item) break;
+  if (j === count) {
+    if (count === max) return count;
+    view.setUint8(at, store);
+    view.setUint8(at + 1, item);
+    view.setUint8(at + 2, fresh);
+    view.setUint8(at + 3, 0);
+    view.setUint16(at + 4, 0, true);
+    count++;
+  }
+  view.setUint8(at + 2, Math.min(view.getUint8(at + 2), fresh));
+  view.setUint16(at + 4, Math.min(0xffff, view.getUint16(at + 4, true) + qty), true);
+  return count;
+}
 
 /** Escribe el snapshot en `out` sin reservar memoria. */
 export function writeSnapshot(world: World, content: Content, out: ArrayBuffer): void {
@@ -101,7 +156,10 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
   if (out.byteLength < snapshotBytes(f.width, f.height)) throw new Error('buffer de snapshot demasiado pequeño');
   const view = new DataView(out);
   const p = world.player;
-  const flags = (p.sleeping === 1 ? SNAP_FLAG.sleeping : 0) | (world.weather.precip !== 0 ? SNAP_FLAG.raining : 0);
+  const flags =
+    (p.sleeping === 1 ? SNAP_FLAG.sleeping : 0) |
+    (world.weather.precip !== 0 ? SNAP_FLAG.raining : 0) |
+    (isNightAt(world.tick, content.config) ? SNAP_FLAG.night : 0);
   view.setUint16(0, SNAPSHOT_VERSION, true);
   view.setUint16(2, flags, true);
   view.setUint32(4, world.tick, true);
@@ -137,10 +195,14 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
     const item = st.items.get(s.itemIds[k] ?? '');
     itemOrderOfSlot[k + 1] = item === undefined ? 0 : item.order + 1;
   }
+  for (let k = 0; k < s.storeIds.length; k++) storeOrderOfSlot[k + 1] = st.storeOrder.indexOf(s.storeIds[k] ?? '') + 1;
   const carried = s.storeIds.indexOf(st.carried) + 1;
   const ground = s.storeIds.indexOf(st.ground) + 1;
   const bpStart = HEADER + n * 2;
+  const jobStart = bpStart + MAX_BACKPACK * ENTRY;
+  const storedStart = jobStart + MAX_JOB_VIEWS * 4;
   let count = 0;
+  let stored = 0;
   for (let i = 0; i < s.count; i++) {
     const store = s.store[i] ?? 0;
     if (store === ground && ground !== 0) {
@@ -148,29 +210,19 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
       if (t >= 0 && t < n) view.setUint8(HEADER + t * 2 + 1, view.getUint8(HEADER + t * 2 + 1) | FARM_FLAG.pile);
       continue;
     }
-    if (store !== carried || carried === 0) continue;
     const item = itemOrderOfSlot[s.item[i] ?? 0] ?? 0;
     const fresh = Math.round((s.freshness[i] ?? 0) * 255);
+    const qty = s.qty[i] ?? 0;
     // Agregado por objeto: suma unidades y se queda con la frescura más baja (lo que se estropea antes).
-    let j = 0;
-    while (j < count && view.getUint8(bpStart + j * 4) !== item) j++;
-    if (j === count) {
-      if (count === MAX_BACKPACK) continue;
-      view.setUint8(bpStart + j * 4, item);
-      view.setUint8(bpStart + j * 4 + 1, fresh);
-      view.setUint16(bpStart + j * 4 + 2, 0, true);
-      count++;
-    }
-    const at = bpStart + j * 4;
-    view.setUint8(at + 1, Math.min(view.getUint8(at + 1), fresh));
-    view.setUint16(at + 2, Math.min(0xffff, view.getUint16(at + 2, true) + (s.qty[i] ?? 0)), true);
+    if (store === carried && carried !== 0) count = aggregate(view, bpStart, MAX_BACKPACK, count, 0, item, fresh, qty);
+    else stored = aggregate(view, storedStart, MAX_STORED, stored, storeOrderOfSlot[store] ?? 0, item, fresh, qty);
   }
   view.setUint8(21, count);
+  view.setUint8(23, stored);
 
   const pr = world.processing;
   const pt = processingTables(content);
   const hour = ticksPerHour(content.config.ticksPerDay);
-  const jobStart = bpStart + MAX_BACKPACK * 4;
   const jobs = Math.min(pr.count, MAX_JOB_VIEWS);
   for (let i = 0; i < jobs; i++) {
     const at = jobStart + i * 4;
@@ -202,16 +254,26 @@ export function readSnapshot(buf: ArrayBuffer, out: SnapshotFrame): boolean {
   const bpStart = HEADER + n * 2;
   out.backpackCount = view.getUint8(21);
   for (let j = 0; j < out.backpackCount; j++) {
-    out.bpItem[j] = view.getUint8(bpStart + j * 4);
-    out.bpFresh[j] = view.getUint8(bpStart + j * 4 + 1);
-    out.bpQty[j] = view.getUint16(bpStart + j * 4 + 2, true);
+    const at = bpStart + j * ENTRY;
+    out.bpItem[j] = view.getUint8(at + 1);
+    out.bpFresh[j] = view.getUint8(at + 2);
+    out.bpQty[j] = view.getUint16(at + 4, true);
   }
-  const jobStart = bpStart + MAX_BACKPACK * 4;
+  const jobStart = bpStart + MAX_BACKPACK * ENTRY;
   out.jobCount = view.getUint8(22);
   for (let j = 0; j < out.jobCount; j++) {
     out.jobStation[j] = view.getUint8(jobStart + j * 4);
     out.jobRecipe[j] = view.getUint8(jobStart + j * 4 + 1);
     out.jobHours[j] = view.getUint16(jobStart + j * 4 + 2, true);
+  }
+  const storedStart = jobStart + MAX_JOB_VIEWS * 4;
+  out.storedCount = view.getUint8(23);
+  for (let j = 0; j < out.storedCount; j++) {
+    const at = storedStart + j * ENTRY;
+    out.stStore[j] = view.getUint8(at);
+    out.stItem[j] = view.getUint8(at + 1);
+    out.stFresh[j] = view.getUint8(at + 2);
+    out.stQty[j] = view.getUint16(at + 4, true);
   }
   return true;
 }

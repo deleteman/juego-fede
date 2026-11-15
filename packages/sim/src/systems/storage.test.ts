@@ -145,6 +145,23 @@ describe('storage', () => {
     expect(units(run.world, 'tomato', 'ground')).toBe(0);
   });
 
+  it('recoge todos los objetos del montón cuando se pide pickup junto al tile', () => {
+    const run = setup({ x: 2, y: 2 });
+    const tile = 2 * DRY.terrain.width + 2;
+    putUnits(run.world, run.ctx, 'tomato', 3, 'ground', tile, 1, 1);
+    putUnits(run.world, run.ctx, 'wheat', 2, 'ground', tile, 2, 1);
+    run.step(1, { type: 'pickup', x: 2, y: 2 });
+    expect([units(run.world, 'tomato', 'backpack'), units(run.world, 'wheat', 'backpack')]).toEqual([3, 2]);
+    expect(units(run.world, 'tomato', 'ground') + units(run.world, 'wheat', 'ground')).toBe(0);
+    expect(ofType(run.events, STORAGE_EVENTS.moved)).toHaveLength(2);
+  });
+
+  it('rechaza pickup cuando no hay nada en el suelo del tile', () => {
+    const run = setup({ x: 2, y: 2 });
+    run.step(1, { type: 'pickup', x: 2, y: 2 });
+    expect(ofType(run.events, STORAGE_EVENTS.rejected)[0]?.actors[0]).toBe(STORAGE_REJECT.notEnough);
+  });
+
   it('rechaza con su motivo cuando el movimiento no es posible', () => {
     const run = setup();
     putUnits(run.world, run.ctx, 'tomato', 2, 'backpack', NO_TILE, 1, 1);

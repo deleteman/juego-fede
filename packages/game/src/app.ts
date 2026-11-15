@@ -24,6 +24,8 @@ export type App = {
   /** Texto de un evento para la Crónica del HUD. */
   readonly describe: Describe;
   readonly feed: Feed;
+  /** Tile al que apunta el botón contextual (en tiles); lo escribe la UI y lo dibuja World. */
+  readonly target: { x: number; y: number; visible: boolean };
 };
 
 /** Resolución base (ADR 0001 / reglas de game): no cambiar sin ADR. */

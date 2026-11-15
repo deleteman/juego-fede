@@ -3,7 +3,7 @@ import { applyFarmCommand } from '../systems/farm-commands';
 import { applyProcess } from '../systems/processing-commands';
 import { applySell } from '../systems/commerce';
 import { applySleep } from '../systems/rest';
-import { applyMove } from '../systems/storage-commands';
+import { applyMove, applyPickup } from '../systems/storage-commands';
 import type { TickCtx } from '../tick';
 import type { World } from '../world/world';
 import type { Command } from './commands';
@@ -34,6 +34,9 @@ export function applyQueued(world: World, command: Command, ctx: TickCtx): void 
       return;
     case 'move':
       applyMove(world, ctx, command);
+      return;
+    case 'pickup':
+      applyPickup(world, ctx, command);
       return;
     case 'process':
       applyProcess(world, ctx, command);

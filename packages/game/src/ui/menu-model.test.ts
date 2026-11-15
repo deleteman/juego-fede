@@ -1,0 +1,73 @@
+import { CONTENT, createTranslator } from '@barbecho/content';
+import { createFrame, placesOf, type Place } from '@barbecho/sim';
+import { describe, expect, it } from 'vitest';
+import { buildMenu } from './menu-model';
+
+const t = createTranslator(CONTENT, 'es');
+const items = Object.keys(CONTENT.items).sort();
+const stores = Object.keys(CONTENT.stores).sort();
+const place = (id: string): Place => {
+  const p = placesOf(CONTENT).find((q) => q.id === id);
+  if (p === undefined) throw new Error(`falta ${id}`);
+  return p;
+};
+
+function frameWith(backpack: [string, number][], silo: [string, number][] = []): ReturnType<typeof createFrame> {
+  const f = createFrame(1, 1);
+  backpack.forEach(([id, qty], j) => {
+    f.bpItem[j] = items.indexOf(id) + 1;
+    f.bpQty[j] = qty;
+  });
+  f.backpackCount = backpack.length;
+  silo.forEach(([id, qty], j) => {
+    f.stStore[j] = stores.indexOf('silo') + 1;
+    f.stItem[j] = items.indexOf(id) + 1;
+    f.stQty[j] = qty;
+  });
+  f.storedCount = silo.length;
+  return f;
+}
+
+describe('menu-model', () => {
+  it('pone la mochila a la izquierda y el silo a la derecha, y cada fila mueve todo el objeto', () => {
+    const m = buildMenu(
+      { kind: 'place', place: place('silo') },
+      frameWith([['wheat', 5]], [['wheat', 30]]),
+      CONTENT,
+      t,
+    );
+    expect(m.columns).toEqual(['la mochila', 'el silo']);
+    expect(m.rows.map((r) => [r.column, r.label])).toEqual([
+      [0, 'trigo ×5'],
+      [1, 'trigo ×30'],
+    ]);
+    expect(m.rows[0]?.command).toMatchObject({ type: 'move', from: 'backpack', to: 'silo', item: 'wheat', qty: 5 });
+    expect(m.rows[1]?.command).toMatchObject({ type: 'move', from: 'silo', to: 'backpack', qty: 30 });
+  });
+
+  it('vende al buhonero todo lo de una fila al precio de la sim', () => {
+    const m = buildMenu({ kind: 'place', place: place('peddler') }, frameWith([['tomato', 3]]), CONTENT, t);
+    expect(m.rows[0]?.command).toEqual({ type: 'sell', vendor: 'peddler', item: 'tomato', qty: 3 });
+    expect(m.rows[0]?.label).toMatch(/^tomates ×3 · \d+ c\/u$/);
+  });
+
+  it('lista las recetas de la estación con sus entradas', () => {
+    const m = buildMenu({ kind: 'place', place: place('kitchen') }, frameWith([]), CONTENT, t);
+    expect(m.rows.map((r) => r.label)).toEqual(['hornear pan · 2 harina · 2 h']);
+    expect(m.rows[0]?.command).toEqual({ type: 'process', station: 'kitchen', recipe: 'bake-bread' });
+  });
+
+  it('ofrece sembrar solo lo de la estación y cierra al elegir', () => {
+    const m = buildMenu({ kind: 'plant', x: 3, y: 4 }, frameWith([]), CONTENT, t);
+    expect(m.rows.length).toBeGreaterThan(0);
+    for (const r of m.rows) {
+      expect(r.close).toBe(true);
+      expect(r.command).toMatchObject({ type: 'plant', x: 3, y: 4 });
+    }
+  });
+
+  it('ofrece refugiarse o salir al atardecer', () => {
+    const m = buildMenu({ kind: 'dusk' }, frameWith([]), CONTENT, t);
+    expect(m.rows.map((r) => r.command?.type ?? null)).toEqual(['sleep', null]);
+  });
+});

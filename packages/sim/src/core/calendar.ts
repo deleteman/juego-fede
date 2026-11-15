@@ -41,3 +41,10 @@ export function tickOfHour(hour: number, ticksPerDay: number): number {
 export function ticksPerHour(ticksPerDay: number): number {
   return Math.max(1, Math.floor(ticksPerDay / 24));
 }
+
+/** De noche = desde el atardecer hasta el amanecer. */
+export function isNightAt(tick: number, config: Pick<Config, 'ticksPerDay' | 'dawnHour' | 'duskHour'>): boolean {
+  const { ticksPerDay, dawnHour, duskHour } = config;
+  const inDay = tick % ticksPerDay;
+  return inDay >= tickOfHour(duskHour, ticksPerDay) || inDay < tickOfHour(dawnHour, ticksPerDay);
+}

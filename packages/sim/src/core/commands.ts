@@ -12,6 +12,8 @@ export type Command =
   | (TileCommand<'plant'> & { readonly crop: string })
   | TileCommand<'water'>
   | TileCommand<'harvest'>
+  /** Recoger: todo lo que hay en el suelo de (x, y) pasa a la mochila, objeto a objeto, hasta llenarla. */
+  | TileCommand<'pickup'>
   /**
    * Lleva `qty` unidades de `item` de un almacén a otro (ids de content), primero las más viejas.
    * (x, y) es el tile cuando uno de los dos es el suelo; si no, −1.
@@ -46,6 +48,7 @@ export const COMMAND_OPCODES: Readonly<Record<CommandType, number>> = {
   process: 7,
   sell: 8,
   sleep: 9,
+  pickup: 10,
 };
 
 /** Coordenada en u16; −1 (sin tile) viaja como 0xffff y vuelve como −1. */
@@ -90,6 +93,7 @@ export function commandPayloadSize(command: Command): number {
     case 'till':
     case 'water':
     case 'harvest':
+    case 'pickup':
       return 4;
   }
 }
@@ -107,6 +111,7 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
     case 'plant':
     case 'water':
     case 'harvest':
+    case 'pickup':
       // Coordenadas de tile en u16 (fuera de rango se rechaza al aplicar, no al guardar).
       view.setUint16(o, coordOut(command.x), true);
       view.setUint16(o + 2, coordOut(command.y), true);
@@ -179,6 +184,11 @@ export function readCommand(view: DataView, o: number): { command: Command; next
     }
     case 9:
       return { command: { type: 'sleep' }, next: o };
+    case 10:
+      return {
+        command: { type: 'pickup', x: coordIn(view.getUint16(o, true)), y: coordIn(view.getUint16(o + 2, true)) },
+        next: o + 4,
+      };
     default:
       return null;
   }

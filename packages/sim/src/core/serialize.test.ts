@@ -18,6 +18,9 @@ function roundTrip(world: World): World {
 const commandArb: fc.Arbitrary<Command> = fc.oneof(
   fc.constant<Command>({ type: 'noop' }),
   fc.record({ dx: fc.double(), dy: fc.double() }).map(({ dx, dy }): Command => ({ type: 'setMoveIntent', dx, dy })),
+  fc
+    .record({ x: fc.integer({ min: -1, max: 0xfffe }), y: fc.integer({ min: -1, max: 0xfffe }) })
+    .map(({ x, y }): Command => ({ type: 'pickup', x, y })),
 );
 
 const worldArb = fc

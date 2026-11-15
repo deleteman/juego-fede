@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { TEST_CONTENT, worldWith } from '../../tests/builders';
+import { farmTables } from '../systems/farm-tables';
+import { putUnits } from '../systems/storage-ops';
+import { createCtx } from '../tick';
+import { cropSlot } from '../world/farm';
+import type { World } from '../world/world';
+import { CONTEXT, contextAction, createContextAction, cropsInSeason, placesOf, sellPrice } from './context-action';
+import { createFrame, readSnapshot, snapshotBytes, writeSnapshot } from './snapshot';
+
+const { width: W, height: H } = TEST_CONTENT.terrain;
+const places = placesOf(TEST_CONTENT);
+const farFromPlaces = (i: number): boolean =>
+  places.every((p) => Math.hypot(p.x - (i % W), p.y - Math.floor(i / W)) > 3);
+/** Un tile labrable lejos de todo lugar, con un vecino a la izquierda donde poner al jugador. */
+const T = farmTables(TEST_CONTENT).tillable.findIndex((v, i) => v === 1 && i % W > 0 && farFromPlaces(i));
+const TX = T % W;
+const TY = Math.floor(T / W);
+
+function actionAt(world: World, tx = TX, ty = TY): ReturnType<typeof createContextAction> {
+  const buf = new ArrayBuffer(snapshotBytes(W, H));
+  writeSnapshot(world, TEST_CONTENT, buf);
+  const frame = createFrame(W, H);
+  readSnapshot(buf, frame);
+  return contextAction(frame, TEST_CONTENT, tx, ty, createContextAction());
+}
+
+/** Mediodía: de madrugada, sin nada que hacer, la acción sería refugiarse. */
+const NOON = TEST_CONTENT.config.ticksPerDay / 2;
+const nextTo = (): World => worldWith({ tick: NOON, player: { x: TX - 1, y: TY } });
+
+describe('contextAction', () => {
+  it('propone labrar un tile labrable al alcance', () => {
+    expect(T).toBeGreaterThan(0);
+    expect(actionAt(nextTo())).toMatchObject({ kind: CONTEXT.till, x: TX, y: TY });
+  });
+
+  it('no propone nada cuando el tile queda fuera del alcance y no hay lugares cerca', () => {
+    expect(actionAt(nextTo(), TX + 3, TY).kind).toBe(CONTEXT.none);
+  });
+
+  it('propone sembrar, regar y cosechar según el estado del tile', () => {
+    const world = nextTo();
+    world.farm.tilled[T] = 1;
+    expect(actionAt(world).kind).toBe(CONTEXT.plant);
+    world.farm.crop[T] = cropSlot(world.farm, 'wheat');
+    world.farm.growth[T] = 0.4;
+    expect(actionAt(world).kind).toBe(CONTEXT.water);
+    world.farm.growth[T] = 1;
+    expect(actionAt(world).kind).toBe(CONTEXT.harvest);
+  });
+
+  it('propone recoger antes que cualquier labor cuando hay un montón en el suelo', () => {
+    const world = nextTo();
+    putUnits(world, createCtx(world, TEST_CONTENT), 'wheat', 2, 'ground', T, 1, 1);
+    expect(actionAt(world).kind).toBe(CONTEXT.pickup);
+  });
+
+  it('abre el lugar cuando se apunta a su tile o, sin labor posible, el más cercano al alcance', () => {
+    const silo = places.find((p) => p.id === 'silo');
+    if (silo === undefined) throw new Error('falta el silo en content');
+    const world = worldWith({ player: { x: silo.x, y: silo.y + 1 } });
+    expect(actionAt(world, silo.x, silo.y)).toMatchObject({ kind: CONTEXT.open, place: { id: 'silo', kind: 'store' } });
+    expect(actionAt(world, -5, -5).place?.id).toBeDefined();
+  });
+
+  it('propone refugiarse de noche cuando no hay otra cosa que hacer', () => {
+    const { ticksPerDay, duskHour } = TEST_CONTENT.config;
+    const world = worldWith({ tick: Math.round((duskHour / 24) * ticksPerDay), player: { x: TX - 1, y: TY } });
+    expect(actionAt(world, TX + 3, TY).kind).toBe(CONTEXT.sleep);
+    expect(actionAt(world).kind).toBe(CONTEXT.till);
+  });
+
+  it('no propone nada mientras el jugador duerme', () => {
+    const world = nextTo();
+    world.player.sleeping = 1;
+    expect(actionAt(world).kind).toBe(CONTEXT.none);
+  });
+
+  it('da los cultivos de la estación y el precio del vendedor', () => {
+    const spring = cropsInSeason(TEST_CONTENT, 0);
+    for (const id of spring) expect(TEST_CONTENT.crops[id]?.seasons).toContain('spring');
+    const wheat = TEST_CONTENT.items['wheat'];
+    expect(sellPrice(TEST_CONTENT, 'peddler', 'wheat')).toBe(Math.round((wheat?.baseValue ?? 0) * 1));
+    expect(sellPrice(TEST_CONTENT, 'nadie', 'wheat')).toBeNull();
+  });
+});

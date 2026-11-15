@@ -8,12 +8,22 @@ import { createWeatherView, type WeatherView } from '../render/weather-view';
 import { ASSETS } from './preload';
 
 /** Capas que tapan al jugador (copas, tejados). */
-const DEPTH = { ground: 0, crops: 0.5, objects: 1, places: 1.5, player: 2, occlusion: 3, sky: 10 } as const;
+const DEPTH = {
+  ground: 0,
+  crops: 0.5,
+  objects: 1,
+  places: 1.5,
+  target: 1.8,
+  player: 2,
+  occlusion: 3,
+  sky: 10,
+} as const;
 
 /** Dibuja el mundo a partir del snapshot interpolado. Sin reglas de juego. */
 export class WorldScene extends Phaser.Scene {
   private readonly frame = createRenderFrame();
   private player!: Phaser.GameObjects.Sprite;
+  private target!: Phaser.GameObjects.Sprite;
   private day = -1;
   private farm!: FarmView;
   private weather!: WeatherView;
@@ -35,6 +45,7 @@ export class WorldScene extends Phaser.Scene {
     this.farm = createFarmView(this, CONTENT, DEPTH.crops);
     this.weather = createWeatherView(this, CONTENT, DEPTH.sky);
     this.placeBuildings();
+    this.target = this.add.sprite(0, 0, SHEET_KEY, frameOf(CONTENT.render.ui.target)).setDepth(DEPTH.target);
 
     this.player = this.add.sprite(TILE / 2, TILE / 2, SHEET_KEY, frameOf(CONTENT.render.player)).setDepth(DEPTH.player);
     const cam = this.cameras.main;
@@ -79,6 +90,8 @@ export class WorldScene extends Phaser.Scene {
       this.drawnTick = latest.tick;
       this.farm.update(latest);
     }
+    const t = this.app.target;
+    this.target.setVisible(t.visible).setPosition(t.x * TILE + TILE / 2, t.y * TILE + TILE / 2);
     this.weather.update(latest, delta);
     this.app.frameStats.push(delta, this.app.probe.renderMs);
     this.app.perf.frame(delta, this.app.probe.renderMs, this.app.probe.drawCalls);

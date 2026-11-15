@@ -14,10 +14,23 @@ export {
   SNAP_FLAG,
   MAX_BACKPACK,
   MAX_JOB_VIEWS,
+  MAX_STORED,
   type SnapshotFrame,
 } from './core/snapshot';
+export {
+  contextAction,
+  createContextAction,
+  cropsInSeason,
+  placesOf,
+  sellPrice,
+  CONTEXT,
+  type ContextAction,
+  type ContextKind,
+  type Place,
+  type PlaceKind,
+} from './core/context-action';
 export { gameTime, createGameTime, type GameTime } from './core/time';
-export { calendarAt, createCalendar, tickOfHour, ticksPerHour, type Calendar } from './core/calendar';
+export { calendarAt, createCalendar, isNightAt, tickOfHour, ticksPerHour, type Calendar } from './core/calendar';
 export { WEATHER_EVENTS } from './systems/weather';
 export { FARM_EVENTS, WITHER } from './systems/farm';
 export { REJECT } from './systems/farm-commands';

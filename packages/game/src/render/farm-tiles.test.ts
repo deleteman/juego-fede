@@ -1,7 +1,7 @@
 import { CONTENT } from '@barbecho/content';
 import { FARM_FLAG } from '@barbecho/sim';
 import { describe, expect, it } from 'vitest';
-import { cropFrame, farmFrames, NO_FRAME } from './farm-tiles';
+import { cropFrame, farmFrames, NO_FRAME, soilFrame } from './farm-tiles';
 import { frameOf } from './sheet';
 
 const frames = farmFrames(CONTENT);
@@ -11,10 +11,13 @@ const sunflower = CONTENT.cropOrder.indexOf('sunflower') + 1;
 describe('farm-tiles', () => {
   it('no dibuja nada cuando el tile no está labrado ni sembrado', () => {
     expect(cropFrame(frames, 0, 0)).toBe(NO_FRAME);
+    expect(soilFrame(frames, 0)).toBe(NO_FRAME);
   });
 
-  it('dibuja la tierra labrada cuando está labrado y vacío', () => {
-    expect(cropFrame(frames, 0, FARM_FLAG.tilled)).toBe(frameOf(CONTENT.render.tilled));
+  it('dibuja la tierra labrada cuando está labrado, también bajo un cultivo', () => {
+    expect(soilFrame(frames, FARM_FLAG.tilled)).toBe(frameOf(CONTENT.render.tilled));
+    expect(soilFrame(frames, FARM_FLAG.tilled | 2)).toBe(frameOf(CONTENT.render.tilled));
+    expect(cropFrame(frames, 0, FARM_FLAG.tilled)).toBe(NO_FRAME);
   });
 
   it('dibuja la fase de crecimiento de cada cultivo y su sprite de listo', () => {

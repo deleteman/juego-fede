@@ -17,6 +17,7 @@ export const STORAGE_REJECT = {
 } as const;
 
 type MoveCommand = Extract<Command, { type: 'move' }>;
+type PickupCommand = Extract<Command, { type: 'pickup' }>;
 
 export function applyMove(world: World, ctx: TickCtx, cmd: MoveCommand): void {
   const reject = (reason: number): void => {
@@ -89,4 +90,45 @@ export function applyMove(world: World, ctx: TickCtx, cmd: MoveCommand): void {
     actors: [item.order, moved, t.storeOrder.indexOf(cmd.from), t.storeOrder.indexOf(cmd.to)],
     cause: null,
   });
+}
+
+/** Recoger: mueve cada objeto del suelo de (x, y) a la mochila con `move`; para al primer rechazo (lleno, lejos). */
+export function applyPickup(world: World, ctx: TickCtx, cmd: PickupCommand): void {
+  const s = world.storage;
+  const f = world.farm;
+  const t = storageTables(ctx.content);
+  const ground = s.storeIds.indexOf(t.ground) + 1;
+  const inside = Number.isInteger(cmd.x) && cmd.x >= 0 && cmd.x < f.width && cmd.y >= 0 && cmd.y < f.height;
+  const tile = inside ? cmd.y * f.width + cmd.x : NO_TILE;
+  // Objeto a objeto por slot creciente: sin listas intermedias.
+  let prev = 0;
+  for (;;) {
+    let next = 0;
+    let units = 0;
+    for (let i = 0; i < s.count; i++) {
+      const item = s.item[i] ?? 0;
+      if (s.store[i] !== ground || s.tile[i] !== tile || item <= prev) continue;
+      if (next === 0 || item < next) {
+        next = item;
+        units = 0;
+      }
+      if (item === next) units += s.qty[i] ?? 0;
+    }
+    if (next === 0 || ground === 0 || tile === NO_TILE) {
+      if (prev === 0) ctx.emit({ type: STORAGE_EVENTS.rejected, actors: [STORAGE_REJECT.notEnough], cause: null });
+      return;
+    }
+    applyMove(world, ctx, {
+      type: 'move',
+      from: t.ground,
+      to: t.carried,
+      item: s.itemIds[next - 1] ?? '',
+      qty: units,
+      x: cmd.x,
+      y: cmd.y,
+    });
+    // applyMove siempre emite: moved o rejected.
+    if (ctx.events[ctx.events.length - 1]?.type === STORAGE_EVENTS.rejected) return;
+    prev = next;
+  }
 }
