@@ -10,6 +10,8 @@ Factor de tolerancia en `pnpm check`: 1.5× (evita rojos por ruido del portátil
 | `updateFields` (olor + esporas, 64×64, doble buffer) | ≤ 0.6 ms | ≤ 1.5 ms | `fields.bench.ts` |
 | `updateZombies` (300 agentes con spatial hash) | ≤ 1.5 ms | ≤ 4 ms | `zombies.bench.ts` |
 | `updateFarm` (pasada horaria sobre 64×64, todo sembrado) | ≤ 0.3 ms | ≤ 0.8 ms | `farm.bench.ts` |
+| Tabla de agentes (1.000: integrar + 100 bajas + 100 altas) | ≤ 0.1 ms | ≤ 0.25 ms | `agents.bench.ts` |
+| Rejilla espacial (1.000 agentes: rebuild + 1.000 consultas r=3) | ≤ 0.5 ms | ≤ 1.25 ms | `spatial-hash.bench.ts` |
 | `evaluateTraps` (50 componentes) | ≤ 0.2 ms | ≤ 0.5 ms | `traps.bench.ts` |
 | Snapshot (serializar a ArrayBuffer) | ≤ 0.5 ms | ≤ 1.5 ms | `snapshot.bench.ts` |
 | Asignaciones por tick sostenidas | 0 objetos (≤ 250 B por hora de juego de doubles encajados por V8) | igual | `pnpm bench:alloc` (perfil de muestreo de heap, 120.000 ticks tras 300.000 de calentamiento) |
