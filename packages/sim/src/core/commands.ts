@@ -26,7 +26,11 @@ export type Command =
       readonly y: number;
     }
   /** Pone la estación a hacer la receta (ids de content); consume las entradas de la mochila. */
-  | { readonly type: 'process'; readonly station: string; readonly recipe: string };
+  | { readonly type: 'process'; readonly station: string; readonly recipe: string }
+  /** Vende `qty` unidades de la mochila al vendedor (ids de content), primero las más viejas. */
+  | { readonly type: 'sell'; readonly vendor: string; readonly item: string; readonly qty: number }
+  /** Refugiarse: dormir hasta el amanecer. Solo de noche (entre el atardecer y el amanecer). */
+  | { readonly type: 'sleep' };
 
 export type CommandType = Command['type'];
 
@@ -40,6 +44,8 @@ export const COMMAND_OPCODES: Readonly<Record<CommandType, number>> = {
   harvest: 5,
   move: 6,
   process: 7,
+  sell: 8,
+  sleep: 9,
 };
 
 /** Coordenada en u16; −1 (sin tile) viaja como 0xffff y vuelve como −1. */
@@ -77,6 +83,10 @@ export function commandPayloadSize(command: Command): number {
       return strSize(command.from) + strSize(command.to) + strSize(command.item) + 2 + 4;
     case 'process':
       return strSize(command.station) + strSize(command.recipe);
+    case 'sell':
+      return strSize(command.vendor) + strSize(command.item) + 2;
+    case 'sleep':
+      return 0;
     case 'till':
     case 'water':
     case 'harvest':
@@ -112,6 +122,12 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
       return o + 6;
     case 'process':
       return writeStr(view, writeStr(view, o, command.station), command.recipe);
+    case 'sell':
+      o = writeStr(view, writeStr(view, o, command.vendor), command.item);
+      view.setUint16(o, Math.max(0, Math.min(0xffff, Math.floor(command.qty))), true);
+      return o + 2;
+    case 'sleep':
+      return o;
   }
 }
 
@@ -155,6 +171,14 @@ export function readCommand(view: DataView, o: number): { command: Command; next
       const recipe = readStr(view, station.next);
       return { command: { type: 'process', station: station.value, recipe: recipe.value }, next: recipe.next };
     }
+    case 8: {
+      const vendor = readStr(view, o);
+      const item = readStr(view, vendor.next);
+      const qty = view.getUint16(item.next, true);
+      return { command: { type: 'sell', vendor: vendor.value, item: item.value, qty }, next: item.next + 2 };
+    }
+    case 9:
+      return { command: { type: 'sleep' }, next: o };
     default:
       return null;
   }

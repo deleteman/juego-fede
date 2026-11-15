@@ -13,6 +13,10 @@ export type Player = {
   /** Intención de movimiento saneada: finita y de longitud ≤ 1. */
   intentX: number;
   intentY: number;
+  /** Monedas (placeholder de la economía: el vendedor paga precio constante). */
+  coins: number;
+  /** 1 = refugiado y durmiendo hasta el amanecer: no se mueve y el host avanza a ráfagas. */
+  sleeping: number;
 };
 
 /** Sin evento (p. ej. antes del primer `season.start`); cabe en u32 para el guardado. */
@@ -42,7 +46,7 @@ export type World = {
 };
 
 export function createPlayer(): Player {
-  return { x: 0, y: 0, intentX: 0, intentY: 0 };
+  return { x: 0, y: 0, intentX: 0, intentY: 0, coins: 0, sleeping: 0 };
 }
 
 export function createWeather(): Weather {

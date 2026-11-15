@@ -7,8 +7,13 @@ export {
   writeSnapshot,
   readSnapshot,
   createFrame,
-  SNAPSHOT_BYTES,
+  copyFrame,
+  snapshotBytes,
   SNAPSHOT_VERSION,
+  FARM_FLAG,
+  SNAP_FLAG,
+  MAX_BACKPACK,
+  MAX_JOB_VIEWS,
   type SnapshotFrame,
 } from './core/snapshot';
 export { gameTime, createGameTime, type GameTime } from './core/time';
@@ -22,6 +27,8 @@ export type { Storage } from './world/storage';
 export { PROCESS_EVENTS } from './systems/processing';
 export { PROCESS_REJECT } from './systems/processing-commands';
 export type { Processing } from './world/processing';
+export { COMMERCE_EVENTS, COMMERCE_REJECT } from './systems/commerce';
+export { REST_EVENTS } from './systems/rest';
 export type { Farm } from './world/farm';
 export {
   CHRONICLE_TEMPLATES,

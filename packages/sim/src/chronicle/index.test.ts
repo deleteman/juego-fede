@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { SimEvent } from '../core/events';
 import { FARM_EVENTS, WITHER } from '../systems/farm';
 import { REJECT } from '../systems/farm-commands';
+import { COMMERCE_EVENTS, COMMERCE_REJECT } from '../systems/commerce';
 import { PROCESS_EVENTS } from '../systems/processing';
+import { REST_EVENTS } from '../systems/rest';
 import { PROCESS_REJECT } from '../systems/processing-commands';
 import { STORAGE_REJECT } from '../systems/storage-commands';
 import { STORAGE_EVENTS } from '../systems/storage-ops';
@@ -19,6 +21,8 @@ describe('chronicle', () => {
       ...Object.values(FARM_EVENTS),
       ...Object.values(STORAGE_EVENTS),
       ...Object.values(PROCESS_EVENTS),
+      ...Object.values(COMMERCE_EVENTS),
+      ...Object.values(REST_EVENTS),
     ]) {
       expect(CHRONICLE_TEMPLATES[type]).toBeDefined();
     }
@@ -35,6 +39,9 @@ describe('chronicle', () => {
     for (const reason of Object.values(STORAGE_REJECT)) samples.push(ev(STORAGE_EVENTS.rejected, [reason]));
     for (const type of Object.values(PROCESS_EVENTS)) samples.push(ev(type, [0, 0, 0, 2]));
     for (const reason of Object.values(PROCESS_REJECT)) samples.push(ev(PROCESS_EVENTS.rejected, [reason]));
+    for (const type of [...Object.values(COMMERCE_EVENTS), ...Object.values(REST_EVENTS)])
+      samples.push(ev(type, [0, 2, 6, 0]));
+    for (const reason of Object.values(COMMERCE_REJECT)) samples.push(ev(COMMERCE_EVENTS.rejected, [reason]));
     for (const e of samples) {
       const line = CHRONICLE_TEMPLATES[e.type]?.(e, CONTENT);
       const key = line?.key ?? '';

@@ -6,7 +6,7 @@ import { applyCommand, type World } from '../world/world';
 import { updateMovement } from './movement';
 
 // Golden de movement solo, 1.000 ticks, seed 7, wanderScript. Si cambia, el commit explica por qué.
-const GOLDEN_MOVEMENT = 3904706210;
+const GOLDEN_MOVEMENT = 303362457;
 
 function stepWith(world: World, dx: number, dy: number): void {
   applyCommand(world, { type: 'setMoveIntent', dx, dy });

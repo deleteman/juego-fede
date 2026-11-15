@@ -4,6 +4,7 @@ import { createEmitter, type Emit, type SimEvent } from './core/events';
 import { createRng, type Rng } from './core/rng';
 import { updateMovement } from './systems/movement';
 import { updateProcessing } from './systems/processing';
+import { updateRest } from './systems/rest';
 import { updateFarm } from './systems/farm';
 import { updateStorage } from './systems/storage';
 import { updateWeather } from './systems/weather';
@@ -31,6 +32,7 @@ export type System = (world: World, ctx: TickCtx) => void;
 export const SYSTEMS: readonly System[] = [
   updateMovement, // primero: el resto lee la posición ya actualizada
   updateWeather, // antes que farm/fields/zombies (cuando lleguen): leen la lluvia y el viento de este tick
+  updateRest, // tras weather: despierta en el tick del amanecer, el mismo en que se emite day.dawn
   updateFarm, // tras weather: la lluvia de esta hora moja antes de evaluar el crecimiento
   updateStorage, // tras farm: una pila en el suelo lee la humedad del tile ya actualizada
   updateProcessing, // tras storage: lo recién hecho no envejece en el tick en que sale

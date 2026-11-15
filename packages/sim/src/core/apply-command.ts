@@ -1,6 +1,8 @@
 // Efecto de cada comando sobre el World; se llama solo al inicio del tick.
 import { applyFarmCommand } from '../systems/farm-commands';
 import { applyProcess } from '../systems/processing-commands';
+import { applySell } from '../systems/commerce';
+import { applySleep } from '../systems/rest';
 import { applyMove } from '../systems/storage-commands';
 import type { TickCtx } from '../tick';
 import type { World } from '../world/world';
@@ -11,6 +13,7 @@ export function applyQueued(world: World, command: Command, ctx: TickCtx): void 
     case 'noop':
       return;
     case 'setMoveIntent': {
+      if (world.player.sleeping === 1) return; // dormido no se mueve
       // El input no es de fiar: sin NaN/Infinity y nunca más rápido que el joystick a fondo.
       let dx = Number.isFinite(command.dx) ? command.dx : 0;
       let dy = Number.isFinite(command.dy) ? command.dy : 0;
@@ -34,6 +37,12 @@ export function applyQueued(world: World, command: Command, ctx: TickCtx): void 
       return;
     case 'process':
       applyProcess(world, ctx, command);
+      return;
+    case 'sell':
+      applySell(world, ctx, command);
+      return;
+    case 'sleep':
+      applySleep(world, ctx);
       return;
   }
 }
