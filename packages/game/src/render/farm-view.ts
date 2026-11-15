@@ -1,0 +1,53 @@
+// Capas de cultivos y de pilas sobre el mapa: solo se reescriben los tiles que cambian entre snapshots.
+import type { Content } from '@barbecho/content';
+import { FARM_FLAG, type SnapshotFrame } from '@barbecho/sim';
+import type * as Phaser from 'phaser';
+import { cropFrame, farmFrames, NO_FRAME } from './farm-tiles';
+import { SHEET_KEY } from './sheet';
+
+/** Tinte de un cultivo con sed: amarillento, se lee de un vistazo. */
+const THIRSTY_TINT = 0xffd27a;
+
+export type FarmView = { update(frame: Readonly<SnapshotFrame>): void };
+
+/**
+ * Tilemap en blanco, alineado con el de Tiled: un mapa de Tiled no admite tilesets que no estén en su JSON,
+ * y la hoja combinada (Kenney + sprites propios) no lo está.
+ */
+export function createFarmView(scene: Phaser.Scene, content: Content, depth: number): FarmView {
+  const { width, height } = content.terrain;
+  const map = scene.make.tilemap({ width, height, tileWidth: 16, tileHeight: 16 });
+  const tileset = map.addTilesetImage(SHEET_KEY, SHEET_KEY, 16, 16, 0, 0);
+  if (tileset === null) throw new Error('no se pudo añadir la hoja combinada al mapa de la granja');
+  const crops = map.createBlankLayer('crops', tileset, 0, 0, width, height);
+  const piles = map.createBlankLayer('piles', tileset, 0, 0, width, height);
+  if (crops === null || piles === null) throw new Error('no se pudieron crear las capas de la granja');
+  crops.setDepth(depth);
+  piles.setDepth(depth + 0.1);
+  const frames = farmFrames(content);
+  // Lo último dibujado por tile; 0xff fuerza el primer dibujado.
+  const drawnCrop = new Uint8Array(width * height).fill(0xff);
+  const drawnFlags = new Uint8Array(width * height).fill(0xff);
+
+  return {
+    update(frame) {
+      for (let i = 0; i < width * height; i++) {
+        const crop = frame.farmCrop[i] ?? 0;
+        const flags = frame.farmFlags[i] ?? 0;
+        if (crop === drawnCrop[i] && flags === drawnFlags[i]) continue;
+        drawnCrop[i] = crop;
+        drawnFlags[i] = flags;
+        const x = i % width;
+        const y = (i - x) / width;
+        const f = cropFrame(frames, crop, flags);
+        if (f === NO_FRAME) crops.removeTileAt(x, y);
+        else {
+          const tile = crops.putTileAt(f, x, y);
+          tile.tint = (flags & FARM_FLAG.thirsty) !== 0 ? THIRSTY_TINT : 0xffffff;
+        }
+        if ((flags & FARM_FLAG.pile) !== 0) piles.putTileAt(frames.pile, x, y);
+        else piles.removeTileAt(x, y);
+      }
+    },
+  };
+}

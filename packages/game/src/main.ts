@@ -1,5 +1,6 @@
 // Punto de entrada del navegador: arranca la sim en su worker y Phaser con las cuatro escenas.
-import { CONTENT } from '@barbecho/content';
+import { CONTENT, createTranslator, resolveLocale } from '@barbecho/content';
+import { createDescriber } from '@barbecho/sim';
 import * as Phaser from 'phaser';
 import { BASE_HEIGHT, BASE_WIDTH, type App } from './app';
 import { startSim } from './bridge/start';
@@ -13,6 +14,7 @@ import { PreloadScene } from './scenes/preload';
 import { UiScene } from './scenes/ui';
 import { WorldScene } from './scenes/world';
 import { createFrameStats } from './ui/frame-stats';
+import { createFeed } from './ui/feed';
 import { createPerfRecorder } from './ui/perf-report';
 
 const query = new URLSearchParams(location.search);
@@ -27,6 +29,9 @@ const store = platformSaveStore();
 const NO_SAVE: SaveFiles = { current: null, backup: null };
 const files = devTools && query.has('new') ? NO_SAVE : await store.read().catch(() => NO_SAVE);
 const marks = document.body.dataset; // marcas para el smoke (tests/smoke)
+const t = createTranslator(CONTENT, resolveLocale(CONTENT, navigator.languages));
+const describe = createDescriber(t, CONTENT);
+const feed = createFeed();
 
 const client = startSim({
   seed,
@@ -38,6 +43,12 @@ const client = startSim({
   onLoaded: (source, day) => {
     marks['loaded'] = source;
     marks['loadedDay'] = String(day);
+  },
+  onEvents: (events) => {
+    for (const e of events) {
+      const line = describe(e);
+      if (line !== null) feed.push(line, performance.now());
+    }
   },
   onSave: (buf, rotate, day) => {
     store.write(buf, rotate).then(
@@ -55,6 +66,9 @@ const app: App = {
   orientation: createOrientation(nativeOrientationPort()),
   devTools,
   commit: import.meta.env.VITE_COMMIT ?? 'dev',
+  t,
+  describe,
+  feed,
 };
 
 const game = new Phaser.Game({

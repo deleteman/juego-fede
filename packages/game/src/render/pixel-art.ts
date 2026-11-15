@@ -1,0 +1,66 @@
+// Sprites propios de 16×16 para lo que no está en la hoja de Kenney. Una letra por píxel; '.' = transparente.
+// Se pintan en la fila extra de la hoja combinada (sheet.ts) y se usan con `custom:<id>` en content/data/config/render.json.
+
+export const PALETTE: Readonly<Record<string, string>> = {
+  y: '#f2c53d', // amarillo pétalo
+  o: '#d9822b', // naranja sombra de pétalo
+  b: '#6b4226', // marrón semillas
+  d: '#3d2516', // marrón oscuro
+  g: '#3fb862', // verde
+  k: '#1e6b3a', // verde oscuro
+  w: '#cfc6b8', // crema (como los iconos de Kenney)
+};
+
+export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
+  // Pipas de girasol: flor vista de frente, corazón de semillas.
+  sunflower: [
+    '................',
+    '......y..y......',
+    '...y..yyyy..y...',
+    '....yyyoyyyyy...',
+    '..yyyobbbbyyy...',
+    '...yybdbdbbyyy..',
+    '..yyobbdbdbbyy..',
+    '.yyyobdbdbdbyyy.',
+    '..yyobbdbdbbyy..',
+    '...yybdbdbbyyy..',
+    '..yyyobbbbyyy...',
+    '....yyyoyyyy....',
+    '...y..yyyy..y...',
+    '......y.gy......',
+    '........g.......',
+    '........k.......',
+  ],
+  // Biodiésel: bidón verde con asa y una gota.
+  biodiesel: [
+    '................',
+    '.....kkkkk......',
+    '....kk...kk.ww..',
+    '....k.....kww...',
+    '..kkkkkkkkkkkk..',
+    '..kggggggggggk..',
+    '..kgggggggwggk..',
+    '..kggggggwwwgk..',
+    '..kgggggwwwwgk..',
+    '..kgggggwwwwgk..',
+    '..kggggggwwggk..',
+    '..kggggggggggk..',
+    '..kggggggggggk..',
+    '..kkkkkkkkkkkk..',
+    '................',
+    '................',
+  ],
+};
+
+/** Pinta `sprite` en (x, y) de un contexto 2D, píxel a píxel. */
+export function paintSprite(ctx: CanvasRenderingContext2D, sprite: readonly string[], x: number, y: number): void {
+  for (let r = 0; r < sprite.length; r++) {
+    const row = sprite[r] ?? '';
+    for (let c = 0; c < row.length; c++) {
+      const color = PALETTE[row[c] ?? '.'];
+      if (color === undefined) continue;
+      ctx.fillStyle = color;
+      ctx.fillRect(x + c, y + r, 1, 1);
+    }
+  }
+}

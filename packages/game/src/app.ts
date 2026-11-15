@@ -1,7 +1,10 @@
 // Servicios compartidos entre escenas, creados una vez en main.ts y pasados por constructor.
+import type { Translate } from '@barbecho/content';
+import type { Describe } from '@barbecho/sim';
 import type { SimClient } from './bridge/client';
 import type { OrientationControl } from './platform/orientation';
 import type { RenderProbe } from './render/render-probe';
+import type { Feed } from './ui/feed';
 import type { FrameStats } from './ui/frame-stats';
 import type { PerfRecorder } from './ui/perf-report';
 
@@ -16,6 +19,11 @@ export type App = {
   readonly devTools: boolean;
   /** Commit del build (VITE_COMMIT) o 'dev'. */
   readonly commit: string;
+  /** Traductor del idioma elegido (navigator.languages → content.i18n). */
+  readonly t: Translate;
+  /** Texto de un evento para la Crónica del HUD. */
+  readonly describe: Describe;
+  readonly feed: Feed;
 };
 
 /** Resolución base (ADR 0001 / reglas de game): no cambiar sin ADR. */

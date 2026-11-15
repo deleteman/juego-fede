@@ -5,6 +5,7 @@ import { intentChanged, keysVector, STICK_RADIUS, stickVector, type Vec } from '
 import type { WorkerStats } from '../bridge/protocol';
 import { shareText } from '../platform/share';
 import { createFrameSummary } from '../ui/frame-stats';
+import { createHud, type Hud } from '../ui/hud';
 import { deviceName } from '../ui/perf-report';
 
 const BUTTON = { x: BASE_WIDTH - 44, y: BASE_HEIGHT - 44, r: 22 } as const;
@@ -27,6 +28,7 @@ export class UiScene extends Phaser.Scene {
   private debug!: Phaser.GameObjects.Text;
   private measure!: Phaser.GameObjects.Text;
   private lastDebug = 0;
+  private hud!: Hud;
   private lastStats: WorkerStats | null = null;
   private wasRecording = false;
   /** Segundos restantes mostrados, o -1 (sin informe) / -2 (con informe); NaN fuerza el primer pintado. */
@@ -39,6 +41,7 @@ export class UiScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.hud = createHud(this, this.app);
     this.base = this.add.circle(0, 0, STICK_RADIUS, 0xffffff, 0.12).setVisible(false);
     this.knob = this.add.circle(0, 0, 9, 0xffffff, 0.35).setVisible(false);
     this.button = this.add.circle(BUTTON.x, BUTTON.y, BUTTON.r, 0xffffff, 0.15);
@@ -172,6 +175,7 @@ export class UiScene extends Phaser.Scene {
       this.sent.x = this.intent.x;
       this.sent.y = this.intent.y;
     }
+    this.hud.update(this.app.client.latest(), performance.now());
     if (this.app.devTools) this.updatePerf(performance.now());
     if (this.debug.visible && time - this.lastDebug >= DEBUG_REFRESH_MS) {
       this.lastDebug = time;
