@@ -11,16 +11,20 @@ import { WorldScene } from './scenes/world';
 import { createFrameStats } from './ui/frame-stats';
 import { createPerfRecorder } from './ui/perf-report';
 
-const seed = Number(new URLSearchParams(location.search).get('seed') ?? 7) >>> 0;
+const query = new URLSearchParams(location.search);
+const seed = Number(query.get('seed') ?? 7) >>> 0;
+// En el APK de pruebas `pnpm mobile:apk` lo activa con VITE_DEVTOOLS=1.
+const devTools = import.meta.env.DEV || import.meta.env.VITE_DEVTOOLS === '1';
+// `?timescale=200` acelera el reloj de la sim (un día en ~3 s); solo con devTools.
+const timescale = devTools ? Number(query.get('timescale') ?? 1) || 1 : 1;
 
 const app: App = {
-  client: startSim(seed),
+  client: startSim(seed, timescale),
   frameStats: createFrameStats(),
   probe: createRenderProbe(),
   perf: createPerfRecorder(),
   orientation: createOrientation(nativeOrientationPort()),
-  // En el APK de pruebas `pnpm mobile:apk` lo activa con VITE_DEVTOOLS=1.
-  devTools: import.meta.env.DEV || import.meta.env.VITE_DEVTOOLS === '1',
+  devTools,
   commit: import.meta.env.VITE_COMMIT ?? 'dev',
 };
 

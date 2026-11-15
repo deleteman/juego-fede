@@ -23,6 +23,8 @@ export type SimClient = {
 
 export type ClientOptions = {
   seed: number;
+  /** Multiplicador del reloj de la sim (1 = 10 Hz). Solo devTools lo sube. */
+  timescale?: number;
   now: () => number;
   onSnapshot?: (frame: Readonly<SnapshotFrame>) => void;
 };
@@ -69,7 +71,7 @@ export function createSimClient(port: Port, options: ClientOptions): SimClient {
     post({ kind: 'recycle', buf: msg.buf }, [msg.buf]);
   };
 
-  post({ kind: 'init', seed: options.seed });
+  post({ kind: 'init', seed: options.seed, timescale: options.timescale ?? 1 });
 
   return {
     send: (command) => post({ kind: 'command', command }),

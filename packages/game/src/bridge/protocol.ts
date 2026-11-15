@@ -3,9 +3,12 @@ import type { Command } from '@barbecho/sim';
 
 export const TICK_HZ = 10;
 export const TICK_MS = 1000 / TICK_HZ;
+/** Tope de `?timescale=`: 1.000× son 10.000 ticks/s, un día en 0,6 s. */
+export const MAX_TIMESCALE = 1000;
 
 export type ToWorker =
-  | { readonly kind: 'init'; readonly seed: number }
+  /** `timescale` > 1 solo en builds con devTools (`?timescale=`): acelera el reloj de la sim. */
+  | { readonly kind: 'init'; readonly seed: number; readonly timescale: number }
   | { readonly kind: 'command'; readonly command: Command }
   /** Devuelve un buffer de snapshot ya leído al pool del worker. */
   | { readonly kind: 'recycle'; readonly buf: ArrayBuffer };

@@ -28,7 +28,8 @@ export type SimHost = {
   readonly stats: () => HostStats;
 };
 
-export function createSimHost(port: Port, seed: number, content: SimContent): SimHost {
+/** `ticksPerStats`: cada cuántos ticks se publican las métricas (TICK_HZ = una vez por segundo a 1×). */
+export function createSimHost(port: Port, seed: number, content: SimContent, ticksPerStats = TICK_HZ): SimHost {
   const world = createWorld(seed);
   const ctx = createCtx(world, content);
   const free: ArrayBuffer[] = [];
@@ -74,7 +75,7 @@ export function createSimHost(port: Port, seed: number, content: SimContent): Si
       const ms = performance.now() - t0;
       tickMsSum += ms;
       if (ms > tickMsMax) tickMsMax = ms;
-      if (++sinceStats === TICK_HZ) publishStats();
+      if (++sinceStats === ticksPerStats) publishStats();
       let buf = free.pop();
       if (buf === undefined) {
         if (allocated >= MAX_BUFFERS) {

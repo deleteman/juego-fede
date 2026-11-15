@@ -1,3 +1,4 @@
+import { CONTENT } from '@barbecho/content';
 import * as Phaser from 'phaser';
 import { SCENES, TILE, type App } from '../app';
 import { createRenderFrame } from '../bridge/client';
@@ -12,6 +13,7 @@ const DEPTH = { ground: 0, objects: 1, player: 2, occlusion: 3 } as const;
 export class WorldScene extends Phaser.Scene {
   private readonly frame = createRenderFrame();
   private player!: Phaser.GameObjects.Sprite;
+  private day = -1;
 
   constructor(private readonly app: App) {
     super(SCENES.world);
@@ -32,11 +34,20 @@ export class WorldScene extends Phaser.Scene {
     cam.startFollow(this.player, true);
   }
 
+  /** Día de juego en `<body data-day>` para el smoke; solo escribe en el DOM cuando cambia. */
+  private markDay(tick: number): void {
+    const day = Math.floor(tick / CONTENT.config.ticksPerDay);
+    if (day === this.day) return;
+    this.day = day;
+    document.body.dataset['day'] = String(day);
+  }
+
   override update(_time: number, delta: number): void {
     const now = performance.now();
     if (this.app.client.sample(now, this.frame)) {
       // Marca para el smoke (tests/smoke): ms desde la navegación hasta el primer frame con mundo.
       document.body.dataset['firstFrame'] ??= String(Math.round(now));
+      this.markDay(this.frame.tick);
       // Posición en tiles → píxeles; el sprite está centrado en su tile.
       this.player.setPosition(this.frame.playerX * TILE + TILE / 2, this.frame.playerY * TILE + TILE / 2);
     }
