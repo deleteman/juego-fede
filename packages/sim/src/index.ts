@@ -36,6 +36,7 @@ export {
   type ChronicleParam,
   type ChronicleTemplate,
 } from './chronicle/index';
+export { createDescriber, type Describe } from './chronicle/describe';
 export type { Command } from './core/commands';
 export type { SimEvent, EventId, EventInput } from './core/events';
 export type { Rng, RngStream } from './core/rng';

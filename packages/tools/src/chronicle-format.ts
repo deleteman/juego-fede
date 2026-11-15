@@ -1,21 +1,7 @@
 // Crónica en texto plano: cada evento traducido con su plantilla y su cadena de causas.
-import type { Content, Translate } from '@barbecho/content';
-import { CHRONICLE_TEMPLATES, createGameTime, gameTime, type SimEvent } from '@barbecho/sim';
+import { createGameTime, gameTime, type Describe, type SimEvent } from '@barbecho/sim';
 
-/** Texto de un evento, o null si no tiene plantilla (se muestra su tipo). */
-export type Describe = (event: SimEvent) => string | null;
-
-/** Traduce con las plantillas de la sim; los parámetros `{ key }` se traducen a su vez. */
-export function createDescriber(t: Translate, content: Content): Describe {
-  return (event) => {
-    const line = CHRONICLE_TEMPLATES[event.type]?.(event, content);
-    if (line === undefined) return null;
-    const params: Record<string, string | number> = {};
-    for (const [name, value] of Object.entries(line.params))
-      params[name] = typeof value === 'object' ? t(value.key) : value;
-    return t(line.key, params);
-  };
-}
+export { createDescriber, type Describe } from '@barbecho/sim';
 
 /** Cuántos eslabones de causa se muestran antes de cortar con "…". */
 export const MAX_CHAIN = 5;
