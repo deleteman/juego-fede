@@ -13,6 +13,7 @@ paths:
 - Overlay de debug (tecla F3 o tres dedos): fps, ms de render, ms de tick, agentes, draw calls, memoria. Siempre disponible en builds de desarrollo.
 - Shaders solo en `src/render/shaders`, solo para noche y luces. Nada de lógica en shaders.
 - Textos visibles desde `content/text`; ningún string de juego en código.
+- Todo texto de UI de largo variable se sujeta dentro de los 480×270 base al cambiar (centrado si cabe, pegado al margen si no).
 - Audio por `src/audio` (capa propia sobre WebAudio): desbloqueo con el primer toque, pools de fuentes, ducking. No llamar a WebAudio directamente desde escenas.
 - Cada escena tiene un smoke en `tests/smoke` que la abre y comprueba que no hay errores de consola.
 - La orientación la pide cada escena con `app.orientation.set()` al arrancar: World en horizontal; el menú puede ir en vertical.
