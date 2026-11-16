@@ -8,6 +8,7 @@ Diseño en `docs/gdd.md`, especificación técnica en `docs/tecnica.md`, plan po
 1. El apocalipsis ya pasó: los zombies son clima, no terror.
 2. Todo deja huella: cada acción alimenta sistemas visibles en el mapa.
 3. Cuidar es progresar: el poder viene de producir y dar, no de matar.
+4. Todo responde al tacto: cada interacción con un sistema tiene feedback diegético (partículas, ondas, huellas) en el mundo, no en la UI.
 
 Transversal: cero misiones escritas; todo desbloqueo es un verbo, no un número; cada sistema toca al menos a otros dos.
 

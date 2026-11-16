@@ -10,11 +10,12 @@ Barbecho es un juego cozy de granja, exploración y facciones ambientado quince 
 
 **El apocalipsis ya pasó.** No es un juego de sobrevivir al colapso: la naturaleza se comió las ciudades, los zombies son casi un fenómeno natural y la pregunta es qué mundo construimos sobre las ruinas. Esa premisa permite lo cozy sin perder las apuestas.
 
-Tres pilares que resuelven cualquier duda de diseño:
+Cuatro pilares que resuelven cualquier duda de diseño:
 
 - **El apocalipsis ya pasó.** Los zombies son clima, no terror.
 - **Todo deja huella.** Cada acción alimenta sistemas que se ven en el mapa.
 - **Cuidar es progresar.** El poder viene de lo que produces y a quién se lo das, no de a cuántos matas.
+- **Todo responde al tacto.** Cada interacción con un sistema se contesta en el mundo con feedback diegético: partículas, ondas, huellas, humo. Pisar un charco lo ondula y deja huellas de agua que se secan; el fuego chispea y deja ceniza; la cal levanta polvo. Si una acción cambia un sistema y no se ve en el sitio donde ocurrió, no está terminada.
 
 **Público y tono.** Jugador objetivo de 14 años, tono PEGI 12-16. Violencia estilizada (los zombies se deshacen en esporas, sin sangre), pérdida de colonos posible pero con avisos, y temas maduros en las facciones.
 

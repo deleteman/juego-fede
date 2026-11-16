@@ -4,7 +4,7 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 
 **Hecho:** 2.5a Micelio (f7ede4c, arreglo de visibilidad 59acb84): `systems/mycelium.ts` (pasada horaria hacia un objetivo por casilla; nodos de a uno), `world/mycelium.ts`, `config/mycelium.json`, guardado v11, snapshot v5 con `NODE_CROP`, invariantes de rango y de media del primer verano (≤ 37), nodo violeta en la vista, línea de nodos en el overlay F3. La 2.5 sigue abierta (casilla sin marcar).
 
-**Siguiente:** 2.5b Cal y fuego: comandos `lime` e `ignite` (artículos `lime` y `matches` del buhonero, se gastan), fuego por casilla que se propaga por hierba (`meadow`), madera y cultivos con el viento (`ctx.rng.for('fire')`), quema esporas, emite luz y sonido; cadena `fire.ignited → fire.spread → crop.burned` en la Crónica. Hecho cuando un test enciende a barlovento del trigo y la Crónica dice que se quemó; entonces se marca la 2.5.
+**Siguiente:** 2.5b Cal y fuego: comandos `lime` e `ignite` (artículos `lime` y `matches` del buhonero, se gastan), fuego por casilla que se propaga por hierba (`meadow`), madera y cultivos con el viento (`ctx.rng.for('fire')`), quema esporas, emite luz y sonido; cadena `fire.ignited → fire.spread → crop.burned` en la Crónica. Lleva sus efectos diegéticos (chispas, humo y ceniza; polvo de cal; esporas al brotar un nodo) por el pilar 4. Hecho cuando un test enciende a barlovento del trigo y la Crónica dice que se quemó, y los efectos se ven; entonces se marca la 2.5. Después, la 2.5c (Leer el suelo).
 
 **Decisiones vigentes:**
 - Cal y cerillas se compran al buhonero y, cuando haya exploración, también aparecen en edificios abandonados (pedido de Fernando): modelarlos como objetos normales, sin exclusividad de tienda.
