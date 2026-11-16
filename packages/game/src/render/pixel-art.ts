@@ -15,6 +15,8 @@ export const PALETTE: Readonly<Record<string, string>> = {
   a: '#4a4440', // ceniza
   c: '#2a2624', // carbón
   m: '#ece8dc', // cal
+  e: '#c8321e', // llama roja
+  h: '#fff2b0', // corazón de la llama
 };
 
 export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
@@ -93,6 +95,61 @@ export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
     'm.m....m....m.m.',
     '...m.m....m.....',
     '.m.....m..m...m.',
+  ],
+  // Llamas: tres poses que se alternan; el corazón claro abajo y las lenguas rojas arriba.
+  'flame-a': [
+    '................',
+    '.......e........',
+    '......ee........',
+    '......eo....e...',
+    '.....eoo...ee...',
+    '..e..eoy...eo...',
+    '..ee.eoye.eoo...',
+    '..eoeeoyyeeoye..',
+    '.eeoooyyyoooye..',
+    '.eoooyyhyyoyyoe.',
+    '.eooyyhhhyyyyoe.',
+    'eeoyyyhhhhyyhoee',
+    'eoyyhhhhhhhhhyoe',
+    'eoyyhhhhhhhhyyoe',
+    '.eooyyyyyyyyooe.',
+    '..eeeoooooooee..',
+  ],
+  'flame-b': [
+    '................',
+    '..........e.....',
+    '...e......ee....',
+    '...ee....eoe....',
+    '...eoe...eoe....',
+    '...eoe..eooe..e.',
+    '..eooe..eoyoe.e.',
+    '..eoyoeeeoyoeeo.',
+    '.eeoyyooooyyoeoe',
+    '.eooyyyyhyyyooe.',
+    '.eoyyhhhhhyyyoe.',
+    'eeoyyhhhhhhyyoee',
+    'eoyyhhhhhhhhyyoe',
+    'eoyhhhhhhhhhhyoe',
+    '.eooyyyyyyyyooe.',
+    '..eeeoooooooee..',
+  ],
+  'flame-c': [
+    '................',
+    '.....e..........',
+    '.....ee.....e...',
+    '....eoe....ee...',
+    '....eoe...eoe...',
+    '.e..eooe..eoe...',
+    '.ee.eoyoe.eooe..',
+    '.eoeeoyyeeooye..',
+    '.eooooyyooyyye..',
+    'eeoyyyhyyyyhyoe.',
+    'eooyyhhhhyhhyoe.',
+    'eoyyhhhhhhhhyoee',
+    'eoyhhhhhhhhhhyoe',
+    'eoyyhhhhhhhhyyoe',
+    '.eooyyyyyyyyooe.',
+    '..eeeoooooooee..',
   ],
   // Biodiésel: bidón verde con asa y una gota.
   biodiesel: [

@@ -22,6 +22,7 @@ export const renderSchema = z
     withered: frameRef.describe('Restos de un cultivo marchito, sobre la tierra apelmazada hasta volver a labrar'),
     ash: frameRef.describe('Suelo quemado: ceniza tras el fuego (y, teñido, la casilla mientras arde)'),
     limed: frameRef.describe('Suelo encalado mientras dura la cal'),
+    flames: z.tuple([frameRef, frameRef, frameRef]).describe('Llamas sobre una casilla ardiendo; se alternan en bucle'),
     crops: z
       .record(
         z.string(),

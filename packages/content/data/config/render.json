@@ -11,6 +11,7 @@
   "withered": "tiny-farm:67",
   "ash": "custom:ash",
   "limed": "custom:limed",
+  "flames": ["custom:flame-a", "custom:flame-b", "custom:flame-c"],
   "crops": {
     "wheat": { "growing": ["tiny-farm:52", "tiny-farm:64", "tiny-farm:65"], "ready": "tiny-farm:66" },
     "tomato": { "growing": ["tiny-farm:16", "tiny-farm:40", "tiny-farm:41"], "ready": "tiny-farm:42" },
