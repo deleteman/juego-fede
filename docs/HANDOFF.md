@@ -2,9 +2,9 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 2.3 Errantes (cb4b18f): máquina de estados en `systems/zombies.ts` (+ `zombies-sense.ts`), verbo «silbar» (`whistle`), guardado v9, snapshot v4 con agentes, render provisional en `render/agents-view.ts`. Test del hito: un silbido agrupa ≥15 de 20 errantes a <4 tiles en 600 ticks. Bench 0,13 / 1,5 ms; tick 0,155 ms; alloc 197 B/hora. Casilla del plan SIN marcar: falta que Fernando lo vea en el teléfono (APK `dist-apk/barbecho-cb4b18f-dirty.apk`).
+**Hecho:** 2.3 Errantes (cb4b18f): máquina de estados en `systems/zombies.ts` (+ `zombies-sense.ts`), verbo «silbar» (`whistle`), guardado v9, snapshot v4 con agentes, render provisional en `render/agents-view.ts`. Test del hito: un silbido agrupa ≥15 de 20 errantes a <4 tiles en 600 ticks. Bench 0,13 / 1,5 ms; tick 0,155 ms; alloc 197 B/hora. En el teléfono (2026-11-16), con 300 errantes persiguiendo y en corro: tick 0,7–1,2 ms, render 3,2 ms, 60 fps, 5 draw calls, 0 snapshots saltados.
 
-**Siguiente:** si en el teléfono va bien, marcar 2.3 en `docs/plan.md` y seguir con 2.4 (Gritón y hordas). Si no, ajustar `data/config/zombies.json` (commit `content:`).
+**Siguiente:** 2.4 Gritón y hordas emergentes: el Gritón emite con `emitSound` desde su sistema y el rebaño ya existe (`ZSTATE.herd`); falta la regla de horda y el invariante «al menos una horda por estación».
 
 **Decisiones vigentes:**
 - Prioridad de sentidos: ver > oír > oler > rebaño; caduca a `memoryTicks`. El rebaño copia `memT` del vecino (no lo refresca), así que se disuelve solo. Solo se unen al rebaño los que derivan, y solo copian a quien investiga o persigue (no a otro del rebaño).
