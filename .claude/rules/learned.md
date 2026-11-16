@@ -10,3 +10,4 @@ Una línea por regla, imperativa: qué hacer la próxima vez, no qué pasó. Má
 - [2026-11-15] Inspecciona PNG, sprites y capturas en un subagente que devuelva solo texto (índices, tamaños, coordenadas); nunca leas imágenes en el hilo principal. (contexto y tokens)
 - [2026-11-15] Empieza cada tarea con `/fase X.Y` en una sesión limpia y ciérrala con `/fase cerrar`; nunca encadenes dos tareas en la misma sesión. (contexto y tokens)
 - [2026-11-15] Cierra cada tarea con una sección "Para probar": pasos numerados (comando, URL, gestos) y qué debería verse en el juego; si no hay nada nuevo, dilo en una línea. (cierre de tarea)
+- [2026-11-16] Antes de escribir "Para probar" de algo visual, comprueba headless que aparece con el seed por defecto del juego (o da la URL con `?new=1&seed=N`) y que no cae en un tile tapado por una estructura. (nodos invisibles 2.5a)
