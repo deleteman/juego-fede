@@ -17,5 +17,6 @@ paths:
 - Complejidad por tick: O(agentes) u O(celdas). Vecinos siempre por `core/spatial-hash.ts`; nada O(n²).
 - Test obligatorio por sistema: casos unitarios con builders de `tests/builders.ts` + determinismo (mismo seed ⇒ mismo `hashWorld` a 1.000 ticks).
 - En bucles por agente, pasa a las funciones filas, enteros o arrays (`queryNear`, `loudestFrom`, `wallsBetweenTiles`) y devuelve por `out`; nunca doubles sueltos, `Math.hypot` ni `rng.nextFloat()`: V8 los encaja en cada llamada. `pnpm bench:alloc` lo detecta. (reincidente: 2.2 y 2.3)
+- En pasadas por casilla: copia typed arrays a mano (no `TypedArray.prototype.set`), recorta con `Math.min/max` (no ternarios entre un double y un número de content), lee `terrain.*` desde typed arrays precalculados y tira de `rng.nextU32()` una vez por decisión, no por casilla; los cuatro encajan doubles. (micelio 2.5a)
 - Hot paths (`fields`, `zombies`, `spatial-hash`, `traps`) llevan `*.bench.ts` con presupuesto de `docs/PERF-BUDGETS.md`.
 - La API pública es `src/index.ts`: `createWorld`, `tick`, `applyCommand`, `snapshot`, `serialize`, `deserialize`. `game` y `tools` no importan nada más.
