@@ -1,4 +1,6 @@
 // Crónica de los zombies y de lo que el jugador hace para moverlos. Una línea por grupo y tick, no por zombie.
+import { GRITON_EVENTS } from '../../systems/griton';
+import { HORDE_EVENTS } from '../../systems/horde';
 import { WHISTLE_EVENTS } from '../../systems/whistle';
 import { ZOMBIE_EVENTS } from '../../systems/zombies';
 import type { ChronicleTemplate } from '../template';
@@ -14,4 +16,7 @@ export const ZOMBIE_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
   [ZOMBIE_EVENTS.smelled]: counted('chronicle.zombies.smelled'),
   [ZOMBIE_EVENTS.sighted]: counted('chronicle.zombies.sighted'),
   [ZOMBIE_EVENTS.herded]: counted('chronicle.zombies.herded'),
+  [GRITON_EVENTS.screamed]: () => ({ key: 'chronicle.zombies.screamed', params: {} }),
+  // Sin plural: una horda nunca es de uno (horde.minAgents ≥ 2).
+  [HORDE_EVENTS.formed]: (e) => ({ key: 'chronicle.zombies.horde', params: { count: e.actors[0] ?? 0 } }),
 };

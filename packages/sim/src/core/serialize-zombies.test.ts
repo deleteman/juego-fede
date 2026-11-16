@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { TEST_CONTENT, worldWith } from '../../tests/builders';
 import { createCtx, tick } from '../tick';
 import { removeAgent, spawnAgent } from '../world/agents';
-import { createZombies, emptyZombies } from '../world/zombies';
+import { createZombies, emptyZombies, type Zombies } from '../world/zombies';
 import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
-import { deserialize, serialize } from './serialize';
+import { deserialize, SCHEMA_VERSION, serialize } from './serialize';
 
 const coord = fc.double({ min: 0, max: 64, noNaN: true });
 
@@ -17,6 +17,19 @@ function asV8(buf: ArrayBuffer, zombieBytes: number, zombiesAt: number): ArrayBu
   out.set(src.subarray(zombiesAt + zombieBytes), zombiesAt);
   new DataView(out.buffer).setUint16(4, 8, true);
   return out.buffer;
+}
+
+/** Bloque v9 de `z`: el actual sin lastHorde en la cabecera ni memC/timer al final de cada fila. */
+function asV9Block(z: Zombies): DataView {
+  const v10 = new Uint8Array(zombiesBytes(z));
+  writeZombies(new DataView(v10.buffer), 0, z);
+  const out = new Uint8Array(v10.byteLength - 4 - z.agents.count * 8);
+  out.set(v10.subarray(0, 13));
+  let src = 17;
+  let dst = 13;
+  for (let i = 0; i < z.agents.count; i++, src += 42, dst += 34) out.set(v10.subarray(src, src + 34), dst);
+  out.set(v10.subarray(src), dst);
+  return new DataView(out.buffer);
 }
 
 describe('serialize-zombies', () => {
@@ -32,11 +45,14 @@ describe('serialize-zombies', () => {
           for (let i = 0; i < z.agents.count; i++) {
             z.agents.state[i] = i % 4;
             z.agents.memT[i] = i * 7;
+            z.agents.memC[i] = i * 3;
+            z.agents.timer[i] = i * 11;
           }
           z.seeded = 1;
+          z.lastHorde = 42;
           const view = new DataView(new ArrayBuffer(zombiesBytes(z)));
           expect(writeZombies(view, 0, z)).toBe(view.byteLength);
-          const read = readZombies(view, 0);
+          const read = readZombies(view, 0, SCHEMA_VERSION);
           expect(read.next).toBe(view.byteLength);
           expect(read.zombies).toEqual(z);
         },
@@ -50,7 +66,24 @@ describe('serialize-zombies', () => {
     const view = new DataView(new ArrayBuffer(zombiesBytes(z)));
     writeZombies(view, 0, z);
     view.setUint32(9, 3, true);
-    expect(() => readZombies(view, 0)).toThrow(RangeError);
+    expect(() => readZombies(view, 0, SCHEMA_VERSION)).toThrow(RangeError);
+  });
+
+  it('migra un bloque v9 con causas, relojes y última horda a cero', () => {
+    const z = createZombies(TEST_CONTENT);
+    spawnAgent(z.agents, 0, 3, 4);
+    spawnAgent(z.agents, 1, 5, 6);
+    z.agents.memT[1] = 9;
+    z.agents.memC[1] = 7;
+    z.agents.timer[1] = 8;
+    z.lastHorde = 5;
+    const view = asV9Block(z);
+    const read = readZombies(view, 0, 9);
+    expect(read.next).toBe(view.byteLength);
+    z.agents.memC[1] = 0;
+    z.agents.timer[1] = 0;
+    z.lastHorde = 0;
+    expect(read.zombies).toEqual(z);
   });
 
   it('migra un guardado v8 sin zombies y siembra la población en el primer tick', () => {
@@ -62,7 +95,10 @@ describe('serialize-zombies', () => {
     const result = deserialize(old);
     if (!result.ok) throw new Error(result.reason);
     expect(result.world.zombies).toEqual(emptyZombies());
-    const content = { ...TEST_CONTENT, zombies: { ...TEST_CONTENT.zombies, spawn: { count: 5, minDistanceTiles: 0 } } };
+    const content = {
+      ...TEST_CONTENT,
+      zombies: { ...TEST_CONTENT.zombies, spawn: { count: 5, minDistanceTiles: 0, gritones: 0 } },
+    };
     const ctx = createCtx(result.world, content);
     expect(result.world.zombies.agents.capacity).toBe(content.zombies.capacity);
     tick(result.world, ctx);

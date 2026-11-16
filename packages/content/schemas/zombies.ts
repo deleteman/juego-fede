@@ -23,6 +23,22 @@ const erranteSchema = z
   })
   .describe('Errante: lento, deriva hacia el micelio y sigue estímulos');
 
+const gritonSchema = z
+  .strictObject({
+    loudness: z.number().positive().describe('Volumen del grito (mismo campo de sonido que el silbido)'),
+    cooldownTicks: z.int().positive().describe('Ticks mínimos entre dos gritos del mismo Gritón'),
+  })
+  .describe('Gritón: se mueve y percibe como un Errante, pero al ver al jugador grita');
+
+const hordeSchema = z
+  .strictObject({
+    minAgents: z
+      .int()
+      .min(2)
+      .describe('Zombies que tienen que compartir un mismo estímulo para que la Crónica lo cuente como horda'),
+  })
+  .describe('Cuándo un grupo de zombies es una horda (no es una entidad: solo se observa)');
+
 export const zombiesSchema = z
   .strictObject({
     capacity: z.int().positive().max(65536).describe('Máximo de zombies vivos en la región activa'),
@@ -30,10 +46,13 @@ export const zombiesSchema = z
     spawn: z
       .strictObject({
         count: z.int().min(0).describe('Errantes que aparecen al empezar la partida'),
+        gritones: z.int().min(0).describe('Gritones que aparecen al empezar la partida, además de los errantes'),
         minDistanceTiles: z.number().min(0).describe('Distancia mínima al jugador al aparecer'),
       })
       .describe('Población inicial de la región'),
     errante: erranteSchema,
+    griton: gritonSchema,
+    horde: hordeSchema,
   })
   .describe('Parámetros de los zombies (data/config/zombies.json)');
 

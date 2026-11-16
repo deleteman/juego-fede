@@ -9,23 +9,25 @@ export const ZSTATE = { drift: 0, investigate: 1, chase: 2, herd: 3 } as const;
 export type ZState = (typeof ZSTATE)[keyof typeof ZSTATE];
 
 /** Tipos de zombie (`AgentTable.kind`). */
-export const ZKIND = { errante: 0 } as const;
+export const ZKIND = { errante: 0, griton: 1 } as const;
 
 export type Zombies = {
   agents: AgentTable;
   /** 1 = la población inicial ya apareció (no vuelve a aparecer al cargar). */
   seeded: number;
+  /** Id + 1 de la causa de la última horda avisada (0 = ninguna): los ids crecen, así que cada estímulo avisa una vez. */
+  lastHorde: number;
 };
 
 type ZombiesContent = Pick<Content, 'zombies'>;
 
 export function createZombies(content: ZombiesContent): Zombies {
-  return { agents: createAgentTable(content.zombies.capacity), seeded: 0 };
+  return { agents: createAgentTable(content.zombies.capacity), seeded: 0, lastHorde: 0 };
 }
 
 /** Guardados anteriores a los zombies (v < 9): tabla mínima que `ensureZombies` sustituye. */
 export function emptyZombies(): Zombies {
-  return { agents: createAgentTable(1), seeded: 0 };
+  return { agents: createAgentTable(1), seeded: 0, lastHorde: 0 };
 }
 
 /** Guardados v < 9 cargan sin tabla real: se crea con la capacidad de content al ligarlos. */
@@ -46,6 +48,10 @@ export type ZombieScratch = {
   readonly loud: Float64Array;
   /** Salida de los gradientes: (x, y) del centro de la celda elegida y la diferencia con la propia. */
   readonly step: Float64Array;
+  /** Regla de horda: causas (memC) distintas de este tick, cuántos las comparten y la suma de sus (x, y). */
+  readonly groupCause: Int32Array;
+  readonly groupCount: Int32Array;
+  readonly groupSum: Float64Array;
 };
 
 const scratches = new WeakMap<AgentTable, ZombieScratch>();
@@ -62,6 +68,10 @@ export function zombieScratch(t: AgentTable, content: Pick<Content, 'zombies' | 
     at: new Float64Array(2),
     loud: new Float64Array(2),
     step: new Float64Array(3),
+    // Tantos grupos como pulsos simultáneos: cada causa viva nació de un pulso.
+    groupCause: new Int32Array(content.fields.sound.maxPulses),
+    groupCount: new Int32Array(content.fields.sound.maxPulses),
+    groupSum: new Float64Array(content.fields.sound.maxPulses * 2),
   };
   scratches.set(t, s);
   return s;

@@ -1,5 +1,5 @@
 // Guardado binario little-endian con versión (ADR 0002).
-// v9: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
+// v10: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
 //     · player (x, y, intentX, intentY) 4×f64
 //     · weather (precip u8 · windDir u8 · seasonEvent u32)
 //     · farm (ver serialize-farm.ts) · storage (ver serialize-storage.ts)
@@ -7,6 +7,7 @@
 //     · fields (ver serialize-fields.ts) · zombies (ver serialize-zombies.ts)
 //     · rngCount u16 · [nameLen u8 · name ascii · 4×u32]* (ordenado por nombre)
 //     · cmdCount u32 · [opcode u8 · payload]*
+// v9: igual que v10 con el bloque zombies sin causas, relojes ni última horda (ver serialize-zombies.ts).
 // v8: igual que v9 sin el bloque zombies (carga sin zombies ni población sembrada; aparecen en el primer tick).
 // v7: igual que v8 sin el bloque fields (carga con campos 0×0; createCtx los crea vacíos).
 // v6: igual que v7 sin el bloque life (0 monedas, despierto).
@@ -29,7 +30,7 @@ import { processingBytes, readProcessing, writeProcessing } from './serialize-pr
 import { readStorage, storageBytes, writeStorage } from './serialize-storage';
 import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 const LIFE_BYTES = 5;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
@@ -201,7 +202,7 @@ function readBody(view: DataView, version: number): DeserializeResult {
   }
   let zombies = emptyZombies();
   if (version >= 9) {
-    const read = readZombies(view, o);
+    const read = readZombies(view, o, version);
     zombies = read.zombies;
     o = read.next;
   }
@@ -239,6 +240,7 @@ const READERS: Readonly<Record<number, (view: DataView) => DeserializeResult>> =
   7: (view) => readBody(view, 7),
   8: (view) => readBody(view, 8),
   9: (view) => readBody(view, 9),
+  10: (view) => readBody(view, 10),
 };
 
 export function deserialize(buf: ArrayBuffer): DeserializeResult {

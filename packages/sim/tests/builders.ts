@@ -3,7 +3,9 @@ import { CONTENT } from '@barbecho/content';
 import type { Command } from '../src/core/commands';
 import { createCtx, SYSTEMS, tick, type SimContent, type System, type TickCtx } from '../src/tick';
 import { spawnErrante } from '../src/systems/zombies-sense';
+import { spawnAgent } from '../src/world/agents';
 import { applyCommand, createWorld, type Weather, type World } from '../src/world/world';
+import { ZKIND } from '../src/world/zombies';
 
 /**
  * Contenido de tests: el bundle real con números redondos en config, independientes del balance.
@@ -12,7 +14,10 @@ import { applyCommand, createWorld, type Weather, type World } from '../src/worl
 export const TEST_CONTENT: SimContent = Object.freeze({
   ...CONTENT,
   config: Object.freeze({ ...CONTENT.config, playerSpeed: 0.5, ticksPerDay: 100 }),
-  zombies: Object.freeze({ ...CONTENT.zombies, spawn: Object.freeze({ ...CONTENT.zombies.spawn, count: 0 }) }),
+  zombies: Object.freeze({
+    ...CONTENT.zombies,
+    spawn: Object.freeze({ ...CONTENT.zombies.spawn, count: 0, gritones: 0 }),
+  }),
 });
 
 /** TEST_CONTENT con un terreno llano de `width`×`height` y muros (blocked) en los tiles dados. */
@@ -40,6 +45,8 @@ export type WorldSpec = {
   weather?: Partial<Weather>;
   /** Errantes en estas posiciones (la población inicial queda sembrada: no aparecen más). */
   zombies?: readonly (readonly [number, number])[];
+  /** Gritones en estas posiciones (también dan la población por sembrada). */
+  gritones?: readonly (readonly [number, number])[];
 };
 
 export function worldWith(spec: WorldSpec = {}): World {
@@ -53,6 +60,10 @@ export function worldWith(spec: WorldSpec = {}): World {
   if (spec.zombies !== undefined) {
     world.zombies.seeded = 1;
     for (const [x, y] of spec.zombies) spawnErrante(world.zombies, x, y);
+  }
+  if (spec.gritones !== undefined) {
+    world.zombies.seeded = 1;
+    for (const [x, y] of spec.gritones) spawnAgent(world.zombies.agents, ZKIND.griton, x, y);
   }
   return world;
 }

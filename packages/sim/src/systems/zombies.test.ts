@@ -9,7 +9,7 @@ import { WHISTLE_EVENTS } from './whistle';
 import { updateZombies, ZOMBIE_EVENTS } from './zombies';
 
 // Golden de 1.000 ticks: 300 errantes del contenido real, seed 7, silbido cada 250 ticks.
-const GOLDEN_ZOMBIES = 2290019106;
+const GOLDEN_ZOMBIES = 895235259;
 /** Con ticksPerDay = 100 (TEST_CONTENT), el tick 50 es mediodía y el 0 medianoche. */
 const NOON = 50;
 const MIDNIGHT = 0;
@@ -28,7 +28,7 @@ function step(run: Run, n: number): void {
 }
 
 function withSpawn(count: number, minDistanceTiles: number): SimContent {
-  return { ...TEST_CONTENT, zombies: { ...TEST_CONTENT.zombies, spawn: { count, minDistanceTiles } } };
+  return { ...TEST_CONTENT, zombies: { ...TEST_CONTENT.zombies, spawn: { count, minDistanceTiles, gritones: 0 } } };
 }
 
 const a = (run: Run): number => run.world.zombies.agents.state[0] ?? -1;
@@ -68,6 +68,9 @@ describe('zombies', () => {
     const heard = seen.filter((e) => e.type === ZOMBIE_EVENTS.heard);
     expect(heard.reduce((n, e) => n + (e.actors[0] ?? 0), 0)).toBe(2);
     expect(heard.every((e) => e.cause === whistle?.id)).toBe(true);
+    // memC = id + 1 del silbido: es lo que la regla de horda agrupa.
+    const t = run.world.zombies.agents;
+    expect([t.memC[0], t.memC[1]]).toEqual([(whistle?.id ?? -2) + 1, (whistle?.id ?? -2) + 1]);
   });
 
   it('persigue al jugador cuando lo ve de día sin muros en medio', () => {
@@ -117,9 +120,10 @@ describe('zombies', () => {
     t.memX[1] = 50;
     t.memY[1] = 50;
     t.memT[1] = 0;
+    t.memC[1] = 6;
     updateZombies(run.world, run.ctx);
     expect(a(run)).toBe(ZSTATE.herd);
-    expect([t.memX[0], t.memY[0], t.memT[0]]).toEqual([50, 50, 0]);
+    expect([t.memX[0], t.memY[0], t.memT[0], t.memC[0]]).toEqual([50, 50, 0, 6]);
   });
 
   it('vuelve a derivar cuando el recuerdo caduca', () => {
@@ -131,8 +135,10 @@ describe('zombies', () => {
     run.world.tick = run.content.zombies.errante.memoryTicks + 1;
     run.world.tick -= run.world.tick % 100; // medianoche: que no vea al jugador
     t.memT[0] = run.world.tick - run.content.zombies.errante.memoryTicks - 1;
+    t.memC[0] = 6;
     updateZombies(run.world, run.ctx);
     expect(a(run)).toBe(ZSTATE.drift);
+    expect(t.memC[0]).toBe(0);
   });
 
   it('deriva hacia la celda vecina con más esporas cuando no hay otro estímulo', () => {

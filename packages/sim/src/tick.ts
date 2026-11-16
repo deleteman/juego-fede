@@ -7,6 +7,8 @@ import { updateProcessing } from './systems/processing';
 import { updateRest } from './systems/rest';
 import { updateFarm } from './systems/farm';
 import { updateFields } from './systems/fields';
+import { updateGriton } from './systems/griton';
+import { updateHorde } from './systems/horde';
 import { updateStorage } from './systems/storage';
 import { updateWeather } from './systems/weather';
 import { updateZombies } from './systems/zombies';
@@ -42,6 +44,8 @@ export const SYSTEMS: readonly System[] = [
   updateProcessing, // tras storage: lo recién hecho no envejece en el tick en que sale
   updateFields, // tras weather (lluvia y viento de este tick) y movement (el olor cae donde está el jugador)
   updateZombies, // tras fields: oye los pulsos ya avanzados y ve con la luz de este tick
+  updateGriton, // tras zombies: grita quien acaba de pasar a perseguir; el pulso se oye en el tick siguiente
+  updateHorde, // último: cuenta los grupos ya movidos, incluido el Gritón que acaba de gritar
 ];
 
 export type CtxOptions = { log?: (msg: string) => void };

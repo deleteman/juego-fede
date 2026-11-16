@@ -2,11 +2,14 @@
 // Toca: fields (lee sonido, olor, esporas y luz), el jugador (lo ven y lo persiguen) y la Crónica, con
 // eventos agregados por causa: «N errantes acuden al silbido» en vez de una línea por zombie.
 // Memoria corta: memX/memY es el punto de interés y memT cuándo se refrescó; caduca a los `memoryTicks`.
+// memC es la causa del recuerdo: la pone el sonido, el rebaño la copia, la vista y el olfato la conservan
+// y la deriva la borra. Es lo que la regla de horda (horde.ts) agrupa.
+// Los gritones (kind 1) usan esta misma máquina; su grito lo emite griton.ts.
 import { wallsBetweenTiles } from '../core/line-of-sight';
 import { queryNear, rebuildSpatialHash } from '../core/spatial-hash';
 import type { TickCtx } from '../tick';
 import { cellOf, fieldScratch } from '../world/fields';
-import type { World } from '../world/world';
+import { NO_EVENT, type World } from '../world/world';
 import { ZSTATE, zombieScratch } from '../world/zombies';
 import { loudestFrom } from './fields-query';
 import { isNight } from './rest';
@@ -74,6 +77,7 @@ export function updateZombies(world: World, ctx: TickCtx): void {
       t.memX[i] = f.soundX[row] ?? x;
       t.memY[i] = f.soundY[row] ?? y;
       t.memT[i] = tick;
+      t.memC[i] = causeRef(f.soundCause[row] ?? NO_EVENT);
       t.state[i] = ZSTATE.investigate;
       if (prev === ZSTATE.drift || prev === ZSTATE.herd) heard[row] = (heard[row] ?? 0) + 1;
       continue;
@@ -101,13 +105,17 @@ export function updateZombies(world: World, ctx: TickCtx): void {
         t.memX[i] = t.memX[j] ?? x;
         t.memY[i] = t.memY[j] ?? y;
         t.memT[i] = t.memT[j] ?? tick;
+        t.memC[i] = t.memC[j] ?? 0;
         t.state[i] = ZSTATE.herd;
         herded++;
         break;
       }
       continue;
     }
-    if (tick - (t.memT[i] ?? 0) > e.memoryTicks) t.state[i] = ZSTATE.drift;
+    if (tick - (t.memT[i] ?? 0) > e.memoryTicks) {
+      t.state[i] = ZSTATE.drift;
+      t.memC[i] = 0;
+    }
   }
 
   moveZombies(world, ctx);
@@ -119,6 +127,11 @@ export function updateZombies(world: World, ctx: TickCtx): void {
   if (sighted > 0) ctx.emit({ type: ZOMBIE_EVENTS.sighted, actors: [sighted], cause: null });
   if (smelled > 0) ctx.emit({ type: ZOMBIE_EVENTS.smelled, actors: [smelled], cause: null });
   if (herded > 0) ctx.emit({ type: ZOMBIE_EVENTS.herded, actors: [herded], cause: null });
+}
+
+/** `memC` guarda id + 1 para que 0 (el valor de una fila nueva) signifique «sin causa». */
+export function causeRef(eventId: number): number {
+  return eventId === NO_EVENT ? 0 : eventId + 1;
 }
 
 /** Resolución del giro aleatorio al derivar: pasos por lado. */

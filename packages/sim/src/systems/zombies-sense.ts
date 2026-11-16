@@ -41,30 +41,37 @@ export function gradientStep(field: Float32Array, f: Fields, t: AgentTable, i: n
 /** Intentos por errante de encontrar un tile libre lejos del jugador; si fallan todos, no aparece. */
 const SPAWN_TRIES = 16;
 
-/** Población inicial: `spawn.count` errantes en tiles sin muro a `minDistanceTiles` o más del jugador. */
+/**
+ * Población inicial: `spawn.count` errantes y luego `spawn.gritones` gritones, en tiles sin muro a
+ * `minDistanceTiles` o más del jugador. Los gritones salen después: añadirlos no mueve a los errantes.
+ */
 export function seedZombies(world: World, ctx: TickCtx, spawnedType: string): void {
-  const z = world.zombies;
-  z.seeded = 1;
-  const { count, minDistanceTiles } = ctx.content.zombies.spawn;
-  if (count === 0) return;
+  world.zombies.seeded = 1;
+  const { count, gritones } = ctx.content.zombies.spawn;
+  if (count + gritones === 0) return;
+  const errantes = scatter(world, ctx, ZKIND.errante, count);
+  const made = scatter(world, ctx, ZKIND.griton, gritones);
+  ctx.emit({ type: spawnedType, actors: [errantes, made], cause: null });
+}
+
+function scatter(world: World, ctx: TickCtx, kind: number, count: number): number {
   const rng = ctx.rng.for('zombies.spawn');
   const { width, height, blocked } = ctx.content.terrain;
   const p = world.player;
-  const min2 = minDistanceTiles * minDistanceTiles;
+  const min = ctx.content.zombies.spawn.minDistanceTiles;
+  const min2 = min * min;
   let made = 0;
   for (let n = 0; n < count; n++) {
     for (let k = 0; k < SPAWN_TRIES; k++) {
-      const tx = rng.nextInt(width);
-      const ty = rng.nextInt(height);
-      const x = tx;
-      const y = ty;
-      if ((blocked[ty * width + tx] ?? 0) === 1) continue;
+      const x = rng.nextInt(width);
+      const y = rng.nextInt(height);
+      if ((blocked[y * width + x] ?? 0) === 1) continue;
       if ((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) < min2) continue;
-      if (spawnErrante(z, x, y)) made++;
+      if (spawnAgent(world.zombies.agents, kind, x, y) >= 0) made++;
       break;
     }
   }
-  ctx.emit({ type: spawnedType, actors: [made], cause: null });
+  return made;
 }
 
 /** Da de alta un errante en (x, y). false si la tabla está llena. */

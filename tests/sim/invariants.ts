@@ -4,6 +4,7 @@ import {
   COMMERCE_EVENTS,
   deserialize,
   FARM_EVENTS,
+  HORDE_EVENTS,
   STORAGE_EVENTS,
   hashWorld,
   serialize,
@@ -26,6 +27,9 @@ export type InvariantState = {
   /** Unidades de cada cosecha del día (por id de evento) y las que acabaron guardadas o en el suelo. */
   harvested: Map<number, number>;
   deposited: Map<number, number>;
+  /** Días cerrados desde el inicio de la estación y hordas avisadas en ella. */
+  seasonDays: number;
+  seasonHordes: number;
 };
 
 export function createInvariantState(): InvariantState {
@@ -39,6 +43,8 @@ export function createInvariantState(): InvariantState {
     soldCoins: 0,
     harvested: new Map(),
     deposited: new Map(),
+    seasonDays: 0,
+    seasonHordes: 0,
   };
 }
 
@@ -46,6 +52,7 @@ export function createInvariantState(): InvariantState {
 export function observeEvents(events: readonly SimEvent[], state: InvariantState): void {
   for (const e of events) {
     if (e.type === WEATHER_EVENTS.dawn) state.dawns++;
+    else if (e.type === HORDE_EVENTS.formed) state.seasonHordes++;
     else if (e.type === COMMERCE_EVENTS.sold) state.soldCoins += e.actors[2] ?? 0;
     else if (e.type === FARM_EVENTS.harvested) state.harvested.set(e.id, e.actors[2] ?? 0);
     else if ((e.type === STORAGE_EVENTS.stored || e.type === STORAGE_EVENTS.dropped) && e.cause !== null) {
@@ -171,6 +178,14 @@ export const INVARIANTS: readonly Invariant[] = [
       return hashWorld(loaded.world) === hashWorld(w) ? null : 'hash distinto tras cargar';
     },
   },
+  {
+    // GDD: las hordas se forman al menos una vez por estación. Se mira al cerrar el último día de cada una.
+    name: 'al menos una horda por estación',
+    check: (_w, s) =>
+      (s.seasonDays + 1) % CONTENT.config.daysPerSeason !== 0 || s.seasonHordes > 0
+        ? null
+        : 'ninguna horda en toda la estación',
+  },
 ];
 
 /** Al cerrar cada día: comprueba todos los invariantes y devuelve las violaciones (vacío = todo bien). */
@@ -189,5 +204,7 @@ export function checkInvariants(world: World, state: InvariantState): string[] {
   state.soldCoins = 0;
   state.harvested.clear();
   state.deposited.clear();
+  state.seasonDays = (state.seasonDays + 1) % CONTENT.config.daysPerSeason;
+  if (state.seasonDays === 0) state.seasonHordes = 0;
   return failures;
 }

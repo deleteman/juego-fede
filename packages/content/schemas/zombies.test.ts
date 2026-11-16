@@ -14,4 +14,9 @@ describe('zombies', () => {
       'capacity',
     ]);
   });
+
+  it('falla en horde.minAgents cuando una horda sería un solo zombie', () => {
+    const bad = { ...(example as { horde: object }), horde: { minAgents: 1 } };
+    expect(zombiesSchema.safeParse(bad).error?.issues[0]?.path).toEqual(['horde', 'minAgents']);
+  });
 });

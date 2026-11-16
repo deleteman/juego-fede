@@ -3,7 +3,8 @@
   "gridCellTiles": 4,
   "spawn": {
     "count": 300,
-    "minDistanceTiles": 16
+    "minDistanceTiles": 16,
+    "gritones": 6
   },
   "errante": {
     "driftSpeed": 0.015,
@@ -18,5 +19,12 @@
     "memoryTicks": 600,
     "arriveTiles": 2,
     "herdTiles": 3
+  },
+  "griton": {
+    "loudness": 4,
+    "cooldownTicks": 300
+  },
+  "horde": {
+    "minAgents": 12
   }
 }
