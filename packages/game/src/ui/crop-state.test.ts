@@ -1,5 +1,5 @@
 import { CONTENT, createTranslator } from '@barbecho/content';
-import { FARM_FLAG } from '@barbecho/sim';
+import { FARM_FLAG, NODE_CROP } from '@barbecho/sim';
 import { describe, expect, it } from 'vitest';
 import { cropState, cropStateSig } from './crop-state';
 
@@ -11,6 +11,10 @@ describe('crop-state', () => {
   it('no dice nada cuando el tile no tiene cultivo ni restos', () => {
     expect(cropState(0, FARM_FLAG.tilled, CONTENT, t)).toBe('');
     expect(cropStateSig(0, FARM_FLAG.tilled)).toBe(0);
+  });
+
+  it('dice que es un nodo de micelio cuando el tile lleva NODE_CROP', () => {
+    expect(cropState(NODE_CROP, 0, CONTENT, t)).toBe(t('ui.crop.node'));
   });
 
   it('nombra el cultivo y su fase, y lo que le falta cuando tiene sed', () => {

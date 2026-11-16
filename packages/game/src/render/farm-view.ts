@@ -1,6 +1,6 @@
 // Capas de tierra labrada, cultivos y pilas sobre el mapa: solo se reescriben los tiles que cambian entre snapshots.
 import type { Content } from '@barbecho/content';
-import { FARM_FLAG, type SnapshotFrame } from '@barbecho/sim';
+import { FARM_FLAG, NODE_CROP, type SnapshotFrame } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
 import { cropFrame, farmFrames, NO_FRAME, soilFrame } from './farm-tiles';
 import { SHEET_KEY } from './sheet';
@@ -13,6 +13,8 @@ const SOGGY_TINT = 0x8fb4ff;
 const OVERRIPE_TINT = 0xc89a6a;
 /** Tierra apelmazada bajo los restos de un cultivo marchito: apagada, pide volver a labrar. */
 const PACKED_TINT = 0xb0a090;
+/** Nodo de micelio: violeta pálido, lo único del hongo que se ve sin lámpara UV. */
+const NODE_TINT = 0xd0a0ff;
 
 export type FarmView = { update(frame: Readonly<SnapshotFrame>): void };
 
@@ -55,13 +57,15 @@ export function createFarmView(scene: Phaser.Scene, content: Content, depth: num
         else {
           const tile = crops.putTileAt(f, x, y);
           tile.tint =
-            (flags & FARM_FLAG.thirsty) !== 0
-              ? THIRSTY_TINT
-              : (flags & FARM_FLAG.soggy) !== 0
-                ? SOGGY_TINT
-                : (flags & FARM_FLAG.overripe) !== 0
-                  ? OVERRIPE_TINT
-                  : 0xffffff;
+            crop === NODE_CROP
+              ? NODE_TINT
+              : (flags & FARM_FLAG.thirsty) !== 0
+                ? THIRSTY_TINT
+                : (flags & FARM_FLAG.soggy) !== 0
+                  ? SOGGY_TINT
+                  : (flags & FARM_FLAG.overripe) !== 0
+                    ? OVERRIPE_TINT
+                    : 0xffffff;
         }
         if ((flags & FARM_FLAG.pile) !== 0) piles.putTileAt(frames.pile, x, y);
         else piles.removeTileAt(x, y);

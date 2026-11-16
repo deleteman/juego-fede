@@ -1,0 +1,161 @@
+// Micelio: la esporulación de cada casilla se acerca cada hora a un objetivo que fijan humedad, sombra,
+// materia orgánica, esporas en el aire y la red de vecinos. Las casillas que saturan esperan; la red fructifica
+// de a un nodo (uno al azar entre ellas cada node.minHoursBetween), que tira de la red de alrededor y suelta esporas.
+// Toca: farm (lee humedad y restos; un nodo se come la cosecha), fields (lee y escribe esporas en el aire),
+// zombies (siguen el gradiente de esporas: el nodo los atrae sin tocar su código).
+import type { Content } from '@barbecho/content';
+import { calendarAt, createCalendar, ticksPerHour } from '../core/calendar';
+import type { TickCtx } from '../tick';
+import { TILLED } from '../world/farm';
+import type { Mycelium } from '../world/mycelium';
+import type { World } from '../world/world';
+import { farmTables, type FarmTables } from './farm-tables';
+import { WITHER, witherCrop } from './farm';
+
+export const MYCELIUM_EVENTS = { node: 'mycelium.node' } as const;
+
+/** Lo que más empujó a la casilla a saturar (actors[1] de `mycelium.node`). */
+export const NODE_REASON = { moisture: 0, shade: 1, organic: 2, airborne: 3, network: 4 } as const;
+
+const cal = createCalendar();
+/** Por rejilla, creado una vez: la esporulación de la hora anterior (los vecinos se leen de aquí) y las casillas saturadas que esperan. */
+type Scratch = { prev: Float32Array; waiting: Uint16Array };
+const scratch = new WeakMap<Mycelium, Scratch>();
+/** Términos positivos del objetivo de la última casilla evaluada, en el orden de NODE_REASON. */
+const terms = new Float64Array(5);
+/** Salida de targetAt: un double devuelto se encaja en cada llamada (sim.md). */
+const out = new Float64Array(1);
+/** Margen bajo la saturación en el que espera una casilla saturada que aún no ha brotado. */
+const WAIT = 1e-3;
+
+function seasonRate(content: Content, season: number): number {
+  const r = content.mycelium.seasonRate;
+  return season === 0 ? r.spring : season === 1 ? r.summer : season === 2 ? r.autumn : r.winter;
+}
+
+export function updateMycelium(world: World, ctx: TickCtx): void {
+  const { config, mycelium: p } = ctx.content;
+  const tph = ticksPerHour(config.ticksPerDay);
+  if (world.tick % tph !== 0) return;
+  calendarAt(world.tick, config, cal);
+  const rate = p.approachPerHour * seasonRate(ctx.content, cal.season);
+  if (rate === 0) return; // el hongo duerme: ni cambia, ni brota, ni suelta esporas
+  const m = world.mycelium;
+  const n = m.width * m.height;
+  let sc = scratch.get(m);
+  if (sc?.prev.length !== n) {
+    sc = { prev: new Float32Array(n), waiting: new Uint16Array(n) };
+    scratch.set(m, sc);
+  }
+  const { prev, waiting: wait } = sc;
+  for (let i = 0; i < n; i++) prev[i] = m.spore[i] ?? 0;
+
+  const ft = farmTables(ctx.content);
+  const sat = p.saturation;
+  let waiting = 0;
+  for (let i = 0; i < n; i++) {
+    const s = prev[i] ?? 0;
+    if (s >= sat) continue; // nodo: se queda saturado
+    targetAt(world, ctx, ft, prev, i);
+    const next = s + ((out[0] ?? 0) - s) * rate;
+    if (next < sat - WAIT) {
+      m.spore[i] = next;
+      continue;
+    }
+    m.spore[i] = sat - WAIT;
+    wait[waiting++] = i;
+  }
+
+  const rested = m.lastSprout === 0 || world.tick + 1 - m.lastSprout >= p.node.minHoursBetween * tph;
+  if (waiting > 0 && rested && m.nodeCount < p.node.max) {
+    // Una tirada por nodo, no por casilla: un u32 ≥ 2³¹ devuelto se encaja (sim.md).
+    const chosen = wait[ctx.rng.for('mycelium').nextU32() % waiting] ?? 0;
+    targetAt(world, ctx, ft, prev, chosen); // deja en `terms` los motivos de la elegida
+    sprout(world, ctx, chosen);
+  }
+
+  // Cada nodo suelta esporas al aire de su celda; el viento y fields las llevan.
+  const f = world.fields;
+  for (let k = 0; k < m.nodeCount; k++) {
+    const t = m.nodeTile[k] ?? 0;
+    const x = t % m.width;
+    const cx = Math.min(f.cellsW - 1, (x / f.cellTiles) | 0);
+    const cy = Math.min(f.cellsH - 1, ((t - x) / m.width / f.cellTiles) | 0);
+    const c = cy * f.cellsW + cx;
+    f.spores[c] = (f.spores[c] ?? 0) + p.node.sporesPerHour;
+  }
+}
+
+/** Objetivo de esporulación del tile `i` en `out[0]` (vecinos leídos de `prev`); sus términos positivos, en `terms`. */
+function targetAt(world: World, ctx: TickCtx, ft: FarmTables, prev: Float32Array, i: number): void {
+  const p = ctx.content.mycelium;
+  const tg = p.target;
+  const w = world.mycelium.width;
+  const h = world.mycelium.height;
+  const f = world.fields;
+  const x = i % w;
+  const y = (i - x) / w;
+  const s = prev[i] ?? 0;
+  const moist = world.farm.moisture[i] ?? 0;
+  const shade = ft.shade[i] ?? 0;
+  const cx = Math.min(f.cellsW - 1, (x / f.cellTiles) | 0);
+  const cy = Math.min(f.cellsH - 1, (y / f.cellTiles) | 0);
+  const air = f.spores[cy * f.cellsW + cx] ?? 0;
+  const nb =
+    (x > 0 ? (prev[i - 1] ?? 0) : s) +
+    (x < w - 1 ? (prev[i + 1] ?? 0) : s) +
+    (y > 0 ? (prev[i - w] ?? 0) : s) +
+    (y < h - 1 ? (prev[i + w] ?? 0) : s);
+  terms[NODE_REASON.moisture] = tg.moisture * moist;
+  terms[NODE_REASON.shade] = tg.shade * shade;
+  // Materia orgánica: restos marchitos = 1; un cultivo que se pasa en la planta, lo que lleva pasado.
+  // En línea y no en una función: un double devuelto se encaja en cada llamada (sim.md).
+  const farm = world.farm;
+  const growth = farm.growth[i] ?? 0;
+  const organic = farm.tilled[i] === TILLED.withered ? 1 : (farm.crop[i] ?? 0) !== 0 && growth > 1 ? growth - 1 : 0;
+  terms[NODE_REASON.organic] = tg.organic * organic;
+  terms[NODE_REASON.airborne] = tg.airborne * air;
+  terms[NODE_REASON.network] = (tg.network * nb * moist) / 400;
+  let target = -tg.sun * (1 - shade) - tg.drainage * (ft.drainage[i] ?? 0);
+  for (let k = 0; k < 5; k++) target += terms[k] ?? 0;
+  // Math.min/max y no ternarios: un phi entre el double y el Smi de content (targetMax) lo encaja.
+  out[0] = Math.min(Math.max(target, 0), p.targetMax);
+}
+
+/** Brota un nodo en el tile `i`; el motivo es el término que más empujó y, si fueron restos, su cultivo es la causa. */
+function sprout(world: World, ctx: TickCtx, i: number): void {
+  const m = world.mycelium;
+  const farm = world.farm;
+  const node = ctx.content.mycelium.node;
+  let reason = 0;
+  for (let k = 1; k < 5; k++) if ((terms[k] ?? 0) > (terms[reason] ?? 0)) reason = k;
+  const cause = reason === NODE_REASON.organic ? (farm.plantEvent[i] ?? null) : null;
+  const id = ctx.emit({ type: MYCELIUM_EVENTS.node, actors: [i, reason], cause });
+  m.spore[i] = ctx.content.mycelium.saturation;
+  m.nodeTile[m.nodeCount] = i;
+  m.nodeEvent[m.nodeCount] = id;
+  m.nodeCount++;
+  m.lastSprout = world.tick + 1;
+  const slot = farm.crop[i] ?? 0;
+  if (slot !== 0) {
+    const order = ctx.content.cropOrder.indexOf(farm.cropIds[slot - 1] ?? '');
+    witherCrop(world, ctx, i, order, WITHER.spores, id);
+  }
+  farm.tilled[i] = TILLED.no; // el nodo ocupa la casilla: ni restos ni labranza
+  drainAround(m, i, node.drainRadius, 1 - node.drainFraction);
+}
+
+/** El cuerpo fructífero tira de la red: baja la esporulación del cuadrado de radio `r` salvo los nodos. */
+function drainAround(m: Mycelium, i: number, r: number, keep: number): void {
+  const w = m.width;
+  const x0 = i % w;
+  const y0 = (i - x0) / w;
+  const sat = m.spore[i] ?? 0;
+  for (let y = Math.max(0, y0 - r); y <= Math.min(m.height - 1, y0 + r); y++) {
+    for (let x = Math.max(0, x0 - r); x <= Math.min(w - 1, x0 + r); x++) {
+      const j = y * w + x;
+      const s = m.spore[j] ?? 0;
+      if (s < sat) m.spore[j] = s * keep;
+    }
+  }
+}

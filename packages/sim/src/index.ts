@@ -11,6 +11,7 @@ export {
   snapshotBytes,
   SNAPSHOT_VERSION,
   FARM_FLAG,
+  NODE_CROP,
   SNAP_FLAG,
   MAX_BACKPACK,
   MAX_JOB_VIEWS,
@@ -46,6 +47,7 @@ export { WHISTLE_EVENTS } from './systems/whistle';
 export { ZOMBIE_EVENTS } from './systems/zombies';
 export { GRITON_EVENTS } from './systems/griton';
 export { HORDE_EVENTS } from './systems/horde';
+export { MYCELIUM_EVENTS, NODE_REASON } from './systems/mycelium';
 export { ZSTATE, ZKIND } from './world/zombies';
 export { MAX_AGENT_VIEWS, type AgentView } from './core/snapshot-agents';
 export type { Farm } from './world/farm';

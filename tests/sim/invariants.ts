@@ -1,7 +1,9 @@
 // Invariantes de la simulación larga. Uno nuevo por cada bug sistémico encontrado.
 import { CONTENT } from '../../packages/content/src/index';
 import {
+  calendarAt,
   COMMERCE_EVENTS,
+  createCalendar,
   deserialize,
   FARM_EVENTS,
   HORDE_EVENTS,
@@ -12,6 +14,13 @@ import {
   type SimEvent,
   type World,
 } from '../../packages/sim/src/index';
+
+/**
+ * Techo de la esporulación media del mapa en el primer verano (tecnica.md, invariantes). Medido con el `farmer`
+ * en los seeds 1–20 (máximo diario del verano): media 20,2 · σ 1,0; el techo deja ≈3σ de margen.
+ */
+const SUMMER_SPORE_MEAN_MAX = 24;
+const cal = createCalendar();
 
 /** Lo que el runner recuerda entre comprobaciones (un día a otro). */
 export type InvariantState = {
@@ -176,6 +185,27 @@ export const INVARIANTS: readonly Invariant[] = [
       const loaded = deserialize(serialize(w));
       if (!loaded.ok) return loaded.reason;
       return hashWorld(loaded.world) === hashWorld(w) ? null : 'hash distinto tras cargar';
+    },
+  },
+  {
+    name: 'esporulación en [0, 100] y nodos dentro de su máximo',
+    check: (w) => {
+      const m = w.mycelium;
+      if (m.nodeCount > CONTENT.mycelium.node.max) return `${m.nodeCount} nodos`;
+      const i = m.spore.findIndex((v) => !(v >= 0 && v <= 100));
+      return i < 0 ? null : `tile ${i}: ${m.spore[i]}`;
+    },
+  },
+  {
+    // tecnica.md: la esporulación media del mapa no supera un umbral en el primer verano.
+    name: 'esporulación media contenida en el primer verano',
+    check: (w) => {
+      calendarAt(w.tick - 1, CONTENT.config, cal);
+      if (cal.year !== 0 || cal.season !== 1) return null;
+      let sum = 0;
+      for (const v of w.mycelium.spore) sum += v;
+      const mean = sum / w.mycelium.spore.length;
+      return mean <= SUMMER_SPORE_MEAN_MAX ? null : `media ${mean.toFixed(1)} > ${SUMMER_SPORE_MEAN_MAX}`;
     },
   },
   {

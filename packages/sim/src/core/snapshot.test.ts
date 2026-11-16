@@ -4,7 +4,7 @@ import { putUnits } from '../systems/storage-ops';
 import { createCtx } from '../tick';
 import { cropSlot } from '../world/farm';
 import { NO_TILE } from '../world/storage';
-import { createFrame, FARM_FLAG, readSnapshot, SNAP_FLAG, snapshotBytes, writeSnapshot } from './snapshot';
+import { createFrame, FARM_FLAG, NODE_CROP, readSnapshot, SNAP_FLAG, snapshotBytes, writeSnapshot } from './snapshot';
 
 const { width: W, height: H } = TEST_CONTENT.terrain;
 const order = (id: string): number => TEST_CONTENT.cropOrder.indexOf(id) + 1;
@@ -57,6 +57,12 @@ describe('snapshot', () => {
     expect(f.farmFlags[2]).toBe(FARM_FLAG.tilled | 1 | FARM_FLAG.thirsty);
     expect((f.farmFlags[3] ?? 0) & FARM_FLAG.stageMask).toBe(3);
     expect((f.farmFlags[4] ?? 0) & FARM_FLAG.pile).toBe(FARM_FLAG.pile);
+  });
+
+  it('marca con NODE_CROP el tile de un nodo de micelio', () => {
+    const world = worldWith();
+    world.mycelium.nodeTile[world.mycelium.nodeCount++] = 6;
+    expect(roundTrip(world).farmCrop[6]).toBe(NODE_CROP);
   });
 
   it('marca los restos de un cultivo marchito sin marcar labrado', () => {

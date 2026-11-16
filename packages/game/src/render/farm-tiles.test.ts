@@ -1,5 +1,5 @@
 import { CONTENT } from '@barbecho/content';
-import { FARM_FLAG } from '@barbecho/sim';
+import { FARM_FLAG, NODE_CROP } from '@barbecho/sim';
 import { describe, expect, it } from 'vitest';
 import { cropFrame, farmFrames, NO_FRAME, soilFrame } from './farm-tiles';
 import { frameOf } from './sheet';
@@ -9,6 +9,11 @@ const tomato = CONTENT.cropOrder.indexOf('tomato') + 1;
 const sunflower = CONTENT.cropOrder.indexOf('sunflower') + 1;
 
 describe('farm-tiles', () => {
+  it('dibuja un nodo de micelio con el sprite de restos y sin tierra labrada', () => {
+    expect(cropFrame(frames, NODE_CROP, 0)).toBe(frameOf(CONTENT.render.withered));
+    expect(soilFrame(frames, 0)).toBe(NO_FRAME);
+  });
+
   it('no dibuja nada cuando el tile no está labrado ni sembrado', () => {
     expect(cropFrame(frames, 0, 0)).toBe(NO_FRAME);
     expect(soilFrame(frames, 0)).toBe(NO_FRAME);

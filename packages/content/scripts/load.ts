@@ -7,6 +7,7 @@ import {
   i18nSchema,
   itemSchema,
   mapSchema,
+  myceliumSchema,
   recipeSchema,
   renderSchema,
   SEASONS,
@@ -66,6 +67,7 @@ export function loadContent(root: string): LoadResult {
   const storage = read.single(storageSchema, 'data/config/storage.json');
   const fields = read.single(fieldsSchema, 'data/config/fields.json');
   const zombies = read.single(zombiesSchema, 'data/config/zombies.json');
+  const mycelium = read.single(myceliumSchema, 'data/config/mycelium.json');
   const render = read.single(renderSchema, 'data/config/render.json');
   const i18n = read.single(i18nSchema, 'data/config/i18n.json');
   const map = read.single(mapSchema, MAP_FILE);
@@ -73,7 +75,8 @@ export function loadContent(root: string): LoadResult {
 
   const cropOrder = Object.keys(crops).sort();
   const soilOrder = Object.keys(soils).sort();
-  if (cropOrder.length > 255) issues.push({ file: 'data/crops/', path: '', message: 'más de 255 cultivos' });
+  // 255 queda para el nodo de micelio en el snapshot (NODE_CROP).
+  if (cropOrder.length > 254) issues.push({ file: 'data/crops/', path: '', message: 'más de 254 cultivos' });
   const terrain = map !== null && farm !== null ? compileTerrain(map, soils, soilOrder, farm, structures) : null;
   if (terrain !== null && !terrain.ok) issues.push({ file: MAP_FILE, path: '', message: terrain.message });
 
@@ -123,7 +126,7 @@ export function loadContent(root: string): LoadResult {
   if (issues.length > 0 || config === null || farm === null || storage === null || render === null || i18n === null) {
     return { ok: false, issues, files };
   }
-  if (fields === null || zombies === null) return { ok: false, issues, files };
+  if (fields === null || zombies === null || mycelium === null) return { ok: false, issues, files };
   if (!isComplete(weather)) {
     return { ok: false, issues, files };
   }
@@ -144,6 +147,7 @@ export function loadContent(root: string): LoadResult {
       storage,
       fields,
       zombies,
+      mycelium,
       stations,
       recipes,
       vendors,

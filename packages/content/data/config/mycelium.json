@@ -1,0 +1,17 @@
+{
+  "saturation": 100,
+  "approachPerHour": 0.01,
+  "seasonRate": { "spring": 1, "summer": 1.2, "autumn": 1.5, "winter": 0 },
+  "initial": { "shade": 40, "moisture": 20 },
+  "target": {
+    "moisture": 25,
+    "shade": 80,
+    "organic": 50,
+    "airborne": 0.5,
+    "network": 15,
+    "sun": 15,
+    "drainage": 100
+  },
+  "targetMax": 200,
+  "node": { "sporesPerHour": 1, "max": 64, "drainRadius": 3, "drainFraction": 0.5, "minHoursBetween": 48 }
+}

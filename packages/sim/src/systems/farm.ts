@@ -17,7 +17,7 @@ export const FARM_EVENTS = {
 } as const;
 
 /** Motivo de `crop.withered` (actors[2]). */
-export const WITHER = { drought: 0, season: 1, overripe: 2 } as const;
+export const WITHER = { drought: 0, season: 1, overripe: 2, spores: 3 } as const;
 
 const cal = createCalendar();
 const GROWTH_EPS = 1e-4;
@@ -68,19 +68,19 @@ export function updateFarm(world: World, ctx: TickCtx): void {
     if (growth >= 1) {
       // Listo: se va pasando en la planta, llueva o no, y más deprisa con calor; a 2 se pudre.
       const over = growth + crop.ripeLossPerHour * heat;
-      if (over >= 2) wither(world, ctx, i, crop.order, WITHER.overripe, cause);
+      if (over >= 2) witherCrop(world, ctx, i, crop.order, WITHER.overripe, cause);
       else f.growth[i] = over;
       continue;
     }
 
     if ((crop.seasonMask & seasonBit) === 0) {
-      if (newSeason) wither(world, ctx, i, crop.order, WITHER.season, seasonCause);
+      if (newSeason) witherCrop(world, ctx, i, crop.order, WITHER.season, seasonCause);
       continue; // fuera de estación no crece (y al empezar una estación que no es la suya, muere)
     }
     if (m < crop.bandLo) {
       const dry = (f.dryHours[i] ?? 0) + 1;
       f.dryHours[i] = dry;
-      if (dry >= params.droughtHours) wither(world, ctx, i, crop.order, WITHER.drought, cause);
+      if (dry >= params.droughtHours) witherCrop(world, ctx, i, crop.order, WITHER.drought, cause);
       continue;
     }
     f.dryHours[i] = 0;
@@ -93,7 +93,15 @@ export function updateFarm(world: World, ctx: TickCtx): void {
   }
 }
 
-function wither(world: World, ctx: TickCtx, i: number, order: number, reason: number, cause: number | null): void {
+/** Mata el cultivo del tile `i` y deja los restos; `order` es su índice en content.cropOrder. */
+export function witherCrop(
+  world: World,
+  ctx: TickCtx,
+  i: number,
+  order: number,
+  reason: number,
+  cause: number | null,
+): void {
   const f = world.farm;
   f.crop[i] = 0;
   f.growth[i] = 0;

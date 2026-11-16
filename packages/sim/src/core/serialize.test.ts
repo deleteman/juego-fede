@@ -6,6 +6,7 @@ import { createFarm, cropSlot, emptyFarm } from '../world/farm';
 import { emptyFields } from '../world/fields';
 import { createStorage, emptyStorage } from '../world/storage';
 import { applyCommand, NO_EVENT, type World } from '../world/world';
+import { emptyMycelium } from '../world/mycelium';
 import { emptyZombies } from '../world/zombies';
 import type { Command } from './commands';
 import { hashWorld } from './hash';
@@ -123,6 +124,7 @@ describe('serialize', () => {
     Object.assign(expected.storage, emptyStorage(0));
     Object.assign(expected.fields, emptyFields(0, 0, 0, 0, 0));
     Object.assign(expected.zombies, emptyZombies());
+    Object.assign(expected.mycelium, emptyMycelium(0, 0, 0));
     expect(result.world).toEqual(expected);
   });
 
@@ -135,6 +137,7 @@ describe('serialize', () => {
     Object.assign(expected.storage, emptyStorage(0));
     Object.assign(expected.fields, emptyFields(0, 0, 0, 0, 0));
     Object.assign(expected.zombies, emptyZombies());
+    Object.assign(expected.mycelium, emptyMycelium(0, 0, 0));
     expect(result.world).toEqual(expected);
     expect(result.world.weather).toEqual({ precip: 0, windDir: 0, seasonEvent: NO_EVENT });
   });

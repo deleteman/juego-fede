@@ -1,7 +1,7 @@
 // Lectura cualitativa del tile al que apunta el botón: fase del cultivo y lo que le falta, sin números.
 // Solo traduce los flags del snapshot; las reglas (fases, sed, pasándose) las decide la sim.
 import type { Content, Translate } from '@barbecho/content';
-import { FARM_FLAG } from '@barbecho/sim';
+import { FARM_FLAG, NODE_CROP } from '@barbecho/sim';
 
 /** Bits de los flags que cambian lo que se lee. */
 const SHOWN = FARM_FLAG.stageMask | FARM_FLAG.thirsty | FARM_FLAG.soggy | FARM_FLAG.withered | FARM_FLAG.overripe;
@@ -14,6 +14,7 @@ export function cropStateSig(crop: number, flags: number): number {
 /** «tomate: creciendo, con sed», «restos secos» o '' si el tile no tiene cultivo ni restos. */
 export function cropState(crop: number, flags: number, content: Content, t: Translate): string {
   if (crop === 0) return (flags & FARM_FLAG.withered) !== 0 ? t('ui.crop.remains') : '';
+  if (crop === NODE_CROP) return t('ui.crop.node');
   const id = content.cropOrder[crop - 1];
   const nameKey = id === undefined ? undefined : content.crops[id]?.nameKey;
   if (nameKey === undefined) return '';

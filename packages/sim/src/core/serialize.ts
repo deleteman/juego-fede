@@ -1,12 +1,14 @@
 // Guardado binario little-endian con versión (ADR 0002).
-// v10: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
+// v11: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
 //     · player (x, y, intentX, intentY) 4×f64
 //     · weather (precip u8 · windDir u8 · seasonEvent u32)
 //     · farm (ver serialize-farm.ts) · storage (ver serialize-storage.ts)
 //     · processing (ver serialize-processing.ts) · life (coins u32 · sleeping u8)
 //     · fields (ver serialize-fields.ts) · zombies (ver serialize-zombies.ts)
+//     · mycelium (ver serialize-mycelium.ts)
 //     · rngCount u16 · [nameLen u8 · name ascii · 4×u32]* (ordenado por nombre)
 //     · cmdCount u32 · [opcode u8 · payload]*
+// v10: igual que v11 sin el bloque mycelium (carga 0×0; createCtx lo crea desde el terreno, sin nodos).
 // v9: igual que v10 con el bloque zombies sin causas, relojes ni última horda (ver serialize-zombies.ts).
 // v8: igual que v9 sin el bloque zombies (carga sin zombies ni población sembrada; aparecen en el primer tick).
 // v7: igual que v8 sin el bloque fields (carga con campos 0×0; createCtx los crea vacíos).
@@ -18,6 +20,7 @@
 // v1: igual que v2 sin el bloque player (el jugador aún no existía).
 import { emptyFarm } from '../world/farm';
 import { emptyFields } from '../world/fields';
+import { emptyMycelium } from '../world/mycelium';
 import { createProcessing } from '../world/processing';
 import { emptyStorage } from '../world/storage';
 import { emptyZombies } from '../world/zombies';
@@ -26,11 +29,12 @@ import { commandPayloadSize, readCommand, writeCommand, type Command } from './c
 import { asciiBytes, type RngStates } from './rng';
 import { farmBytes, readFarm, writeFarm } from './serialize-farm';
 import { fieldsBytes, readFields, writeFields } from './serialize-fields';
+import { myceliumBytes, readMycelium, writeMycelium } from './serialize-mycelium';
 import { processingBytes, readProcessing, writeProcessing } from './serialize-processing';
 import { readStorage, storageBytes, writeStorage } from './serialize-storage';
 import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 const LIFE_BYTES = 5;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
@@ -52,6 +56,7 @@ export function serialize(world: World): ArrayBuffer {
     LIFE_BYTES +
     fieldsBytes(world.fields) +
     zombiesBytes(world.zombies) +
+    myceliumBytes(world.mycelium) +
     2 +
     4;
   for (const bytes of encoded) {
@@ -89,6 +94,7 @@ export function serialize(world: World): ArrayBuffer {
   o += LIFE_BYTES;
   o = writeFields(view, o, world.fields);
   o = writeZombies(view, o, world.zombies);
+  o = writeMycelium(view, o, world.mycelium);
   view.setUint16(o, names.length, true);
   o += 2;
   for (let i = 0; i < names.length; i++) {
@@ -206,6 +212,12 @@ function readBody(view: DataView, version: number): DeserializeResult {
     zombies = read.zombies;
     o = read.next;
   }
+  let mycelium = emptyMycelium(0, 0, 0);
+  if (version >= 11) {
+    const read = readMycelium(view, o);
+    mycelium = read.mycelium;
+    o = read.next;
+  }
   const rng = readStreams(view, o);
   const commands = readCommands(view, rng.next);
   if (!commands.ok) return commands;
@@ -223,6 +235,7 @@ function readBody(view: DataView, version: number): DeserializeResult {
       processing,
       fields,
       zombies,
+      mycelium,
       rng: rng.value,
       commands: commands.value,
     },
@@ -241,6 +254,7 @@ const READERS: Readonly<Record<number, (view: DataView) => DeserializeResult>> =
   8: (view) => readBody(view, 8),
   9: (view) => readBody(view, 9),
   10: (view) => readBody(view, 10),
+  11: (view) => readBody(view, 11),
 };
 
 export function deserialize(buf: ArrayBuffer): DeserializeResult {

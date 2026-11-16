@@ -25,6 +25,8 @@ export type FarmTables = {
   readonly tillable: Uint8Array;
   /** 1 − sombra · shadeEvaporation: cuánto evapora cada tile respecto a pleno sol. */
   readonly evapFactor: Float32Array;
+  /** terrain.shade en un typed array: leer doubles del array congelado del bundle los encaja (alloc-check). */
+  readonly shade: Float32Array;
   readonly crops: ReadonlyMap<string, CropParams>;
 };
 
@@ -39,12 +41,14 @@ export function farmTables(content: Content): FarmTables {
   const drainage = new Float32Array(n);
   const tillable = new Uint8Array(n);
   const evapFactor = new Float32Array(n);
+  const shade = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const soil = content.soils[content.soilOrder[terrain.soil[i] ?? 0] ?? ''];
     baseMoisture[i] = soil?.baseMoisture ?? 0;
     drainage[i] = soil?.drainage ?? 0;
     tillable[i] = soil?.tillable === true && terrain.blocked[i] !== 1 && terrain.covered[i] !== 1 ? 1 : 0;
     evapFactor[i] = 1 - (terrain.shade[i] ?? 0) * farm.shadeEvaporation;
+    shade[i] = terrain.shade[i] ?? 0;
   }
   const daylight = config.duskHour - config.dawnHour;
   const hoursPerDay = config.ticksPerDay / ticksPerHour(config.ticksPerDay);
@@ -67,7 +71,7 @@ export function farmTables(content: Content): FarmTables {
       item: c.item,
     });
   }
-  const tables = { baseMoisture, drainage, tillable, evapFactor, crops };
+  const tables = { baseMoisture, drainage, tillable, evapFactor, shade, crops };
   cache.set(content, tables);
   return tables;
 }

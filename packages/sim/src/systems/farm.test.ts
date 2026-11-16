@@ -11,7 +11,7 @@ import { FARM_EVENTS, WITHER } from './farm';
 import { REJECT } from './farm-commands';
 import { farmTables } from './farm-tables';
 
-const GOLDEN_FARM = 1355305445; // 1.6d: un cultivo listo se pasa en la planta
+const GOLDEN_FARM = 3816123749; // 1.6d: un cultivo listo se pasa en la planta
 
 /** TEST_CONTENT sin lluvia ni viento: la humedad solo depende del suelo, el sol y el riego. */
 const dry = (w: WeatherSeason): WeatherSeason => ({ ...w, rainStart: 0, rainStop: 1, windShift: 0 });
@@ -194,6 +194,15 @@ describe('farm', () => {
       REJECT.unknownCrop,
       REJECT.notReady,
     ]);
+  });
+
+  it('rechaza labrar cuando en el tile ha brotado un nodo de micelio', () => {
+    const tile = sunnyTile();
+    const run = farmAt(tile, SEASON_INDEX.spring);
+    const m = run.world.mycelium;
+    m.nodeTile[m.nodeCount++] = tile.y * run.world.farm.width + tile.x;
+    run.step(1, () => ({ type: 'till', ...tile }));
+    expect(ofType(run.events, FARM_EVENTS.rejected).map((e) => e.actors[0])).toEqual([REJECT.node]);
   });
 
   it('no deja labrar cuando el tile está bajo una copa o es la base de un árbol', () => {

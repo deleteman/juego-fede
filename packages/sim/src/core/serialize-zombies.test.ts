@@ -4,6 +4,7 @@ import { TEST_CONTENT, worldWith } from '../../tests/builders';
 import { createCtx, tick } from '../tick';
 import { removeAgent, spawnAgent } from '../world/agents';
 import { createZombies, emptyZombies, type Zombies } from '../world/zombies';
+import { myceliumBytes } from './serialize-mycelium';
 import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 import { deserialize, SCHEMA_VERSION, serialize } from './serialize';
 
@@ -89,8 +90,9 @@ describe('serialize-zombies', () => {
   it('migra un guardado v8 sin zombies y siembra la población en el primer tick', () => {
     const world = worldWith();
     const full = serialize(world);
-    const zBytes = zombiesBytes(world.zombies);
-    // Las secuencias de rng (vacías: u16) y los comandos (u32) cierran el guardado tras el bloque zombies.
+    // Un v8 no tiene ni zombies ni el micelio que va detrás (v11); se quitan los dos bloques.
+    const zBytes = zombiesBytes(world.zombies) + myceliumBytes(world.mycelium);
+    // Las secuencias de rng (vacías: u16) y los comandos (u32) cierran el guardado tras esos bloques.
     const old = asV8(full, zBytes, full.byteLength - 2 - 4 - zBytes);
     const result = deserialize(old);
     if (!result.ok) throw new Error(result.reason);

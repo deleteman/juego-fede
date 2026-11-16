@@ -3,6 +3,7 @@ import { calendarAt, createCalendar } from '../core/calendar';
 import type { Command } from '../core/commands';
 import type { TickCtx } from '../tick';
 import { cropSlot, TILLED } from '../world/farm';
+import { nodeAt } from '../world/mycelium';
 import type { World } from '../world/world';
 import { FARM_EVENTS } from './farm';
 import { farmTables } from './farm-tables';
@@ -19,6 +20,7 @@ export const REJECT = {
   unknownCrop: 6,
   outOfSeason: 7,
   notReady: 8,
+  node: 9,
 } as const;
 
 type FarmCommand = Extract<Command, { type: 'till' | 'plant' | 'water' | 'harvest' }>;
@@ -40,6 +42,7 @@ export function applyFarmCommand(world: World, ctx: TickCtx, cmd: FarmCommand): 
   switch (cmd.type) {
     case 'till':
       if (t.tillable[i] !== 1) return reject(REJECT.notTillable, i);
+      if (nodeAt(world.mycelium, i) >= 0) return reject(REJECT.node, i);
       if (f.tilled[i] === TILLED.yes) return reject(REJECT.alreadyTilled, i);
       // actors[1] = 1 si se enterraron los restos de un cultivo marchito.
       ctx.emit({ type: FARM_EVENTS.tilled, actors: [i, f.tilled[i] === TILLED.withered ? 1 : 0], cause: null });

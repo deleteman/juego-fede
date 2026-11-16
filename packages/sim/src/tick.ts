@@ -9,12 +9,14 @@ import { updateFarm } from './systems/farm';
 import { updateFields } from './systems/fields';
 import { updateGriton } from './systems/griton';
 import { updateHorde } from './systems/horde';
+import { updateMycelium } from './systems/mycelium';
 import { updateStorage } from './systems/storage';
 import { updateWeather } from './systems/weather';
 import { updateZombies } from './systems/zombies';
 import type { Content } from '@barbecho/content';
 import { ensureFarm } from './world/farm';
 import { ensureFields } from './world/fields';
+import { ensureMycelium } from './world/mycelium';
 import { ensureStorage } from './world/storage';
 import { ensureZombies } from './world/zombies';
 import type { World } from './world/world';
@@ -42,6 +44,7 @@ export const SYSTEMS: readonly System[] = [
   updateFarm, // tras weather: la lluvia de esta hora moja antes de evaluar el crecimiento
   updateStorage, // tras farm: una pila en el suelo lee la humedad del tile ya actualizada
   updateProcessing, // tras storage: lo recién hecho no envejece en el tick en que sale
+  updateMycelium, // tras farm (humedad y restos de esta hora) y antes de fields: lo que sueltan los nodos viaja este tick
   updateFields, // tras weather (lluvia y viento de este tick) y movement (el olor cae donde está el jugador)
   updateZombies, // tras fields: oye los pulsos ya avanzados y ve con la luz de este tick
   updateGriton, // tras zombies: grita quien acaba de pasar a perseguir; el pulso se oye en el tick siguiente
@@ -59,6 +62,7 @@ export function createCtx(world: World, content: SimContent, options: CtxOptions
   ensureStorage(world.storage, content); // y al almacenamiento
   ensureFields(world.fields, content); // y a los campos (v < 8)
   ensureZombies(world.zombies, content); // y a los zombies (v < 9)
+  ensureMycelium(world.mycelium, content); // y al micelio (v < 11)
   return {
     world,
     rng: createRng(world.seed, world.rng),

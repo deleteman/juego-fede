@@ -1,9 +1,9 @@
 // Snapshot de lo visible para el render, en un ArrayBuffer transferible (ADR 0003).
-// v4 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×2 · mochila · trabajos · almacenes · agentes.
+// v5 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×2 · mochila · trabajos · almacenes · agentes.
 //   0 version u16 · 2 flags u16 (bit0 dormido, bit1 lluvia, bit2 noche) · 4 tick u32 · 8 x f32 · 12 y f32
 //  16 coins u32 · 20 windDir u8 · 21 backpackCount u8 · 22 jobCount u8 · 23 storedCount u8
 //  24 width u16 · 26 height u16 · 28 —
-//  granja, por tile: crop u8 (índice + 1 en content.cropOrder; 0 = nada) · flags u8 (FARM_FLAG)
+//  granja, por tile: crop u8 (índice + 1 en content.cropOrder; 0 = nada; NODE_CROP = nodo de micelio) · flags u8 (FARM_FLAG)
 //  mochila, MAX_BACKPACK × entrada (store 0 · item u8 = índice + 1 en itemOrder · fresh u8 0–255 · — · qty u16)
 //  trabajos, MAX_JOB_VIEWS × (station u8 · recipe u8 = índices + 1 · hoursLeft u16)
 //  almacenes fijos, MAX_STORED × entrada (store u8 = índice + 1 en storeOrder · item · fresh · — · qty)
@@ -24,7 +24,9 @@ import { processingTables } from '../systems/processing-tables';
 import { storageTables } from '../systems/storage-tables';
 import type { World } from '../world/world';
 
-export const SNAPSHOT_VERSION = 4;
+export const SNAPSHOT_VERSION = 5;
+/** Valor de crop en el snapshot para un nodo de micelio (un nodo nunca tiene cultivo: content admite ≤ 254). */
+export const NODE_CROP = 0xff;
 export const MAX_BACKPACK = 32;
 export const MAX_JOB_VIEWS = 8;
 /** Entradas (almacén, objeto) de los almacenes fijos: silo y bodega, agregadas por objeto. */
@@ -184,6 +186,11 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
     }
     view.setUint8(o, slot === 0 ? 0 : (cropOrderOfSlot[slot] ?? 0));
     view.setUint8(o + 1, tileFlags);
+  }
+  const my = world.mycelium;
+  for (let k = 0; k < my.nodeCount; k++) {
+    const t = my.nodeTile[k] ?? 0;
+    if (t < n) view.setUint8(HEADER + t * 2, NODE_CROP);
   }
 
   const s = world.storage;

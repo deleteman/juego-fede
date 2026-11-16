@@ -10,8 +10,11 @@ import { applyCommand, createCtx, createWorld, tick, ticksPerHour } from '@barbe
 /**
  * Fijos en ticks, no en días: el JIT de V8 calienta por llamadas a `tick`, no por pasadas horarias.
  * Con 50 días de 3.600 ticks a veces se medía farm sin optimizar del todo (bimodal, ~0,6 B/tick).
+ * 360.000 y no 300.000: con seed 7 el primer nodo de micelio brota en el tick 334.801; si cae dentro de
+ * la medida, la rama de zombies que sigue esporas se estrena ahí, V8 desoptimiza y se cuentan ~1,2 KB/hora
+ * de código sin optimizar que no son sostenidos.
  */
-const WARMUP = 300_000;
+const WARMUP = 360_000;
 const MEASURED = 120_000;
 /** Bytes por muestra del perfilador: pequeño para no perder asignaciones sueltas. */
 const SAMPLING_INTERVAL = 32;

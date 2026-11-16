@@ -1,6 +1,6 @@
 // Qué frame de la hoja combinada dibuja cada tile de la granja según el snapshot. Puro: se prueba sin Phaser.
 import type { Content } from '@barbecho/content';
-import { FARM_FLAG } from '@barbecho/sim';
+import { FARM_FLAG, NODE_CROP } from '@barbecho/sim';
 import { frameOf } from './sheet';
 
 export const NO_FRAME = -1;
@@ -35,6 +35,7 @@ export function soilFrame(frames: FarmFrames, flags: number): number {
 /** Frame de la capa de cultivos, encima de la de suelo (NO_FRAME = sin cultivo ni restos). */
 export function cropFrame(frames: FarmFrames, crop: number, flags: number): number {
   if (crop === 0) return (flags & FARM_FLAG.withered) !== 0 ? frames.withered : NO_FRAME;
+  if (crop === NODE_CROP) return frames.withered; // nodo de micelio: los restos, teñidos en farm-view
   const stage = flags & FARM_FLAG.stageMask;
   return stage === 3 ? (frames.ready[crop] ?? NO_FRAME) : (frames.growing[crop]?.[stage] ?? NO_FRAME);
 }

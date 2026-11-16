@@ -21,6 +21,7 @@
   "ui.crop.need.thirsty": "con sed",
   "ui.crop.need.soggy": "encharcado",
   "ui.crop.remains": "restos secos",
+  "ui.crop.node": "nodo de micelio",
   "ui.menu.close": "cerrar",
   "ui.menu.empty": "(vacío)",
   "ui.menu.row": "{item} ×{qty}",

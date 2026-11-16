@@ -2,7 +2,7 @@
 // corre en el hilo principal sobre el snapshot, pero las reglas viven aquí (la sim igualmente valida el comando).
 import type { Content } from '@barbecho/content';
 import { calendarAt, createCalendar } from './calendar';
-import { FARM_FLAG, SNAP_FLAG, type SnapshotFrame } from './snapshot';
+import { FARM_FLAG, NODE_CROP, SNAP_FLAG, type SnapshotFrame } from './snapshot';
 import { farmTables } from '../systems/farm-tables';
 
 export const CONTEXT = {
@@ -104,10 +104,13 @@ export function contextAction(
     const flags = frame.farmFlags[i] ?? 0;
     const crop = frame.farmCrop[i] ?? 0;
     if ((flags & FARM_FLAG.pile) !== 0) return set(out, CONTEXT.pickup, tx, ty, null);
-    if (crop !== 0 && (flags & FARM_FLAG.stageMask) === 3) return set(out, CONTEXT.harvest, tx, ty, null);
-    if (crop !== 0) return set(out, CONTEXT.water, tx, ty, null);
-    if ((flags & FARM_FLAG.tilled) !== 0) return set(out, CONTEXT.plant, tx, ty, null);
-    if (farmTables(content).tillable[i] === 1) return set(out, CONTEXT.till, tx, ty, null);
+    // Un nodo de micelio ocupa la casilla: no se labra ni se siembra (la cal y el fuego llegan en la 2.5b).
+    if (crop !== NODE_CROP) {
+      if (crop !== 0 && (flags & FARM_FLAG.stageMask) === 3) return set(out, CONTEXT.harvest, tx, ty, null);
+      if (crop !== 0) return set(out, CONTEXT.water, tx, ty, null);
+      if ((flags & FARM_FLAG.tilled) !== 0) return set(out, CONTEXT.plant, tx, ty, null);
+      if (farmTables(content).tillable[i] === 1) return set(out, CONTEXT.till, tx, ty, null);
+    }
   }
 
   let best: Place | null = null;

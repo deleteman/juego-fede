@@ -50,6 +50,12 @@ describe('contextAction', () => {
     expect(actionAt(world).kind).toBe(CONTEXT.harvest);
   });
 
+  it('no propone labor sobre un nodo de micelio', () => {
+    const world = nextTo();
+    world.mycelium.nodeTile[world.mycelium.nodeCount++] = T;
+    expect(actionAt(world).kind).toBe(CONTEXT.whistle);
+  });
+
   it('propone recoger antes que cualquier labor cuando hay un montón en el suelo', () => {
     const world = nextTo();
     putUnits(world, createCtx(world, TEST_CONTENT), 'wheat', 2, 'ground', T, 1, 1);
