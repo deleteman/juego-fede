@@ -18,3 +18,4 @@ paths:
 - Audio por `src/audio` (capa propia sobre WebAudio): desbloqueo con el primer toque, pools de fuentes, ducking. No llamar a WebAudio directamente desde escenas.
 - Cada escena tiene un smoke en `tests/smoke` que la abre y comprueba que no hay errores de consola.
 - La orientación la pide cada escena con `app.orientation.set()` al arrancar: World en horizontal; el menú puede ir en vertical.
+- Si en un tile caben varias acciones, el botón contextual abre un menú para elegir; nunca prioriza una en silencio.
