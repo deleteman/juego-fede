@@ -2,22 +2,23 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 2.3 Errantes (cb4b18f): máquina de estados en `systems/zombies.ts` (+ `zombies-sense.ts`), verbo «silbar» (`whistle`), guardado v9, snapshot v4 con agentes, render provisional en `render/agents-view.ts`. Test del hito: un silbido agrupa ≥15 de 20 errantes a <4 tiles en 600 ticks. Bench 0,13 / 1,5 ms; tick 0,155 ms; alloc 197 B/hora. En el teléfono (2026-11-16), con 300 errantes persiguiendo y en corro: tick 0,7–1,2 ms, render 3,2 ms, 60 fps, 5 draw calls, 0 snapshots saltados.
+**Hecho:** 2.4 Gritón y hordas emergentes (25c78aa): `systems/griton.ts` (grita al perseguir, cada `cooldownTicks`), `systems/horde.ts` (regla de horda por causa compartida), `memC`/`timer` en `AgentTable`, guardado v10, invariante «≥1 horda por estación» en `tests/sim/invariants.ts`, cabeza pálida del Gritón en `agents-view.ts`. Test del hito en `griton.test.ts`. Tick 0,271 ms con 306 agentes; alloc 195 B/hora.
 
-**Siguiente:** 2.4 Gritón y hordas emergentes: el Gritón emite con `emitSound` desde su sistema y el rebaño ya existe (`ZSTATE.herd`); falta la regla de horda y el invariante «al menos una horda por estación».
+**Siguiente:** 2.5 Micelio: esporulación por casilla (humedad, sombra, compost, cadáveres), nodos que emiten esporas al saturar, cal y fuego; hecho cuando pasa el invariante de esporulación del primer verano con `farmer` y un incendio quema trigo en la Crónica.
 
 **Decisiones vigentes:**
-- Prioridad de sentidos: ver > oír > oler > rebaño; caduca a `memoryTicks`. El rebaño copia `memT` del vecino (no lo refresca), así que se disuelve solo. Solo se unen al rebaño los que derivan, y solo copian a quien investiga o persigue (no a otro del rebaño).
-- «Micelio» = gradiente del campo de esporas hasta la 2.5; los nodos de la 2.5 deberían emitir esporas para atraer sin tocar los zombies.
-- Coordenadas: x en tiles con el jugador en `x·TILE + TILE/2`; la siembra usa tiles enteros con la misma convención.
-- Crónica agregada: un evento por grupo y tick (`zombies.heard` con `cause` = el evento del pulso; `sighted`, `smelled` y `herded` sin causa).
-- `TEST_CONTENT` no siembra zombies; cada test los pone con `worldWith({ zombies: [[x, y]] })`.
-- La tabla de agentes es canónica (fila liberada a cero, pila de huecos restaurada): `toEqual` tras cargar.
-- La rejilla de vecinos y los scratch viven en `zombieScratch(t)` (WeakMap), fuera del guardado.
+- La horda no es entidad: es ≥ `horde.minAgents` zombies que no derivan con el mismo `memC` (id + 1 del evento estímulo; 0 = sin causa). La vista y el olfato conservan `memC`, el sonido lo fija, el rebaño lo copia y la deriva lo borra.
+- `lastHorde` (id + 1) avisa cada estímulo una vez; un estímulo más viejo que el último avisado ya no puede ser horda (aceptado).
+- Gritón = misma máquina que el Errante (`zombies.ts` itera todos los kinds); solo grita por la vista. `timer` = tick + 1 del último grito.
+- `zombies.screamed` sale sin causa (la vista no deja un evento por agente); la cadena visible es horda ← grito.
+- La siembra saca a los gritones después de los errantes en la misma secuencia: añadir gritones no mueve a los errantes.
+- Prioridad de sentidos y rebaño como en la 2.3; el «micelio» sigue siendo el gradiente de esporas hasta que los nodos de la 2.5 emitan esporas.
+- `TEST_CONTENT` no siembra zombies ni gritones; los tests usan `worldWith({ zombies, gritones })`.
 
 **Pendientes conocidos:**
-- Zombies sin colisión con muros (el jugador tampoco la tiene), sin daño ni combate (2.6). El snapshot no lleva ids: sin interpolación por agente (2.7).
-- De noche el botón propone refugiarse, no silbar; silbar de noche no tiene botón.
-- `zombies.herded` y `sighted` pueden salir casi cada tick cerca del jugador: la Crónica del día puede necesitar agruparlos.
-- Sigue de 2.2: niebla, persianas, sal, agua y nieve en los campos; «a el buhonero»; el calor no acelera la pudrición; sprites de la patata; los almacenes no bloquean; el menú del atardecer no pausa; los menús asignan a 10 Hz.
-- Al cerrar el hito 2: si esperar la cosecha sigue vacío, proponer un verbo de «dejar pasar el tiempo» (sentarse en el porche).
+- Ruido: 56 días con seed 7 dan 1.727 gritos y 137 hordas. Con el jugador quieto en la granja y sin combate, la masa se le queda encima y cada grito vuelve a etiquetar el mismo corro como horda nueva. Propuesta sin hacer: no contar como horda nueva un grupo cuya mayoría ya estaba en una horda avisada.
+- `zombies.horde` no dice en el texto qué la causó (las plantillas no ven el evento causa); la causa está en el evento.
+- La baseline de `tick.bench.ts` es anterior a los zombies (aviso de +3064 %): conviene regrabarla.
+- Sigue de 2.3: sin colisión con muros ni combate (2.6); snapshot sin ids (2.7); `sighted`/`herded` casi cada tick cerca del jugador; silbar de noche no tiene botón.
+- Sigue de 2.2: niebla, persianas, sal, agua y nieve en los campos; el calor no acelera la pudrición; los menús asignan a 10 Hz.
+- Al cerrar el hito 2: si esperar la cosecha sigue vacío, proponer un verbo de «dejar pasar el tiempo».
