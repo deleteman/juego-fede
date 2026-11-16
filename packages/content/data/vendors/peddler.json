@@ -3,5 +3,6 @@
   "nameKey": "vendor.peddler.name",
   "position": [4, 4],
   "buys": ["grain", "produce", "processed", "fuel"],
-  "priceFactor": 1
+  "priceFactor": 1,
+  "sells": { "lime": 4, "matches": 3 }
 }

@@ -52,4 +52,31 @@ describe('commerce', () => {
     ]);
     expect(run.world.player.coins).toBe(0);
   });
+
+  it('cobra el precio de sells por unidad y mete lo comprado en la mochila', () => {
+    const run = setup();
+    run.world.player.coins = 20;
+    run.step({ type: 'buy', vendor: 'peddler', item: 'matches', qty: 2 });
+    const price = C.vendors['peddler']?.sells['matches'] ?? 0;
+    expect(run.world.player.coins).toBe(20 - 2 * price);
+    expect(unitsOf(run.world.storage, 'matches', 'backpack', NO_TILE)).toBe(2);
+    expect(run.events.find((e) => e.type === COMMERCE_EVENTS.bought)?.actors.slice(1, 3)).toEqual([2, 2 * price]);
+  });
+
+  it('rechaza con su motivo cuando no se puede comprar', () => {
+    const run = setup();
+    run.world.player.coins = 3;
+    run.step({ type: 'buy', vendor: 'peddler', item: 'tomato', qty: 1 });
+    run.step({ type: 'buy', vendor: 'peddler', item: 'lime', qty: 0 });
+    run.step({ type: 'buy', vendor: 'peddler', item: 'lime', qty: 1 });
+    run.world.player.coins = 1000;
+    run.step({ type: 'buy', vendor: 'peddler', item: 'lime', qty: 99 });
+    expect(run.events.filter((e) => e.type === COMMERCE_EVENTS.rejected).map((e) => e.actors[0])).toEqual([
+      COMMERCE_REJECT.notSold,
+      COMMERCE_REJECT.notEnough,
+      COMMERCE_REJECT.noCoins,
+      COMMERCE_REJECT.noRoom,
+    ]);
+    expect(run.world.player.coins).toBe(1000);
+  });
 });

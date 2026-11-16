@@ -1,0 +1,6 @@
+{
+  "id": "lime",
+  "nameKey": "item.lime.name",
+  "kind": "tool",
+  "baseValue": 3
+}

@@ -1,13 +1,14 @@
 // Guardado binario little-endian con versión (ADR 0002).
-// v11: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
+// v12: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
 //     · player (x, y, intentX, intentY) 4×f64
 //     · weather (precip u8 · windDir u8 · seasonEvent u32)
 //     · farm (ver serialize-farm.ts) · storage (ver serialize-storage.ts)
 //     · processing (ver serialize-processing.ts) · life (coins u32 · sleeping u8)
 //     · fields (ver serialize-fields.ts) · zombies (ver serialize-zombies.ts)
-//     · mycelium (ver serialize-mycelium.ts)
+//     · mycelium (ver serialize-mycelium.ts) · fire (ver serialize-fire.ts)
 //     · rngCount u16 · [nameLen u8 · name ascii · 4×u32]* (ordenado por nombre)
 //     · cmdCount u32 · [opcode u8 · payload]*
+// v11: igual que v12 sin el bloque fire ni la cal del micelio (carga sin fuego ni cal).
 // v10: igual que v11 sin el bloque mycelium (carga 0×0; createCtx lo crea desde el terreno, sin nodos).
 // v9: igual que v10 con el bloque zombies sin causas, relojes ni última horda (ver serialize-zombies.ts).
 // v8: igual que v9 sin el bloque zombies (carga sin zombies ni población sembrada; aparecen en el primer tick).
@@ -20,6 +21,7 @@
 // v1: igual que v2 sin el bloque player (el jugador aún no existía).
 import { emptyFarm } from '../world/farm';
 import { emptyFields } from '../world/fields';
+import { emptyFire } from '../world/fire';
 import { emptyMycelium } from '../world/mycelium';
 import { createProcessing } from '../world/processing';
 import { emptyStorage } from '../world/storage';
@@ -29,12 +31,13 @@ import { commandPayloadSize, readCommand, writeCommand, type Command } from './c
 import { asciiBytes, type RngStates } from './rng';
 import { farmBytes, readFarm, writeFarm } from './serialize-farm';
 import { fieldsBytes, readFields, writeFields } from './serialize-fields';
+import { fireBytes, readFire, writeFire } from './serialize-fire';
 import { myceliumBytes, readMycelium, writeMycelium } from './serialize-mycelium';
 import { processingBytes, readProcessing, writeProcessing } from './serialize-processing';
 import { readStorage, storageBytes, writeStorage } from './serialize-storage';
 import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 const LIFE_BYTES = 5;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
@@ -57,6 +60,7 @@ export function serialize(world: World): ArrayBuffer {
     fieldsBytes(world.fields) +
     zombiesBytes(world.zombies) +
     myceliumBytes(world.mycelium) +
+    fireBytes(world.fire) +
     2 +
     4;
   for (const bytes of encoded) {
@@ -95,6 +99,7 @@ export function serialize(world: World): ArrayBuffer {
   o = writeFields(view, o, world.fields);
   o = writeZombies(view, o, world.zombies);
   o = writeMycelium(view, o, world.mycelium);
+  o = writeFire(view, o, world.fire);
   view.setUint16(o, names.length, true);
   o += 2;
   for (let i = 0; i < names.length; i++) {
@@ -214,8 +219,14 @@ function readBody(view: DataView, version: number): DeserializeResult {
   }
   let mycelium = emptyMycelium(0, 0, 0);
   if (version >= 11) {
-    const read = readMycelium(view, o);
+    const read = readMycelium(view, o, version);
     mycelium = read.mycelium;
+    o = read.next;
+  }
+  let fire = emptyFire(0, 0, 0);
+  if (version >= 12) {
+    const read = readFire(view, o);
+    fire = read.fire;
     o = read.next;
   }
   const rng = readStreams(view, o);
@@ -236,6 +247,7 @@ function readBody(view: DataView, version: number): DeserializeResult {
       fields,
       zombies,
       mycelium,
+      fire,
       rng: rng.value,
       commands: commands.value,
     },
@@ -255,6 +267,7 @@ const READERS: Readonly<Record<number, (view: DataView) => DeserializeResult>> =
   9: (view) => readBody(view, 9),
   10: (view) => readBody(view, 10),
   11: (view) => readBody(view, 11),
+  12: (view) => readBody(view, 12),
 };
 
 export function deserialize(buf: ArrayBuffer): DeserializeResult {

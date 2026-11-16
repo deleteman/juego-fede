@@ -4,6 +4,7 @@ import type { Content } from '@barbecho/content';
 import type { RngStates } from '../core/rng';
 import { createFarm, type Farm } from './farm';
 import { createFields, type Fields } from './fields';
+import { createFire, type Fire } from './fire';
 import { createMycelium, type Mycelium } from './mycelium';
 import { createProcessing, type Processing } from './processing';
 import { createStorage, type Storage } from './storage';
@@ -49,6 +50,8 @@ export type World = {
   readonly zombies: Zombies;
   /** Esporulación por casilla y nodos. */
   readonly mycelium: Mycelium;
+  /** Casillas ardiendo y ceniza. */
+  readonly fire: Fire;
   readonly rng: RngStates;
   /** Comandos pendientes; se vacía al inicio de cada tick. */
   readonly commands: Command[];
@@ -65,7 +68,7 @@ export function createWeather(): Weather {
 /** El contenido fija el tamaño y la humedad inicial de la granja (terreno del mapa). */
 export function createWorld(
   seed: number,
-  content: Pick<Content, 'terrain' | 'soils' | 'soilOrder' | 'storage' | 'fields' | 'zombies' | 'mycelium'>,
+  content: Pick<Content, 'terrain' | 'soils' | 'soilOrder' | 'storage' | 'fields' | 'zombies' | 'mycelium' | 'fire'>,
 ): World {
   return {
     seed: seed >>> 0,
@@ -79,6 +82,7 @@ export function createWorld(
     fields: createFields(content),
     zombies: createZombies(content),
     mycelium: createMycelium(content),
+    fire: createFire(content),
     rng: new Map(),
     commands: [],
   };

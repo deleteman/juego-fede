@@ -12,12 +12,16 @@ import { STORAGE_EVENTS } from '../systems/storage-ops';
 import { WEATHER_EVENTS } from '../systems/weather';
 import { WHISTLE_EVENTS } from '../systems/whistle';
 import { ZOMBIE_EVENTS } from '../systems/zombies';
+import { FIRE_EVENTS } from '../systems/fire';
+import { CLEARED_BY, MYCELIUM_EVENTS } from '../systems/mycelium';
+import { TOOL_EVENTS, TOOL_REJECT } from '../systems/tool-commands';
+import { FUEL } from '../world/fire';
 import { CHRONICLE_TEMPLATES } from './index';
 
 const ev = (type: string, actors: number[] = []): SimEvent => ({ id: 1, tick: 0, type, actors, cause: null });
 
 describe('chronicle', () => {
-  it('tiene plantilla para cada evento del clima, la granja, los almacenes, el procesado y los zombies', () => {
+  it('tiene plantilla para cada evento del clima, la granja, los almacenes, el procesado, los zombies, el micelio y el fuego', () => {
     for (const type of [
       ...Object.values(WEATHER_EVENTS),
       ...Object.values(FARM_EVENTS),
@@ -27,6 +31,9 @@ describe('chronicle', () => {
       ...Object.values(REST_EVENTS),
       ...Object.values(WHISTLE_EVENTS),
       ...Object.values(ZOMBIE_EVENTS),
+      ...Object.values(MYCELIUM_EVENTS),
+      ...Object.values(FIRE_EVENTS),
+      ...Object.values(TOOL_EVENTS),
     ]) {
       expect(CHRONICLE_TEMPLATES[type]).toBeDefined();
     }
@@ -48,6 +55,13 @@ describe('chronicle', () => {
       samples.push(ev(type, [0, 2, 6, 0]));
     for (const type of [...Object.values(WHISTLE_EVENTS), ...Object.values(ZOMBIE_EVENTS)]) samples.push(ev(type, [3]));
     for (const reason of Object.values(COMMERCE_REJECT)) samples.push(ev(COMMERCE_EVENTS.rejected, [reason]));
+    for (const by of Object.values(CLEARED_BY)) samples.push(ev(MYCELIUM_EVENTS.cleared, [5, by]));
+    samples.push(ev(MYCELIUM_EVENTS.limed, [5]));
+    for (const kind of Object.values(FUEL)) {
+      samples.push(ev(FIRE_EVENTS.ignited, [5, kind]), ev(FIRE_EVENTS.spread, [5, 6, FUEL.grass, kind]));
+    }
+    samples.push(ev(FIRE_EVENTS.out, [3]), ev(FIRE_EVENTS.cropBurned, [5, 0]));
+    for (const reason of Object.values(TOOL_REJECT)) samples.push(ev(TOOL_EVENTS.rejected, [reason]));
     for (const e of samples) {
       const line = CHRONICLE_TEMPLATES[e.type]?.(e, CONTENT);
       const key = line?.key ?? '';

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { entityId } from './common.ts';
 
 const weight = z.number().min(0);
 const perSeason = <T extends z.ZodType>(t: T) => z.strictObject({ spring: t, summer: t, autumn: t, winter: t });
@@ -63,6 +64,17 @@ export const myceliumSchema = z
           .describe('Horas mínimas entre dos nodos de la región: las casillas saturadas esperan y brota una al azar'),
       })
       .describe('Nodos: cuerpos fructíferos que brotan al saturar'),
+    lime: z
+      .strictObject({
+        item: entityId.describe('Objeto que se gasta al encalar (id de data/items)'),
+        radius: z.int().min(0).max(4).describe('Tiles alrededor (cuadrado) que cubre un puñado de cal'),
+        hours: z
+          .int()
+          .min(1)
+          .max(0xffff)
+          .describe('Horas que la cal mantiene la casilla sin hongo: su esporulación no sube'),
+      })
+      .describe('Cal: quema las esporas y los nodos donde cae y deja la tierra estéril un tiempo'),
   })
   .describe('Micelio: esporulación por casilla y nodos (data/config/mycelium.json)');
 

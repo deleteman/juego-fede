@@ -14,6 +14,10 @@ export type Mycelium = {
   nodeCount: number;
   /** Tick + 1 del último nodo que brotó (0 = ninguno): la red fructifica de a uno. */
   lastSprout: number;
+  /** Horas que le quedan encalado a cada tile (0 = sin cal): su esporulación no sube. */
+  lime: Uint16Array;
+  /** Tiles encalados: si es 0, la pasada horaria no los recorre. */
+  limeCount: number;
 };
 
 type MyceliumContent = Pick<Content, 'terrain' | 'soils' | 'soilOrder' | 'mycelium'>;
@@ -39,6 +43,8 @@ export function emptyMycelium(width: number, height: number, nodeCap: number): M
     nodeEvent: new Uint32Array(nodeCap).fill(NO_EVENT),
     nodeCount: 0,
     lastSprout: 0,
+    lime: new Uint16Array(width * height),
+    limeCount: 0,
   };
 }
 
@@ -46,6 +52,17 @@ export function emptyMycelium(width: number, height: number, nodeCap: number): M
 export function ensureMycelium(m: Mycelium, content: MyceliumContent): void {
   if (m.width !== 0) return;
   Object.assign(m, createMycelium(content));
+}
+
+/** Quita el nodo de la fila `k` moviendo el último a su hueco. */
+export function removeNode(m: Mycelium, k: number): void {
+  const last = m.nodeCount - 1;
+  if (k < 0 || k > last) return;
+  m.nodeTile[k] = m.nodeTile[last] ?? 0;
+  m.nodeEvent[k] = m.nodeEvent[last] ?? NO_EVENT;
+  m.nodeTile[last] = 0;
+  m.nodeEvent[last] = NO_EVENT;
+  m.nodeCount = last;
 }
 
 /** Fila del nodo en el tile `t`, o −1. O(nodos). */

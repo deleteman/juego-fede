@@ -13,5 +13,6 @@
     "drainage": 100
   },
   "targetMax": 200,
-  "node": { "sporesPerHour": 1, "max": 64, "drainRadius": 3, "drainFraction": 0.5, "minHoursBetween": 48 }
+  "node": { "sporesPerHour": 1, "max": 64, "drainRadius": 3, "drainFraction": 0.5, "minHoursBetween": 48 },
+  "lime": { "item": "lime", "radius": 1, "hours": 240 }
 }

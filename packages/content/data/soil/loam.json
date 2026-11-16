@@ -4,5 +4,6 @@
   "tiles": [39, 40, 41, 42],
   "baseMoisture": 0.35,
   "drainage": 0.04,
-  "tillable": true
+  "tillable": true,
+  "flammability": 0.2
 }

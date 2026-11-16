@@ -7,6 +7,7 @@ import { updateProcessing } from './systems/processing';
 import { updateRest } from './systems/rest';
 import { updateFarm } from './systems/farm';
 import { updateFields } from './systems/fields';
+import { updateFire } from './systems/fire';
 import { updateGriton } from './systems/griton';
 import { updateHorde } from './systems/horde';
 import { updateMycelium } from './systems/mycelium';
@@ -16,6 +17,7 @@ import { updateZombies } from './systems/zombies';
 import type { Content } from '@barbecho/content';
 import { ensureFarm } from './world/farm';
 import { ensureFields } from './world/fields';
+import { ensureFire } from './world/fire';
 import { ensureMycelium } from './world/mycelium';
 import { ensureStorage } from './world/storage';
 import { ensureZombies } from './world/zombies';
@@ -44,6 +46,7 @@ export const SYSTEMS: readonly System[] = [
   updateFarm, // tras weather: la lluvia de esta hora moja antes de evaluar el crecimiento
   updateStorage, // tras farm: una pila en el suelo lee la humedad del tile ya actualizada
   updateProcessing, // tras storage: lo recién hecho no envejece en el tick en que sale
+  updateFire, // tras weather (lluvia y viento de este tick) y farm; antes de mycelium y fields: las esporas quemadas y la luz cuentan ya
   updateMycelium, // tras farm (humedad y restos de esta hora) y antes de fields: lo que sueltan los nodos viaja este tick
   updateFields, // tras weather (lluvia y viento de este tick) y movement (el olor cae donde está el jugador)
   updateZombies, // tras fields: oye los pulsos ya avanzados y ve con la luz de este tick
@@ -63,6 +66,7 @@ export function createCtx(world: World, content: SimContent, options: CtxOptions
   ensureFields(world.fields, content); // y a los campos (v < 8)
   ensureZombies(world.zombies, content); // y a los zombies (v < 9)
   ensureMycelium(world.mycelium, content); // y al micelio (v < 11)
+  ensureFire(world.fire, content); // y al fuego (v < 12)
   return {
     world,
     rng: createRng(world.seed, world.rng),

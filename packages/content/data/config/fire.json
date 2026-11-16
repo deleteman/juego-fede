@@ -1,0 +1,16 @@
+{
+  "item": "matches",
+  "stepTicks": 5,
+  "burnSteps": 12,
+  "spreadChance": 0.08,
+  "windBias": 0.8,
+  "moistureResist": 1,
+  "rainSpread": 0.1,
+  "rainBurnSteps": 3,
+  "fuel": { "wood": 0.6, "crop": 1, "withered": 1 },
+  "ashHours": 96,
+  "maxBurning": 512,
+  "airSporeKeep": 0.2,
+  "light": { "level": 0.8, "radius": 4, "radiusPerTile": 0.05, "maxRadius": 12 },
+  "sound": { "ignite": 1.5, "crackle": 1, "crackleSteps": 6 }
+}

@@ -18,6 +18,15 @@ export const LIFE_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
       vendor: { key: `vendor.${Object.keys(c.vendors).sort()[e.actors[3] ?? -1] ?? 'unknown'}.name` },
     },
   }),
+  [COMMERCE_EVENTS.bought]: (e, c) => ({
+    key: 'chronicle.item.bought',
+    params: {
+      item: { key: `item.${storageTables(c).itemOrder[e.actors[0] ?? -1] ?? 'unknown'}.name` },
+      count: e.actors[1] ?? 0,
+      coins: e.actors[2] ?? 0,
+      vendor: { key: `vendor.${Object.keys(c.vendors).sort()[e.actors[3] ?? -1] ?? 'unknown'}.name` },
+    },
+  }),
   [COMMERCE_EVENTS.rejected]: (e) => ({
     key: `chronicle.commerce.rejected.${REJECT_KEYS[e.actors[0] ?? -1] ?? 'unknown'}`,
     params: {},

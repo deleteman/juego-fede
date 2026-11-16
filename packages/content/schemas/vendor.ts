@@ -12,6 +12,10 @@ export const vendorSchema = z
       .number()
       .positive()
       .describe('Paga baseValue × este factor por unidad; constante hasta que llegue la economía'),
+    sells: z
+      .record(entityId, z.int().positive())
+      .default({})
+      .describe('Objetos que vende (id de data/items) y su precio en monedas por unidad'),
   })
   .describe('Vendedor fijo (data/vendors/<id>.json); placeholder de la economía');
 

@@ -132,7 +132,7 @@ export function rebuildLight(f: Fields, out: Float32Array, terrain: Content['ter
       for (let cx = cx0; cx <= cx1; cx++) {
         const px = (cx + 0.5) * t;
         const py = (cy + 0.5) * t;
-        const d = Math.hypot(px - lx, py - ly);
+        const d = Math.sqrt((px - lx) * (px - lx) + (py - ly) * (py - ly)); // Math.hypot encaja doubles (sim.md)
         if (d >= r) continue;
         if (wallsBetween(terrain, lx, ly, px, py, 1) > 0) continue;
         const i = cy * f.cellsW + cx;

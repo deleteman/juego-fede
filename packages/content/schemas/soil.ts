@@ -15,6 +15,11 @@ export const soilSchema = z
       .max(1)
       .describe('Fracción por hora de la distancia a baseMoisture que se recupera (más alto = drena antes)'),
     tillable: z.boolean().describe('Se puede labrar con till'),
+    flammability: z
+      .number()
+      .min(0)
+      .max(1)
+      .describe('Combustible del suelo sin labrar (la hierba de la pradera arde; la grava no)'),
   })
   .describe('Tipo de suelo (data/soil/<id>.json)');
 

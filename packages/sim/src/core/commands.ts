@@ -34,7 +34,13 @@ export type Command =
   /** Refugiarse: dormir hasta el amanecer. Solo de noche (entre el atardecer y el amanecer). */
   | { readonly type: 'sleep' }
   /** Silbar: un pulso de sonido donde está el jugador. Cualquier cosa que suene es una herramienta. */
-  | { readonly type: 'whistle' };
+  | { readonly type: 'whistle' }
+  /** Compra `qty` unidades de `item` al vendedor (ids de content); van a la mochila. */
+  | { readonly type: 'buy'; readonly vendor: string; readonly item: string; readonly qty: number }
+  /** Echar cal en (x, y): gasta una cal de la mochila. */
+  | TileCommand<'lime'>
+  /** Prender fuego en (x, y): gasta unas cerillas de la mochila. */
+  | TileCommand<'ignite'>;
 
 export type CommandType = Command['type'];
 
@@ -52,6 +58,9 @@ export const COMMAND_OPCODES: Readonly<Record<CommandType, number>> = {
   sleep: 9,
   pickup: 10,
   whistle: 11,
+  buy: 12,
+  lime: 13,
+  ignite: 14,
 };
 
 /** Coordenada en u16; −1 (sin tile) viaja como 0xffff y vuelve como −1. */
@@ -90,6 +99,7 @@ export function commandPayloadSize(command: Command): number {
     case 'process':
       return strSize(command.station) + strSize(command.recipe);
     case 'sell':
+    case 'buy':
       return strSize(command.vendor) + strSize(command.item) + 2;
     case 'sleep':
     case 'whistle':
@@ -98,6 +108,8 @@ export function commandPayloadSize(command: Command): number {
     case 'water':
     case 'harvest':
     case 'pickup':
+    case 'lime':
+    case 'ignite':
       return 4;
   }
 }
@@ -116,6 +128,8 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
     case 'water':
     case 'harvest':
     case 'pickup':
+    case 'lime':
+    case 'ignite':
       // Coordenadas de tile en u16 (fuera de rango se rechaza al aplicar, no al guardar).
       view.setUint16(o, coordOut(command.x), true);
       view.setUint16(o + 2, coordOut(command.y), true);
@@ -132,6 +146,7 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
     case 'process':
       return writeStr(view, writeStr(view, o, command.station), command.recipe);
     case 'sell':
+    case 'buy':
       o = writeStr(view, writeStr(view, o, command.vendor), command.item);
       view.setUint16(o, Math.max(0, Math.min(0xffff, Math.floor(command.qty))), true);
       return o + 2;
@@ -181,11 +196,19 @@ export function readCommand(view: DataView, o: number): { command: Command; next
       const recipe = readStr(view, station.next);
       return { command: { type: 'process', station: station.value, recipe: recipe.value }, next: recipe.next };
     }
-    case 8: {
+    case 8:
+    case 12: {
       const vendor = readStr(view, o);
       const item = readStr(view, vendor.next);
       const qty = view.getUint16(item.next, true);
-      return { command: { type: 'sell', vendor: vendor.value, item: item.value, qty }, next: item.next + 2 };
+      const type = op === 8 ? 'sell' : 'buy';
+      return { command: { type, vendor: vendor.value, item: item.value, qty }, next: item.next + 2 };
+    }
+    case 13:
+    case 14: {
+      const x = coordIn(view.getUint16(o, true));
+      const y = coordIn(view.getUint16(o + 2, true));
+      return { command: { type: op === 13 ? 'lime' : 'ignite', x, y }, next: o + 4 };
     }
     case 9:
       return { command: { type: 'sleep' }, next: o };

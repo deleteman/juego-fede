@@ -14,6 +14,7 @@ import type { StorageConfig } from './storage.ts';
 import type { FieldsConfig } from './fields.ts';
 import type { ZombiesConfig } from './zombies.ts';
 import type { MyceliumConfig } from './mycelium.ts';
+import type { FireConfig } from './fire.ts';
 import type { I18n } from './i18n.ts';
 import type { SEASONS } from './common.ts';
 import type { TextTable } from './text.ts';
@@ -34,6 +35,7 @@ export { storageSchema, type StorageConfig } from './storage.ts';
 export { fieldsSchema, type FieldsConfig } from './fields.ts';
 export { zombiesSchema, type ZombiesConfig } from './zombies.ts';
 export { myceliumSchema, type MyceliumConfig } from './mycelium.ts';
+export { fireSchema, type FireConfig } from './fire.ts';
 export { configSchema, type Config } from './config.ts';
 export { i18nSchema, type I18n } from './i18n.ts';
 export { textSchema, type TextTable } from './text.ts';
@@ -76,6 +78,8 @@ export type Bundle = {
   readonly zombies: ZombiesConfig;
   /** Micelio: esporulación por casilla y nodos. */
   readonly mycelium: MyceliumConfig;
+  /** Fuego: encendido, propagación por combustible y viento. */
+  readonly fire: FireConfig;
   readonly stations: Readonly<Record<string, Station>>;
   readonly recipes: Readonly<Record<string, Recipe>>;
   readonly vendors: Readonly<Record<string, Vendor>>;

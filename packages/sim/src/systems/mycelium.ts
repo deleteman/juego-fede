@@ -7,12 +7,15 @@ import type { Content } from '@barbecho/content';
 import { calendarAt, createCalendar, ticksPerHour } from '../core/calendar';
 import type { TickCtx } from '../tick';
 import { TILLED } from '../world/farm';
-import type { Mycelium } from '../world/mycelium';
+import { nodeAt, removeNode, type Mycelium } from '../world/mycelium';
 import type { World } from '../world/world';
 import { farmTables, type FarmTables } from './farm-tables';
 import { WITHER, witherCrop } from './farm';
 
-export const MYCELIUM_EVENTS = { node: 'mycelium.node' } as const;
+export const MYCELIUM_EVENTS = { node: 'mycelium.node', limed: 'mycelium.limed', cleared: 'mycelium.cleared' } as const;
+
+/** Qué mató un nodo (actors[1] de `mycelium.cleared`). */
+export const CLEARED_BY = { lime: 0, fire: 1 } as const;
 
 /** Lo que más empujó a la casilla a saturar (actors[1] de `mycelium.node`). */
 export const NODE_REASON = { moisture: 0, shade: 1, organic: 2, airborne: 3, network: 4 } as const;
@@ -38,10 +41,11 @@ export function updateMycelium(world: World, ctx: TickCtx): void {
   const tph = ticksPerHour(config.ticksPerDay);
   if (world.tick % tph !== 0) return;
   calendarAt(world.tick, config, cal);
-  const rate = p.approachPerHour * seasonRate(ctx.content, cal.season);
-  if (rate === 0) return; // el hongo duerme: ni cambia, ni brota, ni suelta esporas
   const m = world.mycelium;
   const n = m.width * m.height;
+  if (m.limeCount > 0) wearLime(m, n); // la cal se gasta también en invierno
+  const rate = p.approachPerHour * seasonRate(ctx.content, cal.season);
+  if (rate === 0) return; // el hongo duerme: ni cambia, ni brota, ni suelta esporas
   let sc = scratch.get(m);
   if (sc?.prev.length !== n) {
     sc = { prev: new Float32Array(n), waiting: new Uint16Array(n) };
@@ -56,7 +60,8 @@ export function updateMycelium(world: World, ctx: TickCtx): void {
   for (let i = 0; i < n; i++) {
     const s = prev[i] ?? 0;
     if (s >= sat) continue; // nodo: se queda saturado
-    targetAt(world, ctx, ft, prev, i);
+    if (m.lime[i] === 0) targetAt(world, ctx, ft, prev, i);
+    else out[0] = 0; // encalado: la esporulación solo baja
     const next = s + ((out[0] ?? 0) - s) * rate;
     if (next < sat - WAIT) {
       m.spore[i] = next;
@@ -85,6 +90,32 @@ export function updateMycelium(world: World, ctx: TickCtx): void {
     const c = cy * f.cellsW + cx;
     f.spores[c] = (f.spores[c] ?? 0) + p.node.sporesPerHour;
   }
+}
+
+/** Una hora menos de cal en cada tile encalado. */
+function wearLime(m: Mycelium, n: number): void {
+  let count = 0;
+  for (let i = 0; i < n; i++) {
+    const h = m.lime[i] ?? 0;
+    if (h === 0) continue;
+    m.lime[i] = h - 1;
+    if (h > 1) count++;
+  }
+  m.limeCount = count;
+}
+
+/**
+ * Mata el nodo del tile `i` si lo hay (cal o fuego): la casilla vuelve a 0 y deja de soltar esporas.
+ * Emite `mycelium.cleared` con `cause`; devuelve si había nodo.
+ */
+export function clearNodeAt(world: World, ctx: TickCtx, i: number, by: number, cause: number): boolean {
+  const m = world.mycelium;
+  const k = nodeAt(m, i);
+  m.spore[i] = 0;
+  if (k < 0) return false;
+  removeNode(m, k);
+  ctx.emit({ type: MYCELIUM_EVENTS.cleared, actors: [i, by], cause });
+  return true;
 }
 
 /** Objetivo de esporulación del tile `i` en `out[0]` (vecinos leídos de `prev`); sus términos positivos, en `terms`. */

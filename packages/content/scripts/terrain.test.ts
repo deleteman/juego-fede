@@ -9,6 +9,7 @@ const soil = (id: string, tiles: number[]): Soil => ({
   baseMoisture: 0.3,
   drainage: 0.1,
   tillable: true,
+  flammability: 0,
 });
 const soils = { gravel: soil('gravel', [1]), loam: soil('loam', []) };
 const order = ['gravel', 'loam'];

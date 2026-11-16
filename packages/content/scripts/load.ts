@@ -8,6 +8,7 @@ import {
   itemSchema,
   mapSchema,
   myceliumSchema,
+  fireSchema,
   recipeSchema,
   renderSchema,
   SEASONS,
@@ -68,6 +69,7 @@ export function loadContent(root: string): LoadResult {
   const fields = read.single(fieldsSchema, 'data/config/fields.json');
   const zombies = read.single(zombiesSchema, 'data/config/zombies.json');
   const mycelium = read.single(myceliumSchema, 'data/config/mycelium.json');
+  const fire = read.single(fireSchema, 'data/config/fire.json');
   const render = read.single(renderSchema, 'data/config/render.json');
   const i18n = read.single(i18nSchema, 'data/config/i18n.json');
   const map = read.single(mapSchema, MAP_FILE);
@@ -83,6 +85,18 @@ export function loadContent(root: string): LoadResult {
   issues.push(...checkStorage(crops, items, stores, map));
   issues.push(...checkRecipes(recipes, stations, items, map));
   issues.push(...checkStructures(structures, render, map));
+  if (fire !== null && !(fire.item in items)) {
+    issues.push({ file: 'data/config/fire.json', path: 'item', message: 'objeto que no existe' });
+  }
+  if (mycelium !== null && !(mycelium.lime.item in items)) {
+    issues.push({ file: 'data/config/mycelium.json', path: 'lime.item', message: 'objeto que no existe' });
+  }
+  for (const v of Object.values(vendors)) {
+    for (const id of Object.keys(v.sells)) {
+      if (!(id in items))
+        issues.push({ file: `data/vendors/${v.id}.json`, path: `sells.${id}`, message: 'objeto que no existe' });
+    }
+  }
   if (render !== null) {
     for (const id of Object.keys(items)) {
       if (!(id in render.items))
@@ -126,7 +140,7 @@ export function loadContent(root: string): LoadResult {
   if (issues.length > 0 || config === null || farm === null || storage === null || render === null || i18n === null) {
     return { ok: false, issues, files };
   }
-  if (fields === null || zombies === null || mycelium === null) return { ok: false, issues, files };
+  if (fields === null || zombies === null || mycelium === null || fire === null) return { ok: false, issues, files };
   if (!isComplete(weather)) {
     return { ok: false, issues, files };
   }
@@ -148,6 +162,7 @@ export function loadContent(root: string): LoadResult {
       fields,
       zombies,
       mycelium,
+      fire,
       stations,
       recipes,
       vendors,

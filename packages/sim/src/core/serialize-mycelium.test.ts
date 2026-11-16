@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { TEST_CONTENT, worldWith } from '../../tests/builders';
 import { createCtx } from '../tick';
 import { createMycelium, emptyMycelium } from '../world/mycelium';
+import { fireBytes } from './serialize-fire';
 import { myceliumBytes, readMycelium, writeMycelium } from './serialize-mycelium';
 import { deserialize, serialize } from './serialize';
 
 const n = TEST_CONTENT.terrain.width * TEST_CONTENT.terrain.height;
 
 describe('serialize-mycelium', () => {
-  it('conserva esporulación y nodos cuando se escribe y se lee', () => {
+  it('conserva esporulación, nodos y cal cuando se escribe y se lee', () => {
     fc.assert(
       fc.property(
         fc.array(fc.tuple(fc.integer({ min: 0, max: n - 1 }), fc.float({ min: 0, max: 100, noNaN: true })), {
@@ -18,8 +19,15 @@ describe('serialize-mycelium', () => {
         fc.array(fc.tuple(fc.integer({ min: 0, max: n - 1 }), fc.integer({ min: 0, max: 1e6 })), {
           maxLength: TEST_CONTENT.mycelium.node.max,
         }),
-        (spores, nodes) => {
+        fc.array(fc.tuple(fc.integer({ min: 0, max: n - 1 }), fc.integer({ min: 1, max: 0xffff })), {
+          maxLength: 20,
+        }),
+        (spores, nodes, limes) => {
           const m = createMycelium(TEST_CONTENT);
+          for (const [i, h] of limes) {
+            if (m.lime[i] === 0) m.limeCount++;
+            m.lime[i] = h;
+          }
           m.lastSprout = spores.length * 7;
           for (const [i, s] of spores) m.spore[i] = s;
           for (const [t, e] of nodes) {
@@ -29,7 +37,7 @@ describe('serialize-mycelium', () => {
           }
           const view = new DataView(new ArrayBuffer(myceliumBytes(m)));
           expect(writeMycelium(view, 0, m)).toBe(view.byteLength);
-          const read = readMycelium(view, 0);
+          const read = readMycelium(view, 0, 12);
           expect(read.next).toBe(view.byteLength);
           expect(read.mycelium).toEqual(m);
         },
@@ -43,14 +51,15 @@ describe('serialize-mycelium', () => {
     const view = new DataView(new ArrayBuffer(myceliumBytes(m)));
     writeMycelium(view, 0, m);
     view.setUint16(10 + 4 * 4, 2, true);
-    expect(() => readMycelium(view, 0)).toThrow(RangeError);
+    expect(() => readMycelium(view, 0, 12)).toThrow(RangeError);
   });
 
   it('migra un guardado v10 sin micelio y lo crea desde el terreno al ligarlo a content', () => {
     const world = worldWith();
     const full = serialize(world);
-    const bytes = myceliumBytes(world.mycelium);
-    // Tras el bloque mycelium solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
+    // v10 tampoco tenía el bloque fire: se quitan los dos, que van seguidos.
+    const bytes = myceliumBytes(world.mycelium) + fireBytes(world.fire);
+    // Tras el bloque fire solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
     const at = full.byteLength - 2 - 4 - bytes;
     const src = new Uint8Array(full);
     const out = new Uint8Array(full.byteLength - bytes);

@@ -1,0 +1,6 @@
+{
+  "id": "matches",
+  "nameKey": "item.matches.name",
+  "kind": "tool",
+  "baseValue": 2
+}

@@ -13,4 +13,9 @@ describe('vendor', () => {
     const result = vendorSchema.safeParse({ ...(example as object), priceFactor: 0 });
     expect(result.error?.issues[0]?.path).toEqual(['priceFactor']);
   });
+
+  it('falla en sells cuando un precio no es entero', () => {
+    const result = vendorSchema.safeParse({ ...(example as object), sells: { lime: 1.5 } });
+    expect(result.error?.issues[0]?.path).toEqual(['sells', 'lime']);
+  });
 });

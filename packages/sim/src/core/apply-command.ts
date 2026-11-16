@@ -1,7 +1,8 @@
 // Efecto de cada comando sobre el World; se llama solo al inicio del tick.
 import { applyFarmCommand } from '../systems/farm-commands';
 import { applyProcess } from '../systems/processing-commands';
-import { applySell } from '../systems/commerce';
+import { applyBuy, applySell } from '../systems/commerce';
+import { applyIgnite, applyLime } from '../systems/tool-commands';
 import { applySleep } from '../systems/rest';
 import { applyMove, applyPickup } from '../systems/storage-commands';
 import { applyWhistle } from '../systems/whistle';
@@ -50,6 +51,15 @@ export function applyQueued(world: World, command: Command, ctx: TickCtx): void 
       return;
     case 'whistle':
       applyWhistle(world, ctx);
+      return;
+    case 'buy':
+      applyBuy(world, ctx, command);
+      return;
+    case 'lime':
+      applyLime(world, ctx, command);
+      return;
+    case 'ignite':
+      applyIgnite(world, ctx, command);
       return;
   }
 }

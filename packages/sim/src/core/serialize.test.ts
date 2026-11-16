@@ -6,6 +6,7 @@ import { createFarm, cropSlot, emptyFarm } from '../world/farm';
 import { emptyFields } from '../world/fields';
 import { createStorage, emptyStorage } from '../world/storage';
 import { applyCommand, NO_EVENT, type World } from '../world/world';
+import { emptyFire } from '../world/fire';
 import { emptyMycelium } from '../world/mycelium';
 import { emptyZombies } from '../world/zombies';
 import type { Command } from './commands';
@@ -25,6 +26,16 @@ const commandArb: fc.Arbitrary<Command> = fc.oneof(
   fc
     .record({ x: fc.integer({ min: -1, max: 0xfffe }), y: fc.integer({ min: -1, max: 0xfffe }) })
     .map(({ x, y }): Command => ({ type: 'pickup', x, y })),
+  fc
+    .record({ x: fc.integer({ min: -1, max: 0xfffe }), y: fc.integer({ min: -1, max: 0xfffe }), lime: fc.boolean() })
+    .map(({ x, y, lime }): Command => ({ type: lime ? 'lime' : 'ignite', x, y })),
+  fc
+    .record({
+      vendor: fc.stringMatching(/^[a-z-]{1,12}$/),
+      item: fc.stringMatching(/^[a-z-]{1,12}$/),
+      qty: fc.nat(0xffff),
+    })
+    .map(({ vendor, item, qty }): Command => ({ type: 'buy', vendor, item, qty })),
 );
 
 const worldArb = fc
@@ -125,6 +136,7 @@ describe('serialize', () => {
     Object.assign(expected.fields, emptyFields(0, 0, 0, 0, 0));
     Object.assign(expected.zombies, emptyZombies());
     Object.assign(expected.mycelium, emptyMycelium(0, 0, 0));
+    Object.assign(expected.fire, emptyFire(0, 0, 0));
     expect(result.world).toEqual(expected);
   });
 
@@ -138,6 +150,7 @@ describe('serialize', () => {
     Object.assign(expected.fields, emptyFields(0, 0, 0, 0, 0));
     Object.assign(expected.zombies, emptyZombies());
     Object.assign(expected.mycelium, emptyMycelium(0, 0, 0));
+    Object.assign(expected.fire, emptyFire(0, 0, 0));
     expect(result.world).toEqual(expected);
     expect(result.world.weather).toEqual({ precip: 0, windDir: 0, seasonEvent: NO_EVENT });
   });
