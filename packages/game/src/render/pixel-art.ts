@@ -12,6 +12,9 @@ export const PALETTE: Readonly<Record<string, string>> = {
   t: '#c98e5a', // tierra (Tiny Farm)
   r: '#8b5a36', // surco
   l: '#dfac74', // tierra al sol
+  a: '#4a4440', // ceniza
+  c: '#2a2624', // carbón
+  m: '#ece8dc', // cal
 };
 
 export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
@@ -52,6 +55,44 @@ export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
     '......y.gy......',
     '........g.......',
     '........k.......',
+  ],
+  // Ceniza: manchas de carbón y ceniza que dejan ver el suelo entre ellas.
+  ash: [
+    'a.aa..c.a..aa.a.',
+    '.acaa.aa..acaa..',
+    'aaca.a.caa.aa.ca',
+    '.a..aac.aa..ac..',
+    'a.caa.aa.ca.aa.a',
+    '.aa..acaa..acaa.',
+    'ca.a.aa.ca.a..ac',
+    '.aac..a.aac.aa..',
+    'a.aa.caa..aa.ca.',
+    '.ca.aa..ac.a.aa.',
+    'aa.ac.aa.a.aca.a',
+    '.a.aa.c.aa.a..a.',
+    'acaa..aa..caa.ac',
+    '.a..aca.aa.a.aa.',
+    'a.aa.a..ca.aa.c.',
+    '.ac..aa.a..ca.a.',
+  ],
+  // Cal: polvo blanco salpicado, más denso en el centro.
+  limed: [
+    '..m.....m....m..',
+    'm....m.....m....',
+    '...m...m..m...m.',
+    '.m...mm.m....m..',
+    '....m.mm.mm.m...',
+    'm.m..mmmm.m...m.',
+    '...mm.mmmmm.m...',
+    '.m..mmmmmm.mm..m',
+    '...m.mmmmmmm.m..',
+    'm..mm.mmmm.m....',
+    '..m..m.mm.m..m..',
+    '.m...m..m...m..m',
+    '....m..m..m.....',
+    'm.m....m....m.m.',
+    '...m.m....m.....',
+    '.m.....m..m...m.',
   ],
   // Biodiésel: bidón verde con asa y una gota.
   biodiesel: [

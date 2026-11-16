@@ -1,7 +1,7 @@
 import { CONTENT } from '@barbecho/content';
-import { FARM_FLAG, NODE_CROP } from '@barbecho/sim';
+import { FARM_FLAG, GROUND_FLAG, NODE_CROP } from '@barbecho/sim';
 import { describe, expect, it } from 'vitest';
-import { cropFrame, farmFrames, NO_FRAME, soilFrame } from './farm-tiles';
+import { cropFrame, farmFrames, groundFrame, NO_FRAME, soilFrame } from './farm-tiles';
 import { frameOf } from './sheet';
 
 const frames = farmFrames(CONTENT);
@@ -12,6 +12,13 @@ describe('farm-tiles', () => {
   it('dibuja un nodo de micelio con el sprite de restos y sin tierra labrada', () => {
     expect(cropFrame(frames, NODE_CROP, 0)).toBe(frameOf(CONTENT.render.withered));
     expect(soilFrame(frames, 0)).toBe(NO_FRAME);
+  });
+
+  it('dibuja ceniza en lo que arde y en lo quemado, y si no la cal', () => {
+    expect(groundFrame(frames, 0)).toBe(NO_FRAME);
+    expect(groundFrame(frames, GROUND_FLAG.burning)).toBe(frameOf(CONTENT.render.ash));
+    expect(groundFrame(frames, GROUND_FLAG.ash | GROUND_FLAG.limed)).toBe(frameOf(CONTENT.render.ash));
+    expect(groundFrame(frames, GROUND_FLAG.limed)).toBe(frameOf(CONTENT.render.limed));
   });
 
   it('no dibuja nada cuando el tile no está labrado ni sembrado', () => {

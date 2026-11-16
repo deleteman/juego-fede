@@ -23,6 +23,9 @@ const LABEL_KEY: Partial<Record<ContextAction['kind'], string>> = {
   [CONTEXT.pickup]: 'ui.action.pickup',
   [CONTEXT.sleep]: 'ui.action.sleep',
   [CONTEXT.whistle]: 'ui.action.whistle',
+  [CONTEXT.lime]: 'ui.action.lime',
+  [CONTEXT.ignite]: 'ui.action.ignite',
+  [CONTEXT.choose]: 'ui.action.choose',
 };
 
 export type Actions = {
@@ -91,6 +94,12 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot): 
         return app.client.send({ type: 'harvest', x, y });
       case CONTEXT.pickup:
         return app.client.send({ type: 'pickup', x, y });
+      case CONTEXT.lime:
+        return app.client.send({ type: 'lime', x, y });
+      case CONTEXT.ignite:
+        return app.client.send({ type: 'ignite', x, y });
+      case CONTEXT.choose:
+        return show({ kind: 'choose', x, y, choices: action.choices });
       case CONTEXT.plant:
         return show({ kind: 'plant', x, y });
       case CONTEXT.sleep:

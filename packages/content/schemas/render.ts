@@ -20,6 +20,8 @@ export const renderSchema = z
     player: frameRef.describe('Sprite del jugador'),
     tilled: frameRef.describe('Tile labrado sin cultivo'),
     withered: frameRef.describe('Restos de un cultivo marchito, sobre la tierra apelmazada hasta volver a labrar'),
+    ash: frameRef.describe('Suelo quemado: ceniza tras el fuego (y, teñido, la casilla mientras arde)'),
+    limed: frameRef.describe('Suelo encalado mientras dura la cal'),
     crops: z
       .record(
         z.string(),

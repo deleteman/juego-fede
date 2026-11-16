@@ -1,9 +1,9 @@
 // Snapshot de lo visible para el render, en un ArrayBuffer transferible (ADR 0003).
-// v5 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×2 · mochila · trabajos · almacenes · agentes.
+// v6 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×3 · mochila · trabajos · almacenes · agentes.
 //   0 version u16 · 2 flags u16 (bit0 dormido, bit1 lluvia, bit2 noche) · 4 tick u32 · 8 x f32 · 12 y f32
 //  16 coins u32 · 20 windDir u8 · 21 backpackCount u8 · 22 jobCount u8 · 23 storedCount u8
 //  24 width u16 · 26 height u16 · 28 —
-//  granja, por tile: crop u8 (índice + 1 en content.cropOrder; 0 = nada; NODE_CROP = nodo de micelio) · flags u8 (FARM_FLAG)
+//  granja, por tile: crop u8 (índice + 1 en cropOrder; 0 = nada; NODE_CROP = nodo) · flags u8 (FARM_FLAG) · ground u8 (GROUND_FLAG)
 //  mochila, MAX_BACKPACK × entrada (store 0 · item u8 = índice + 1 en itemOrder · fresh u8 0–255 · — · qty u16)
 //  trabajos, MAX_JOB_VIEWS × (station u8 · recipe u8 = índices + 1 · hoursLeft u16)
 //  almacenes fijos, MAX_STORED × entrada (store u8 = índice + 1 en storeOrder · item · fresh · — · qty)
@@ -24,7 +24,7 @@ import { processingTables } from '../systems/processing-tables';
 import { storageTables } from '../systems/storage-tables';
 import type { World } from '../world/world';
 
-export const SNAPSHOT_VERSION = 5;
+export const SNAPSHOT_VERSION = 6;
 /** Valor de crop en el snapshot para un nodo de micelio (un nodo nunca tiene cultivo: content admite ≤ 254). */
 export const NODE_CROP = 0xff;
 export const MAX_BACKPACK = 32;
@@ -32,6 +32,8 @@ export const MAX_JOB_VIEWS = 8;
 /** Entradas (almacén, objeto) de los almacenes fijos: silo y bodega, agregadas por objeto. */
 export const MAX_STORED = 32;
 const HEADER = 32;
+/** Bytes por tile en la tabla de granja. */
+const TILE = 3;
 
 /**
  * Bits de flags por tile. stage: 0–2 creciendo por tercios, 3 = listo. thirsty/soggy: humedad bajo/sobre su banda.
@@ -46,10 +48,12 @@ export const FARM_FLAG = {
   withered: 1 << 6,
   overripe: 1 << 7,
 } as const;
+/** Bits del byte de suelo por tile: lo que el fuego y la cal dejan en la casilla. */
+export const GROUND_FLAG = { burning: 1 << 0, ash: 1 << 1, limed: 1 << 2 } as const;
 export const SNAP_FLAG = { sleeping: 1 << 0, raining: 1 << 1, night: 1 << 2 } as const;
 
 export function snapshotBytes(width: number, height: number): number {
-  return HEADER + width * height * 2 + (MAX_BACKPACK + MAX_STORED) * ENTRY + MAX_JOB_VIEWS * 4 + AGENTS_BYTES;
+  return HEADER + width * height * TILE + (MAX_BACKPACK + MAX_STORED) * ENTRY + MAX_JOB_VIEWS * 4 + AGENTS_BYTES;
 }
 
 /** Frame plano que el lector rellena in place; se reutiliza, nunca se crea por tick. */
@@ -64,6 +68,8 @@ export type SnapshotFrame = {
   readonly height: number;
   readonly farmCrop: Uint8Array;
   readonly farmFlags: Uint8Array;
+  /** GROUND_FLAG por tile. */
+  readonly ground: Uint8Array;
   backpackCount: number;
   readonly bpItem: Uint8Array;
   readonly bpFresh: Uint8Array;
@@ -94,6 +100,7 @@ export function createFrame(width: number, height: number): SnapshotFrame {
     height,
     farmCrop: new Uint8Array(width * height),
     farmFlags: new Uint8Array(width * height),
+    ground: new Uint8Array(width * height),
     backpackCount: 0,
     bpItem: new Uint8Array(MAX_BACKPACK),
     bpFresh: new Uint8Array(MAX_BACKPACK),
@@ -120,6 +127,7 @@ export function copyFrame(from: SnapshotFrame, to: SnapshotFrame): void {
   to.windDir = from.windDir;
   to.farmCrop.set(from.farmCrop);
   to.farmFlags.set(from.farmFlags);
+  to.ground.set(from.ground);
   to.backpackCount = from.backpackCount;
   to.bpItem.set(from.bpItem);
   to.bpFresh.set(from.bpFresh);
@@ -171,8 +179,10 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
     bandLoOfSlot[s + 1] = crop?.bandLo ?? 0;
     bandHiOfSlot[s + 1] = crop?.bandHi ?? 1;
   }
+  const fire = world.fire;
+  const lime = world.mycelium.lime;
   let o = HEADER;
-  for (let i = 0; i < n; i++, o += 2) {
+  for (let i = 0; i < n; i++, o += TILE) {
     const slot = f.crop[i] ?? 0;
     const growth = f.growth[i] ?? 0;
     const tilled = f.tilled[i] ?? 0;
@@ -186,11 +196,13 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
     }
     view.setUint8(o, slot === 0 ? 0 : (cropOrderOfSlot[slot] ?? 0));
     view.setUint8(o + 1, tileFlags);
+    const burning = (fire.left[i] ?? 0) !== 0 ? GROUND_FLAG.burning : 0;
+    view.setUint8(o + 2, burning | (fire.ash[i] ? GROUND_FLAG.ash : 0) | (lime[i] ? GROUND_FLAG.limed : 0));
   }
   const my = world.mycelium;
   for (let k = 0; k < my.nodeCount; k++) {
     const t = my.nodeTile[k] ?? 0;
-    if (t < n) view.setUint8(HEADER + t * 2, NODE_CROP);
+    if (t < n) view.setUint8(HEADER + t * TILE, NODE_CROP);
   }
 
   const s = world.storage;
@@ -202,7 +214,7 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
   for (let k = 0; k < s.storeIds.length; k++) storeOrderOfSlot[k + 1] = st.storeOrder.indexOf(s.storeIds[k] ?? '') + 1;
   const carried = s.storeIds.indexOf(st.carried) + 1;
   const ground = s.storeIds.indexOf(st.ground) + 1;
-  const bpStart = HEADER + n * 2;
+  const bpStart = HEADER + n * TILE;
   const jobStart = bpStart + MAX_BACKPACK * ENTRY;
   const storedStart = jobStart + MAX_JOB_VIEWS * 4;
   let count = 0;
@@ -211,7 +223,7 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
     const store = s.store[i] ?? 0;
     if (store === ground && ground !== 0) {
       const t = s.tile[i] ?? -1;
-      if (t >= 0 && t < n) view.setUint8(HEADER + t * 2 + 1, view.getUint8(HEADER + t * 2 + 1) | FARM_FLAG.pile);
+      if (t >= 0 && t < n) view.setUint8(HEADER + t * TILE + 1, view.getUint8(HEADER + t * TILE + 1) | FARM_FLAG.pile);
       continue;
     }
     const item = itemOrderOfSlot[s.item[i] ?? 0] ?? 0;
@@ -252,11 +264,12 @@ export function readSnapshot(buf: ArrayBuffer, out: SnapshotFrame): boolean {
   out.playerY = view.getFloat32(12, true);
   out.coins = view.getUint32(16, true);
   out.windDir = view.getUint8(20);
-  for (let i = 0, o = HEADER; i < n; i++, o += 2) {
+  for (let i = 0, o = HEADER; i < n; i++, o += TILE) {
     out.farmCrop[i] = view.getUint8(o);
     out.farmFlags[i] = view.getUint8(o + 1);
+    out.ground[i] = view.getUint8(o + 2);
   }
-  const bpStart = HEADER + n * 2;
+  const bpStart = HEADER + n * TILE;
   out.backpackCount = view.getUint8(21);
   for (let j = 0; j < out.backpackCount; j++) {
     const at = bpStart + j * ENTRY;

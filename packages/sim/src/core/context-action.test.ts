@@ -4,8 +4,17 @@ import { farmTables } from '../systems/farm-tables';
 import { putUnits } from '../systems/storage-ops';
 import { createCtx } from '../tick';
 import { cropSlot } from '../world/farm';
+import { NO_TILE } from '../world/storage';
 import type { World } from '../world/world';
-import { CONTEXT, contextAction, createContextAction, cropsInSeason, placesOf, sellPrice } from './context-action';
+import {
+  CHOICE,
+  CONTEXT,
+  contextAction,
+  createContextAction,
+  cropsInSeason,
+  placesOf,
+  sellPrice,
+} from './context-action';
 import { createFrame, readSnapshot, snapshotBytes, writeSnapshot } from './snapshot';
 
 const { width: W, height: H } = TEST_CONTENT.terrain;
@@ -53,6 +62,36 @@ describe('contextAction', () => {
   it('no propone labor sobre un nodo de micelio', () => {
     const world = nextTo();
     world.mycelium.nodeTile[world.mycelium.nodeCount++] = T;
+    expect(actionAt(world).kind).toBe(CONTEXT.whistle);
+  });
+
+  it('labra directamente sin herramientas y ofrece elegir cuando además lleva cal o cerillas', () => {
+    const world = nextTo();
+    const ctx = createCtx(world, TEST_CONTENT);
+    putUnits(world, ctx, 'lime', 1, 'backpack', NO_TILE, 1, 1);
+    expect(actionAt(world)).toMatchObject({ kind: CONTEXT.choose, choices: CHOICE.till | CHOICE.lime });
+    putUnits(world, ctx, 'matches', 1, 'backpack', NO_TILE, 1, 1);
+    expect(actionAt(world).choices).toBe(CHOICE.till | CHOICE.lime | CHOICE.ignite);
+  });
+
+  it('en un nodo encala o prende directamente con una sola herramienta y elige con las dos', () => {
+    const world = nextTo();
+    const ctx = createCtx(world, TEST_CONTENT);
+    world.mycelium.nodeTile[world.mycelium.nodeCount++] = T;
+    putUnits(world, ctx, 'matches', 1, 'backpack', NO_TILE, 1, 1);
+    expect(actionAt(world)).toMatchObject({ kind: CONTEXT.ignite, x: TX, y: TY, choices: CHOICE.ignite });
+    putUnits(world, ctx, 'lime', 1, 'backpack', NO_TILE, 1, 1);
+    expect(actionAt(world)).toMatchObject({ kind: CONTEXT.choose, choices: CHOICE.lime | CHOICE.ignite });
+  });
+
+  it('no ofrece prender una casilla que ya arde o que es ceniza', () => {
+    const world = nextTo();
+    world.mycelium.nodeTile[world.mycelium.nodeCount++] = T;
+    putUnits(world, createCtx(world, TEST_CONTENT), 'matches', 1, 'backpack', NO_TILE, 1, 1);
+    world.fire.left[T] = 2;
+    expect(actionAt(world).kind).toBe(CONTEXT.whistle);
+    world.fire.left[T] = 0;
+    world.fire.ash[T] = 4;
     expect(actionAt(world).kind).toBe(CONTEXT.whistle);
   });
 

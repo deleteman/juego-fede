@@ -3,6 +3,7 @@
 import { SEASONS, type Content, type Translate } from '@barbecho/content';
 import {
   calendarAt,
+  CHOICE,
   createCalendar,
   cropsInSeason,
   sellPrice,
@@ -15,6 +16,8 @@ import {
 export type OpenMenu =
   | { readonly kind: 'place'; readonly place: Place }
   | { readonly kind: 'plant'; readonly x: number; readonly y: number }
+  /** Varias labores caben en el tile (bits de CHOICE): el jugador elige. */
+  | { readonly kind: 'choose'; readonly x: number; readonly y: number; readonly choices: number }
   | { readonly kind: 'dusk' };
 
 /** `command` null y `close` false = fila informativa (no se pulsa). */
@@ -50,6 +53,14 @@ export function buildMenu(open: OpenMenu, frame: Readonly<SnapshotFrame>, conten
       row(t('ui.menu.no-crops', { season: t(`season.${SEASONS[cal.season] ?? 'spring'}.definite`) }), null);
     }
     return { title: t('ui.menu.plant'), columns: null, rows };
+  }
+
+  if (open.kind === 'choose') {
+    const { x, y, choices } = open;
+    if ((choices & CHOICE.till) !== 0) row(t('ui.action.till'), { type: 'till', x, y }, 0, true);
+    if ((choices & CHOICE.lime) !== 0) row(t('ui.action.lime'), { type: 'lime', x, y }, 0, true);
+    if ((choices & CHOICE.ignite) !== 0) row(t('ui.action.ignite'), { type: 'ignite', x, y }, 0, true);
+    return { title: t('ui.menu.choose'), columns: null, rows };
   }
 
   const { place } = open;
@@ -91,8 +102,20 @@ export function buildMenu(open: OpenMenu, frame: Readonly<SnapshotFrame>, conten
       if (price === null) row(t('ui.menu.not-bought', params), null);
       else row(t('ui.menu.sell', params), { type: 'sell', vendor: place.id, item: id, qty });
     }
-    if (rows.length === 0) row(t('ui.menu.empty'), null);
-    return { title: t(content.vendors[place.id]?.nameKey ?? ''), columns: null, rows };
+    if (rows.length === 0) row(t('ui.menu.empty'), null, 0);
+    // Lo que vende, de uno en uno: la sim cobra y rechaza si no llegan las monedas.
+    const sells = content.vendors[place.id]?.sells ?? {};
+    for (const id of Object.keys(sells).sort()) {
+      const price = sells[id] ?? 0;
+      const label = t(frame.coins >= price ? 'ui.menu.buy' : 'ui.menu.cant-afford', {
+        item: t(`item.${id}.name`),
+        price,
+      });
+      row(label, frame.coins >= price ? { type: 'buy', vendor: place.id, item: id, qty: 1 } : null, 1);
+    }
+    if (!rows.some((r) => r.column === 1)) row(t('ui.menu.empty'), null, 1);
+    const name = t(content.vendors[place.id]?.nameKey ?? '');
+    return { title: name, columns: [t('ui.menu.selling'), t('ui.menu.buying')], rows };
   }
 
   // Estación: sus recetas, y si está trabajando, cuánto le falta.

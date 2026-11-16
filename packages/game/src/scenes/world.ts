@@ -4,6 +4,7 @@ import { SCENES, TILE, type App } from '../app';
 import { createRenderFrame } from '../bridge/client';
 import { createAgentsView, type AgentsView } from '../render/agents-view';
 import { createFarmView, type FarmView } from '../render/farm-view';
+import { createGroundFx, type GroundFx } from '../render/fx/ground-fx';
 import { frameOf, SHEET_KEY } from '../render/sheet';
 import { createWeatherView, type WeatherView } from '../render/weather-view';
 import { ASSETS } from './preload';
@@ -17,6 +18,8 @@ const DEPTH = {
   target: 1.8,
   agents: 1.9,
   player: 2,
+  /** Chispas, humo, ceniza, polvo y esporas: sobre el jugador, bajo copas y tejados. */
+  fx: 2.5,
   occlusion: 3,
   sky: 10,
 } as const;
@@ -30,6 +33,7 @@ export class WorldScene extends Phaser.Scene {
   private farm!: FarmView;
   private agents!: AgentsView;
   private weather!: WeatherView;
+  private fx!: GroundFx;
   private drawnTick = -1;
 
   constructor(private readonly app: App) {
@@ -48,6 +52,7 @@ export class WorldScene extends Phaser.Scene {
     this.farm = createFarmView(this, CONTENT, DEPTH.crops);
     this.agents = createAgentsView(this, DEPTH.agents);
     this.weather = createWeatherView(this, CONTENT, DEPTH.sky);
+    this.fx = createGroundFx(this, CONTENT.terrain.width, CONTENT.terrain.height, DEPTH.fx);
     this.placeBuildings();
     this.target = this.add.sprite(0, 0, SHEET_KEY, frameOf(CONTENT.render.ui.target)).setDepth(DEPTH.target);
 
@@ -94,7 +99,9 @@ export class WorldScene extends Phaser.Scene {
       this.drawnTick = latest.tick;
       this.farm.update(latest);
       this.agents.update(latest);
+      this.fx.onSnapshot(latest);
     }
+    this.fx.update(delta);
     const t = this.app.target;
     this.target.setVisible(t.visible).setPosition(t.x * TILE + TILE / 2, t.y * TILE + TILE / 2);
     this.weather.update(latest, delta);

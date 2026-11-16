@@ -4,7 +4,16 @@ import { putUnits } from '../systems/storage-ops';
 import { createCtx } from '../tick';
 import { cropSlot } from '../world/farm';
 import { NO_TILE } from '../world/storage';
-import { createFrame, FARM_FLAG, NODE_CROP, readSnapshot, SNAP_FLAG, snapshotBytes, writeSnapshot } from './snapshot';
+import {
+  createFrame,
+  FARM_FLAG,
+  GROUND_FLAG,
+  NODE_CROP,
+  readSnapshot,
+  SNAP_FLAG,
+  snapshotBytes,
+  writeSnapshot,
+} from './snapshot';
 
 const { width: W, height: H } = TEST_CONTENT.terrain;
 const order = (id: string): number => TEST_CONTENT.cropOrder.indexOf(id) + 1;
@@ -63,6 +72,19 @@ describe('snapshot', () => {
     const world = worldWith();
     world.mycelium.nodeTile[world.mycelium.nodeCount++] = 6;
     expect(roundTrip(world).farmCrop[6]).toBe(NODE_CROP);
+  });
+
+  it('marca en el byte de suelo la casilla ardiendo, la ceniza y la encalada', () => {
+    const world = worldWith();
+    world.fire.left[1] = 3;
+    world.fire.ash[2] = 5;
+    world.mycelium.lime[3] = 10;
+    world.mycelium.lime[2] = 10;
+    const f = roundTrip(world);
+    expect(f.ground[0]).toBe(0);
+    expect(f.ground[1]).toBe(GROUND_FLAG.burning);
+    expect(f.ground[2]).toBe(GROUND_FLAG.ash | GROUND_FLAG.limed);
+    expect(f.ground[3]).toBe(GROUND_FLAG.limed);
   });
 
   it('marca los restos de un cultivo marchito sin marcar labrado', () => {

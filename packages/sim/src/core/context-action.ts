@@ -2,8 +2,10 @@
 // corre en el hilo principal sobre el snapshot, pero las reglas viven aquí (la sim igualmente valida el comando).
 import type { Content } from '@barbecho/content';
 import { calendarAt, createCalendar } from './calendar';
-import { FARM_FLAG, NODE_CROP, SNAP_FLAG, type SnapshotFrame } from './snapshot';
+import { FARM_FLAG, GROUND_FLAG, NODE_CROP, SNAP_FLAG, type SnapshotFrame } from './snapshot';
 import { farmTables } from '../systems/farm-tables';
+import { fireTables } from '../systems/fire-tables';
+import { storageTables } from '../systems/storage-tables';
 
 export const CONTEXT = {
   none: 0,
@@ -15,20 +17,36 @@ export const CONTEXT = {
   open: 6,
   sleep: 7,
   whistle: 8,
+  lime: 9,
+  ignite: 10,
+  /** Caben varias de CHOICE en el tile: el botón abre un menú para elegir. */
+  choose: 11,
 } as const;
 export type ContextKind = (typeof CONTEXT)[keyof typeof CONTEXT];
+
+/** Bits de `choices`: lo que se puede hacer en un tile de suelo vacío. */
+export const CHOICE = { till: 1 << 0, lime: 1 << 1, ignite: 1 << 2 } as const;
 
 export type PlaceKind = 'store' | 'station' | 'vendor';
 export type Place = { readonly id: string; readonly kind: PlaceKind; readonly x: number; readonly y: number };
 
-/** Lo que el lector rellena in place. `place` solo vale con `open`; (x, y) es el tile sobre el que actuar. */
-export type ContextAction = { kind: ContextKind; x: number; y: number; place: Place | null };
+/**
+ * Lo que el lector rellena in place. `place` solo vale con `open`; (x, y) es el tile sobre el que actuar;
+ * `choices` (bits de CHOICE) dice qué cabe en el tile cuando `kind` es till, lime, ignite o choose.
+ */
+export type ContextAction = { kind: ContextKind; x: number; y: number; place: Place | null; choices: number };
 
 export function createContextAction(): ContextAction {
-  return { kind: CONTEXT.none, x: -1, y: -1, place: null };
+  return { kind: CONTEXT.none, x: -1, y: -1, place: null, choices: 0 };
 }
 
-type Tables = { readonly places: readonly Place[]; readonly bySeason: readonly (readonly string[])[] };
+type Tables = {
+  readonly places: readonly Place[];
+  readonly bySeason: readonly (readonly string[])[];
+  /** Índice + 1 en itemOrder (como en el snapshot) de la cal y de las cerillas. */
+  readonly limeItem: number;
+  readonly fireItem: number;
+};
 const cache = new WeakMap<Content, Tables>();
 
 function tables(content: Content): Tables {
@@ -45,7 +63,9 @@ function tables(content: Content): Tables {
   const bySeason = [0, 1, 2, 3].map((season) =>
     content.cropOrder.filter((id) => ((ft.crops.get(id)?.seasonMask ?? 0) & (1 << season)) !== 0),
   );
-  const t = { places, bySeason };
+  const items = storageTables(content).items;
+  const orderOf = (id: string): number => (items.get(id)?.order ?? -1) + 1;
+  const t = { places, bySeason, limeItem: orderOf(content.mycelium.lime.item), fireItem: orderOf(content.fire.item) };
   cache.set(content, t);
   return t;
 }
@@ -71,7 +91,23 @@ export function sellPrice(content: Content, vendorId: string, itemId: string): n
   return Math.round(item.baseValue * vendor.priceFactor);
 }
 
+/** true si la mochila del frame lleva al menos una unidad del objeto (índice + 1 en itemOrder). */
+function carries(frame: Readonly<SnapshotFrame>, item: number): boolean {
+  if (item === 0) return false;
+  for (let j = 0; j < frame.backpackCount; j++) if (frame.bpItem[j] === item && (frame.bpQty[j] ?? 0) > 0) return true;
+  return false;
+}
+
+const KIND_OF_CHOICE: readonly ContextKind[] = [
+  CONTEXT.none,
+  CONTEXT.till,
+  CONTEXT.lime,
+  CONTEXT.choose,
+  CONTEXT.ignite,
+];
+
 function set(out: ContextAction, kind: ContextKind, x: number, y: number, place: Place | null): ContextAction {
+  out.choices = 0;
   out.kind = kind;
   out.x = x;
   out.y = y;
@@ -81,7 +117,8 @@ function set(out: ContextAction, kind: ContextKind, x: number, y: number, place:
 
 /**
  * Qué toca en (tx, ty): un lugar en ese tile se abre; si no, la labor de granja que admite el tile
- * (recoger, cosechar, regar, sembrar, labrar); si no hay ninguna, el lugar más cercano al alcance;
+ * (recoger, cosechar, regar, sembrar) o, en suelo vacío o un nodo, lo que quepa entre labrar, encalar (con cal)
+ * y prender (con cerillas, si arde): una sola se hace, varias se eligen; si no hay ninguna, el lugar más cercano al alcance;
  * y sin nada de eso, de noche refugiarse y de día silbar (cualquier cosa que suene es una herramienta).
  */
 export function contextAction(
@@ -104,12 +141,25 @@ export function contextAction(
     const flags = frame.farmFlags[i] ?? 0;
     const crop = frame.farmCrop[i] ?? 0;
     if ((flags & FARM_FLAG.pile) !== 0) return set(out, CONTEXT.pickup, tx, ty, null);
-    // Un nodo de micelio ocupa la casilla: no se labra ni se siembra (la cal y el fuego llegan en la 2.5b).
-    if (crop !== NODE_CROP) {
+    const node = crop === NODE_CROP;
+    if (!node) {
       if (crop !== 0 && (flags & FARM_FLAG.stageMask) === 3) return set(out, CONTEXT.harvest, tx, ty, null);
       if (crop !== 0) return set(out, CONTEXT.water, tx, ty, null);
       if ((flags & FARM_FLAG.tilled) !== 0) return set(out, CONTEXT.plant, tx, ty, null);
-      if (farmTables(content).tillable[i] === 1) return set(out, CONTEXT.till, tx, ty, null);
+    }
+    // Suelo sin labrar (o los restos marchitos) o un nodo: un nodo no se labra, pero se encala o se quema.
+    const t = tables(content);
+    const ground = frame.ground[i] ?? 0;
+    let choices = 0;
+    if (!node && farmTables(content).tillable[i] === 1) choices |= CHOICE.till;
+    if (carries(frame, t.limeItem)) choices |= CHOICE.lime;
+    const burnable = (flags & FARM_FLAG.withered) !== 0 || (fireTables(content).staticFuel[i] ?? 0) > 0;
+    if (burnable && (ground & (GROUND_FLAG.burning | GROUND_FLAG.ash)) === 0 && carries(frame, t.fireItem))
+      choices |= CHOICE.ignite;
+    if (choices !== 0) {
+      set(out, KIND_OF_CHOICE[choices] ?? CONTEXT.choose, tx, ty, null);
+      out.choices = choices;
+      return out;
     }
   }
 
