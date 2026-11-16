@@ -5,10 +5,10 @@
   "initial": { "shade": 40, "moisture": 20 },
   "target": {
     "moisture": 25,
-    "shade": 80,
+    "shade": 220,
     "organic": 50,
     "airborne": 0.5,
-    "network": 15,
+    "network": 60,
     "sun": 15,
     "drainage": 100
   },

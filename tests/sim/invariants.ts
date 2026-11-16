@@ -17,9 +17,10 @@ import {
 
 /**
  * Techo de la esporulación media del mapa en el primer verano (tecnica.md, invariantes). Medido con el `farmer`
- * en los seeds 1–20 (máximo diario del verano): media 20,2 · σ 1,0; el techo deja ≈3σ de margen.
+ * en los seeds 1–20 (máximo diario del verano): media 22,1 · σ 5,0 (depende de cuánto llueva, porque solo
+ * la sombra húmeda cría hongo); el techo deja ≈3σ de margen.
  */
-const SUMMER_SPORE_MEAN_MAX = 24;
+const SUMMER_SPORE_MEAN_MAX = 37;
 const cal = createCalendar();
 
 /** Lo que el runner recuerda entre comprobaciones (un día a otro). */

@@ -27,7 +27,7 @@ export const myceliumSchema = z
     target: z
       .strictObject({
         moisture: weight.describe('Objetivo que suma la humedad del suelo, por unidad de humedad'),
-        shade: weight.describe('Objetivo que suma la sombra, por unidad de sombra'),
+        shade: weight.describe('Objetivo que suma la sombra húmeda, por unidad de sombra × humedad del suelo'),
         organic: weight.describe(
           'Objetivo que suma la materia orgánica (restos marchitos = 1; cultivo pasándose = lo que lleva pasado)',
         ),

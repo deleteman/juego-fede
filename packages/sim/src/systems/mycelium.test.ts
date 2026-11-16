@@ -10,7 +10,7 @@ import { updateFields } from './fields';
 import { MYCELIUM_EVENTS, NODE_REASON, updateMycelium } from './mycelium';
 import { updateWeather } from './weather';
 
-const GOLDEN_MYCELIUM = 1869953888;
+const GOLDEN_MYCELIUM = 3285094582;
 const TPH = ticksPerHour(TEST_CONTENT.config.ticksPerDay);
 const SAT = TEST_CONTENT.mycelium.saturation;
 /** Nodos sin espera ni tirón de la red: cada test que los mira los activa. */
@@ -18,12 +18,12 @@ const NODE = { sporesPerHour: 1, max: 64, drainRadius: 0, drainFraction: 0, minH
 
 /**
  * Franja de 8×1 tiles: el tile 0 a la sombra total, el resto a pleno sol. Pesos redondos, ajenos al balance:
- * con humedad 0,6 la sombra apunta a 24 + 80 = 104 (satura) y el sol a 24 − `sun` (por defecto 4).
+ * con humedad 0,6 la sombra apunta a 24 + 140 · 0,6 = 108 (satura) y el sol a 24 − `sun` (por defecto 4).
  */
 function strip(sun = 20): SimContent {
   const base = contentWithWalls(8, 1, []);
   const shade = [1, 0, 0, 0, 0, 0, 0, 0];
-  const target = { moisture: 40, shade: 80, organic: 80, airborne: 0, network: 0, sun, drainage: 0 };
+  const target = { moisture: 40, shade: 140, organic: 80, airborne: 0, network: 0, sun, drainage: 0 };
   return {
     ...base,
     terrain: { ...base.terrain, shade },
@@ -90,6 +90,24 @@ describe('mycelium', () => {
     expect(world.mycelium.nodeCount).toBe(1);
     expect(world.mycelium.spore[0]).toBe(SAT);
     expect(world.fields.spores[0]).toBe(content.mycelium.node.sporesPerHour);
+  });
+
+  it('no brota en un tile bloqueado o tapado por una copa, aunque sature', () => {
+    const base = strip();
+    const blocked = [1, 0, 0, 0, 0, 0, 0, 0];
+    const content = { ...base, terrain: { ...base.terrain, blocked } };
+    const { world } = setup(content);
+    world.mycelium.spore[0] = SAT - 1e-4;
+    expect(hours(world, content, 3)).toEqual([]);
+    expect(world.mycelium.spore[0]).toBeGreaterThan(SAT - 0.01);
+  });
+
+  it('cría menos hongo a la sombra seca que a la húmeda', () => {
+    const { world, content } = setup();
+    world.mycelium.spore.fill(30);
+    world.farm.moisture[0] = 0;
+    hours(world, content, 48);
+    expect(world.mycelium.spore[0]).toBeLessThan(30);
   });
 
   it('se come la cosecha con el nodo como causa cuando brota bajo un cultivo', () => {

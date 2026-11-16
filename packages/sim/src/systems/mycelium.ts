@@ -1,6 +1,6 @@
 // Micelio: la esporulación de cada casilla se acerca cada hora a un objetivo que fijan humedad, sombra,
 // materia orgánica, esporas en el aire y la red de vecinos. Las casillas que saturan esperan; la red fructifica
-// de a un nodo (uno al azar entre ellas cada node.minHoursBetween), que tira de la red de alrededor y suelta esporas.
+// de a un nodo (uno al azar entre las que están a la vista cada node.minHoursBetween), que tira de la red de alrededor y suelta esporas.
 // Toca: farm (lee humedad y restos; un nodo se come la cosecha), fields (lee y escribe esporas en el aire),
 // zombies (siguen el gradiente de esporas: el nodo los atrae sin tocar su código).
 import type { Content } from '@barbecho/content';
@@ -63,7 +63,8 @@ export function updateMycelium(world: World, ctx: TickCtx): void {
       continue;
     }
     m.spore[i] = sat - WAIT;
-    wait[waiting++] = i;
+    // Un tronco, un muro o lo que tapa una copa saturan y alimentan la red, pero no brotan: el nodo no se vería.
+    if (ft.open[i] === 1) wait[waiting++] = i;
   }
 
   const rested = m.lastSprout === 0 || world.tick + 1 - m.lastSprout >= p.node.minHoursBetween * tph;
@@ -107,7 +108,7 @@ function targetAt(world: World, ctx: TickCtx, ft: FarmTables, prev: Float32Array
     (y > 0 ? (prev[i - w] ?? 0) : s) +
     (y < h - 1 ? (prev[i + w] ?? 0) : s);
   terms[NODE_REASON.moisture] = tg.moisture * moist;
-  terms[NODE_REASON.shade] = tg.shade * shade;
+  terms[NODE_REASON.shade] = tg.shade * shade * moist; // la sombra seca no cría hongo
   // Materia orgánica: restos marchitos = 1; un cultivo que se pasa en la planta, lo que lleva pasado.
   // En línea y no en una función: un double devuelto se encaja en cada llamada (sim.md).
   const farm = world.farm;

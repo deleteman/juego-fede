@@ -7,6 +7,7 @@ import { shareText } from '../platform/share';
 import { createActions, type Actions } from '../ui/actions';
 import { createFrameSummary } from '../ui/frame-stats';
 import { createHud, type Hud } from '../ui/hud';
+import { createNodesSummary, nodesLine, summarizeNodes } from '../ui/nodes-debug';
 import { deviceName } from '../ui/perf-report';
 
 const BUTTON = { x: BASE_WIDTH - 44, y: BASE_HEIGHT - 44, r: 22 } as const;
@@ -19,6 +20,7 @@ export class UiScene extends Phaser.Scene {
   private readonly intent: Vec = { x: 0, y: 0 };
   private readonly sent: Vec = { x: 0, y: 0 };
   private readonly summary = createFrameSummary();
+  private readonly nodes = createNodesSummary();
   private stickPointer: number | null = null;
   private stickOrigin: Vec = { x: 0, y: 0 };
   private readonly down = new Set<number>();
@@ -201,6 +203,7 @@ export class UiScene extends Phaser.Scene {
         `tick ${tick} ms`,
         `agentes ${w?.agents ?? '—'}  draw calls ${this.app.probe.drawCalls}`,
         `snapshots saltados ${w?.dropped ?? 0}  tick sim ${this.app.client.latest().tick}`,
+        nodesLine(summarizeNodes(this.app.client.latest(), this.nodes)),
       ].join('\n'),
     );
   }
