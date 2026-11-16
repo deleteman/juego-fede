@@ -2,7 +2,7 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 2.5b2 Cal y fuego, vista y efectos (e23d642). Con esto la 2.5 queda cerrada. Snapshot v6 con un byte de suelo por casilla (`GROUND_FLAG`: ardiendo, ceniza, encalado). `contextAction` ofrece `lime`/`ignite` y, si caben varias labores, `choose` con bits `CHOICE`, que abre un menú. El buhonero muestra una columna «Te vende». En `game/src/render/fx`: `ground-diff.ts` (detector puro), `particles.ts` (pool en anillo) y `ground-fx.ts`. La ceniza y la cal se pintan en una capa de `farm-view`.
+**Hecho:** 2.5b2 Cal y fuego, vista y efectos (e23d642). Con esto la 2.5 queda cerrada. Snapshot v6 con un byte de suelo por casilla (`GROUND_FLAG`: ardiendo, ceniza, encalado). `contextAction` ofrece `lime`/`ignite` y, si caben varias labores, `choose` con bits `CHOICE`, que abre un menú. El buhonero muestra una columna «Te vende». En `game/src/render/fx`: `ground-diff.ts` (detector puro), `particles.ts` (pool en anillo), `flames.ts` (llamas animadas, 99e88e1) y `ground-fx.ts`. La ceniza y la cal se pintan en una capa de `farm-view`.
 
 **Siguiente:** 2.5c Leer el suelo. Sombra pintada desde `terrain.shade`, humedad por tile en el snapshot (v7) y charcos como estado de la sim, con ondas y huellas en pool. Para las partículas, reutilizar `render/fx/particles.ts`.
 
