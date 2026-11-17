@@ -1,24 +1,26 @@
 // Botón contextual (y tecla E) y menús: mira el tile delante del jugador, pregunta a la sim qué toca y
 // despacha el comando o abre el menú. Al caer la noche abre el menú del atardecer. Con un arma a distancia,
 // mantener el botón y arrastrar apunta (`app.aim`) y soltar lanza. Sin reglas de juego.
-import { CONTENT } from '@barbecho/content';
+import { CONTENT, HANDS } from '@barbecho/content';
 import { CONTEXT, contextAction, createContextAction, SNAP_FLAG, type ContextAction } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
 import type { App } from '../app';
 import { targetTile, updateFacing } from '../input/facing';
 import { aimPoint } from '../input/gestures';
 import type { Vec } from '../input/stick';
-import { createAttackCue } from './attack-cue';
+import { createAttackCue, CUE } from './attack-cue';
 import { cropState, cropStateSig } from './crop-state';
 import { buildMenu, type OpenMenu } from './menu-model';
 import { createMenuView } from './menu-view';
-import type { WeaponChip } from './weapon-chip';
+import { weaponIcon, type WeaponChip } from './weapon-chip';
 
 /** Distancia mínima en px base entre la etiqueta del botón y el borde de la pantalla. */
 const LABEL_MARGIN = 4;
 
 export type ButtonSpot = { readonly x: number; readonly y: number; readonly r: number };
 
+/** Fondo de la etiqueta en los verbos críticos (por modo de CUE); el resto, el oscuro de siempre. */
+const CRITICAL_LABEL: Readonly<Record<number, string>> = { [CUE.attack]: '#a32a1a', [CUE.struggle]: '#a8650f' };
 const LABEL_KEY: Partial<Record<ContextAction['kind'], string>> = {
   [CONTEXT.till]: 'ui.action.till',
   [CONTEXT.plant]: 'ui.action.plant',
@@ -46,6 +48,8 @@ export type Actions = {
   close(): void;
   /** Tecla T: lanza el arma a distancia elegida hacia delante, a todo su alcance. */
   throwAhead(): void;
+  /** Toque para soltarse de un agarrón desde cualquier punto de la pantalla: forcejea y da el fogonazo. */
+  struggle(): void;
   update(intent: Readonly<Vec>): void;
 };
 
@@ -62,6 +66,7 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
     .setPadding(2, 1)
     .setDepth(1); // sobre el aro que late del modo golpe
   const cue = createAttackCue(scene, spot);
+  const handsIcon = weaponIcon(HANDS);
   const menu = createMenuView(scene);
   const facing: Vec = { x: 0, y: 1 };
   const tile: Vec = { x: 0, y: 0 };
@@ -124,6 +129,7 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
         cue.hit();
         return app.client.send({ type: 'attack', weapon: chip.weapon, x, y });
       case CONTEXT.struggle:
+        cue.hit();
         return app.client.send({ type: 'struggle' });
       case CONTEXT.open:
         if (place !== null) show({ kind: 'place', place });
@@ -185,6 +191,10 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
       else act();
     },
     close,
+    struggle() {
+      cue.hit();
+      app.client.send({ type: 'struggle' });
+    },
     throwAhead() {
       const reach = throwReach();
       if (reach === 0 || open !== null) return;
@@ -229,11 +239,15 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
         const half = label.width / 2;
         label.x = Math.max(LABEL_MARGIN + half, Math.min(spot.x, scene.scale.width - LABEL_MARGIN - half));
         button.setAlpha(action.kind === CONTEXT.none ? 0.4 : 1);
-        const attack = action.kind === CONTEXT.attack;
-        cue.set(attack);
-        label.setBackgroundColor(attack ? '#a32a1a' : '#00000099').setColor(attack ? '#ffffff' : '#efe6d8');
+        // Verbos críticos con color propio: golpear en rojo, soltarse en ámbar.
+        const mode =
+          action.kind === CONTEXT.attack ? CUE.attack : action.kind === CONTEXT.struggle ? CUE.struggle : CUE.none;
+        cue.set(mode);
+        label
+          .setBackgroundColor(CRITICAL_LABEL[mode] ?? '#00000099')
+          .setColor(mode === CUE.none ? '#efe6d8' : '#ffffff');
       }
-      cue.update(scene.game.loop.delta, chip.icon);
+      cue.update(scene.game.loop.delta, action.kind === CONTEXT.struggle ? handsIcon : chip.icon);
 
       // Al caer la noche (y no al cargar ya de noche): el menú del atardecer.
       const sleeping = (frame.flags & SNAP_FLAG.sleeping) !== 0;

@@ -107,7 +107,7 @@ export class UiScene extends Phaser.Scene {
     }
     if (this.actions.down(p.x, p.y, p.id)) return;
     if ((this.app.client.latest().playerFlags & PLAYER_FLAG.grabbed) !== 0) {
-      this.app.client.send({ type: 'struggle' });
+      this.actions.struggle();
       return;
     }
     if (this.chip.down(p.x, p.y)) return;
