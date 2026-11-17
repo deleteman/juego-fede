@@ -22,6 +22,7 @@ export function checkFrames(render: RenderConfig): Issue[] {
     ['coin', render.coin],
     ...Object.entries(render.ui).map(([k, v]): [string, string] => [`ui.${k}`, v]),
     ...Object.entries(render.items).map(([k, v]): [string, string] => [`items.${k}`, v]),
+    ...Object.entries(render.weaponIcons).map(([k, v]): [string, string] => [`weaponIcons.${k}`, v]),
     ...Object.entries(render.places).map(([k, v]): [string, string] => [`places.${k}`, v]),
     ...Object.entries(render.crops).flatMap(([k, c]): [string, string][] => [
       ...c.growing.map((v, i): [string, string] => [`crops.${k}.growing.${i}`, v]),

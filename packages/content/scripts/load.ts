@@ -112,6 +112,10 @@ export function loadContent(root: string): LoadResult {
     }
   }
   if (render !== null) {
+    for (const id of combat?.kit ?? []) {
+      if (!(id in render.weaponIcons))
+        issues.push({ file: 'data/config/render.json', path: `weaponIcons.${id}`, message: 'arma del kit sin icono' });
+    }
     for (const [id, arc] of Object.entries(render.weaponArcs)) {
       const w = weapons[id];
       if (w === undefined || w.delivery !== 'melee')

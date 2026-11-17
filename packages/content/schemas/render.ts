@@ -45,6 +45,9 @@ export const renderSchema = z
     coin: frameRef.describe('Icono de monedas del HUD'),
     items: z.record(z.string(), frameRef).describe('Icono por objeto (data/items)'),
     places: z.record(z.string(), frameRef).describe('Sprite por almacén fijo, estación o vendedor (por id)'),
+    weaponIcons: z
+      .record(z.string(), frameRef)
+      .describe('Icono de cada arma (data/weapons) en el selector y dentro del botón al golpear'),
     weaponArcs: z
       .record(
         z.string(),
@@ -60,6 +63,7 @@ export const renderSchema = z
         row: frameRef.describe('Fila pulsable de un menú (9-slice, 3 px a los lados y 5 arriba y abajo)'),
         close: frameRef.describe('Botón de cerrar un menú'),
         target: frameRef.describe('Marco sobre el tile al que apunta el botón contextual'),
+        slot: frameRef.describe('Cuadro del selector de arma, bajo su icono'),
       })
       .describe('Piezas de la interfaz'),
   })

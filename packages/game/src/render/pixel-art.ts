@@ -17,6 +17,8 @@ export const PALETTE: Readonly<Record<string, string>> = {
   m: '#ece8dc', // cal
   e: '#c8321e', // llama roja
   h: '#fff2b0', // corazón de la llama
+  s: '#aab4bc', // acero
+  n: '#66707a', // acero en sombra
 };
 
 export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
@@ -131,6 +133,82 @@ export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
     'eoyyhhhhhhhhyyoe',
     '.eooyyyyyyyyooe.',
     '..eeeoooooooee..',
+  ],
+  // Hacha: hoja de acero a la izquierda de un mango vertical.
+  axe: [
+    '................',
+    '........dddd....',
+    '.....ddddlbd....',
+    '....dsnndlbd....',
+    '...dsnnndlbd....',
+    '..dsnnnndlbd....',
+    '...dsnnndlbd....',
+    '....dsnndlbd....',
+    '.....ddddlbd....',
+    '........dlbd....',
+    '........dlbd....',
+    '........dlbd....',
+    '........dlbd....',
+    '........dlbd....',
+    '........dddd....',
+    '................',
+  ],
+  // Pala: mango de madera en diagonal con empuñadura en D y hoja de acero abajo a la izquierda.
+  shovel: [
+    '................',
+    '..........dddd..',
+    '..........d..d..',
+    '..........dddd..',
+    '..........dbd...',
+    '.........dbd....',
+    '........dbd.....',
+    '.......dbd......',
+    '...ddddbd.......',
+    '..dssssd........',
+    '.dsssnnd........',
+    '.dssnnnd........',
+    '.dsnnnd.........',
+    '.dsnnd..........',
+    '..ddd...........',
+    '................',
+  ],
+  // Tirachinas: horquilla de madera y la goma en V con una piedra pálida en el vértice.
+  slingshot: [
+    '................',
+    '..ddd.....ddd...',
+    '..dldc...cdld...',
+    '..dld.c.c.dld...',
+    '..dld.cmc.dld...',
+    '..dld..c..dld...',
+    '..dlbd...dlbd...',
+    '...dlbd.dlbd....',
+    '....dlbdlbd.....',
+    '.....dlbbd......',
+    '.....dlbbd......',
+    '.....dlbbd......',
+    '.....dlbbd......',
+    '.....dlbbd......',
+    '.....ddddd......',
+    '................',
+  ],
+  // Petardo: cilindro rojo con dos bandas de papel y la mecha encendida.
+  firecracker: [
+    '................',
+    '..........y.....',
+    '.........yhy....',
+    '..........y.....',
+    '.........d......',
+    '........d.......',
+    '.......dd.......',
+    '.....dddddd.....',
+    '.....dwwwwd.....',
+    '.....deeeod.....',
+    '.....deeeod.....',
+    '.....dwwwwd.....',
+    '.....deeeod.....',
+    '.....deeeod.....',
+    '.....dddddd.....',
+    '................',
   ],
   // Biodiésel: bidón verde con asa y una gota.
   biodiesel: [

@@ -8,6 +8,7 @@ import type { App } from '../app';
 import { targetTile, updateFacing } from '../input/facing';
 import { aimPoint } from '../input/gestures';
 import type { Vec } from '../input/stick';
+import { createAttackCue } from './attack-cue';
 import { cropState, cropStateSig } from './crop-state';
 import { buildMenu, type OpenMenu } from './menu-model';
 import { createMenuView } from './menu-view';
@@ -58,7 +59,9 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
       backgroundColor: '#00000099',
     })
     .setOrigin(0.5, 1)
-    .setPadding(2, 1);
+    .setPadding(2, 1)
+    .setDepth(1); // sobre el aro que late del modo golpe
+  const cue = createAttackCue(scene, spot);
   const menu = createMenuView(scene);
   const facing: Vec = { x: 0, y: 1 };
   const tile: Vec = { x: 0, y: 0 };
@@ -117,6 +120,7 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
       case CONTEXT.whistle:
         return app.client.send({ type: 'whistle' });
       case CONTEXT.attack:
+        cue.hit();
         return app.client.send({ type: 'attack', weapon: chip.weapon, x, y });
       case CONTEXT.struggle:
         return app.client.send({ type: 'struggle' });
@@ -224,7 +228,11 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
         const half = label.width / 2;
         label.x = Math.max(LABEL_MARGIN + half, Math.min(spot.x, scene.scale.width - LABEL_MARGIN - half));
         button.setAlpha(action.kind === CONTEXT.none ? 0.4 : 1);
+        const attack = action.kind === CONTEXT.attack;
+        cue.set(attack);
+        label.setBackgroundColor(attack ? '#a32a1a' : '#00000099').setColor(attack ? '#ffffff' : '#efe6d8');
       }
+      cue.update(scene.game.loop.delta, chip.icon);
 
       // Al caer la noche (y no al cargar ya de noche): el menú del atardecer.
       const sleeping = (frame.flags & SNAP_FLAG.sleeping) !== 0;
