@@ -55,6 +55,8 @@ export type Terrain = {
   readonly blocked: readonly number[];
   /** 1 = tapado por la parte alta de una estructura (copa, tejado): se pisa por detrás, no se labra. */
   readonly covered: readonly number[];
+  /** 1 = hondonada (capa `hollow` del mapa): recoge la escorrentía de alrededor y se encharca antes. */
+  readonly hollow: readonly number[];
 };
 
 /** Forma del bundle compilado; es el `Content` que reciben sim y game. */

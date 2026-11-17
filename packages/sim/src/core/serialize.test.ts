@@ -152,7 +152,7 @@ describe('serialize', () => {
     Object.assign(expected.mycelium, emptyMycelium(0, 0, 0));
     Object.assign(expected.fire, emptyFire(0, 0, 0));
     expect(result.world).toEqual(expected);
-    expect(result.world.weather).toEqual({ precip: 0, windDir: 0, seasonEvent: NO_EVENT });
+    expect(result.world.weather).toEqual({ precip: 0, windDir: 0, seasonEvent: NO_EVENT, rainEvent: NO_EVENT });
   });
 
   it('crea la granja y los almacenes de content cuando un guardado antiguo se liga a su contexto', () => {

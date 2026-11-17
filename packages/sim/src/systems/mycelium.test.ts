@@ -10,7 +10,7 @@ import { updateFields } from './fields';
 import { MYCELIUM_EVENTS, NODE_REASON, updateMycelium } from './mycelium';
 import { updateWeather } from './weather';
 
-const GOLDEN_MYCELIUM = 3331569671;
+const GOLDEN_MYCELIUM = 3448541080;
 const TPH = ticksPerHour(TEST_CONTENT.config.ticksPerDay);
 const SAT = TEST_CONTENT.mycelium.saturation;
 /** Nodos sin espera ni tirón de la red: cada test que los mira los activa. */
@@ -23,7 +23,7 @@ const NODE = { sporesPerHour: 1, max: 64, drainRadius: 0, drainFraction: 0, minH
 function strip(sun = 20): SimContent {
   const base = contentWithWalls(8, 1, []);
   const shade = [1, 0, 0, 0, 0, 0, 0, 0];
-  const target = { moisture: 40, shade: 140, organic: 80, airborne: 0, network: 0, sun, drainage: 0 };
+  const target = { moisture: 40, shade: 140, organic: 80, airborne: 0, network: 0, puddle: 0, sun, drainage: 0 };
   return {
     ...base,
     terrain: { ...base.terrain, shade },
@@ -123,6 +123,19 @@ describe('mycelium', () => {
     expect(withered?.cause).toBe(node?.id);
     expect(world.farm.crop[0]).toBe(0);
     expect(world.farm.tilled[0]).toBe(TILLED.no);
+  });
+
+  it('cría más hongo y brota con el charco como motivo cuando la casilla está encharcada', () => {
+    const base = strip();
+    const content = { ...base, mycelium: { ...base.mycelium, target: { ...base.mycelium.target, puddle: 300 } } };
+    const { world } = setup(content);
+    world.mycelium.spore.fill(30);
+    world.farm.puddle[4] = 0.5;
+    hours(world, content, 24);
+    expect(world.mycelium.spore[4]).toBeGreaterThan(world.mycelium.spore[5] ?? 0);
+    world.mycelium.spore[4] = SAT - 1e-4;
+    const events = hours(world, content, 1, 24 * TPH);
+    expect(events.find((e) => e.type === MYCELIUM_EVENTS.node)?.actors).toEqual([4, NODE_REASON.puddle]);
   });
 
   it('da como causa el cultivo podrido cuando lo que más empuja son sus restos', () => {

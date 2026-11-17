@@ -5,6 +5,7 @@ import { createCtx } from '../tick';
 import { createMycelium, emptyMycelium } from '../world/mycelium';
 import { fireBytes } from './serialize-fire';
 import { myceliumBytes, readMycelium, writeMycelium } from './serialize-mycelium';
+import { waterBytes } from './serialize-water';
 import { deserialize, serialize } from './serialize';
 
 const n = TEST_CONTENT.terrain.width * TEST_CONTENT.terrain.height;
@@ -58,7 +59,7 @@ describe('serialize-mycelium', () => {
     const world = worldWith();
     const full = serialize(world);
     // v10 tampoco tenía el bloque fire: se quitan los dos, que van seguidos.
-    const bytes = myceliumBytes(world.mycelium) + fireBytes(world.fire);
+    const bytes = myceliumBytes(world.mycelium) + fireBytes(world.fire) + waterBytes(world.farm);
     // Tras el bloque fire solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
     const at = full.byteLength - 2 - 4 - bytes;
     const src = new Uint8Array(full);

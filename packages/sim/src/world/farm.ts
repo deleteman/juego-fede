@@ -18,6 +18,14 @@ export type Farm = {
   dryHours: Uint16Array;
   /** Id del evento `crop.planted`: causa de lo que le pase al cultivo. */
   plantEvent: Uint32Array;
+  /** Agua sobre el suelo saturado, en [0, farm.puddle.maxDepth]; desde minDepth es un charco. */
+  puddle: Float32Array;
+  /** Horas seguidas que el cultivo del tile lleva bajo un charco (satura en 255). */
+  soakHours: Uint8Array;
+  /** Id del `puddle.formed` del episodio de charcos en curso: causa del chapoteo y de lo que ahoguen. */
+  puddleEvent: number;
+  /** Casillas encharcadas a la vez como máximo en el episodio en curso; 0 = no hay charcos. */
+  puddlePeak: number;
   /**
    * Registro de cultivos que se han plantado alguna vez, solo crece. El guardado lo lleva por id:
    * añadir cultivos a content no desplaza los índices de una partida guardada.
@@ -52,6 +60,10 @@ export function emptyFarm(width: number, height: number): Farm {
     growth: new Float32Array(n),
     dryHours: new Uint16Array(n),
     plantEvent: new Uint32Array(n),
+    puddle: new Float32Array(n),
+    soakHours: new Uint8Array(n),
+    puddleEvent: 0xffffffff, // NO_EVENT (world.ts importa este módulo)
+    puddlePeak: 0,
     cropIds: [],
   };
 }

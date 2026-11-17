@@ -21,10 +21,11 @@ const structures: Record<string, Structure> = {
 };
 
 /** Mapa 5×1: gid = índice + 1. */
-function map(ground: number[], objects: number[], occlusion?: number[]): TiledMap {
+function map(ground: number[], objects: number[], occlusion?: number[], hollow?: number[]): TiledMap {
   const layer = (name: string, data: number[]) => ({ name, type: 'tilelayer' as const, width: 5, height: 1, data });
   const layers = [layer('ground', ground), layer('objects', objects)];
   if (occlusion !== undefined) layers.push(layer('occlusion', occlusion));
+  if (hollow !== undefined) layers.push(layer('hollow', hollow));
   return { width: 5, height: 1, infinite: false, layers, tilesets: [{ firstgid: 1, name: 'tiny-town' }] };
 }
 const EMPTY = [0, 0, 0, 0, 0];
@@ -51,6 +52,13 @@ describe('terrain', () => {
     const r = compileTerrain(map(EMPTY, EMPTY, [0, 0, 49, 71, 0]), soils, order, farm, structures);
     expect(r.ok && r.terrain.covered).toEqual([0, 0, 1, 1, 0]);
     expect(r.ok && r.terrain.blocked).toEqual(EMPTY);
+  });
+
+  it('marca hondonada cualquier tile de la capa hollow, y ninguna si el mapa no la trae', () => {
+    const r = compileTerrain(map(EMPTY, EMPTY, undefined, [0, 1, 7, 0, 0]), soils, order, farm, structures);
+    expect(r.ok && r.terrain.hollow).toEqual([0, 1, 1, 0, 0]);
+    const none = compileTerrain(map(EMPTY, EMPTY), soils, order, farm, structures);
+    expect(none.ok && none.terrain.hollow).toEqual(EMPTY);
   });
 
   it('toma como base solo las filas bajo over', () => {

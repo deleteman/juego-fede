@@ -33,6 +33,8 @@ export type Weather = {
   windDir: number;
   /** Id del `season.start` en curso: causa de los cambios de clima. NO_EVENT si aún no hubo. */
   seasonEvent: number;
+  /** Id del `rain.start` de la lluvia en curso o de la última: causa de lo que moja. NO_EVENT si aún no llovió. */
+  rainEvent: number;
 };
 
 export type World = {
@@ -62,7 +64,7 @@ export function createPlayer(): Player {
 }
 
 export function createWeather(): Weather {
-  return { precip: 0, windDir: 0, seasonEvent: NO_EVENT };
+  return { precip: 0, windDir: 0, seasonEvent: NO_EVENT, rainEvent: NO_EVENT };
 }
 
 /** El contenido fija el tamaño y la humedad inicial de la granja (terreno del mapa). */

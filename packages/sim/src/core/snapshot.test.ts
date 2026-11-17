@@ -87,6 +87,20 @@ describe('snapshot', () => {
     expect(f.ground[3]).toBe(GROUND_FLAG.limed);
   });
 
+  it('lleva la humedad de cada tile y el charco solo desde minDepth, relativo a maxDepth', () => {
+    const world = worldWith();
+    const { minDepth, maxDepth } = TEST_CONTENT.farm.puddle;
+    world.farm.moisture[0] = 0;
+    world.farm.moisture[1] = 1;
+    world.farm.moisture[2] = 0.5;
+    world.farm.puddle[1] = maxDepth;
+    world.farm.puddle[2] = minDepth * 0.5;
+    world.farm.puddle[3] = minDepth * 1.5;
+    const f = roundTrip(world);
+    expect([...f.moisture.subarray(0, 3)]).toEqual([0, 255, 128]);
+    expect([...f.puddle.subarray(0, 4)]).toEqual([0, 255, 0, Math.round(((minDepth * 1.5) / maxDepth) * 255)]);
+  });
+
   it('marca los restos de un cultivo marchito sin marcar labrado', () => {
     const world = worldWith();
     world.farm.tilled[5] = 2;

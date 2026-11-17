@@ -1,5 +1,6 @@
 // Compila la rejilla de terreno de un mapa de Tiled: suelo por tile, sombra, base y parte alta de las estructuras.
-// Capas: ground (suelo), objects (base de estructuras, bajo el jugador), occlusion (parte alta, sobre el jugador).
+// Capas: ground (suelo), objects (base de estructuras, bajo el jugador), occlusion (parte alta, sobre el jugador)
+// y hollow (opcional, oculta: cualquier tile marca una hondonada).
 // Las reglas (qué tile es qué suelo, qué tiles son árboles) viven en data/soil, data/structures y data/config/farm.json.
 import type { FarmConfig, Soil, Structure, Terrain, TiledMap } from '../schemas/index.ts';
 import { isTileLayer } from '../schemas/index.ts';
@@ -31,8 +32,9 @@ export function compileTerrain(
   const ground = layer('ground');
   const objects = layer('objects');
   const occlusion = layer('occlusion'); // opcional: un mapa sin estructuras altas no la necesita
+  const hollowLayer = layer('hollow'); // opcional: un mapa sin hondonadas no la necesita
   if (ground === undefined || objects === undefined) return { ok: false, message: 'faltan las capas ground u objects' };
-  if ([ground, objects, occlusion].some((l) => l !== undefined && l.data.length !== n)) {
+  if ([ground, objects, occlusion, hollowLayer].some((l) => l !== undefined && l.data.length !== n)) {
     return { ok: false, message: 'las capas no miden width × height' };
   }
   const defaultIndex = soilOrder.indexOf(farm.defaultSoil);
@@ -46,11 +48,13 @@ export function compileTerrain(
   const shade = new Array<number>(n).fill(0);
   const blocked = new Array<number>(n).fill(0);
   const covered = new Array<number>(n).fill(0);
+  const hollow = new Array<number>(n).fill(0);
   const r = farm.shadeRadius;
   for (let i = 0; i < n; i++) {
     const g = ground.data[i] ?? 0;
     if (g !== 0) soil[i] = soilOfTile.get(g - firstgid) ?? defaultIndex;
     if ((occlusion?.data[i] ?? 0) !== 0) covered[i] = 1;
+    if ((hollowLayer?.data[i] ?? 0) !== 0) hollow[i] = 1;
     const o = objects.data[i] ?? 0;
     if (o === 0) continue;
     blocked[i] = 1;
@@ -67,5 +71,5 @@ export function compileTerrain(
       }
     }
   }
-  return { ok: true, terrain: { width, height, soil, shade, blocked, covered } };
+  return { ok: true, terrain: { width, height, soil, shade, blocked, covered, hollow } };
 }

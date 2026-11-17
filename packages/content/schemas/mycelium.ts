@@ -36,6 +36,7 @@ export const myceliumSchema = z
         network: weight.describe(
           'Objetivo que suma la red: esporulación media de los 4 vecinos (/100), multiplicada por la humedad',
         ),
+        puddle: weight.describe('Objetivo que suma el agua encharcada sobre la casilla, por unidad de profundidad'),
         sun: weight.describe('Objetivo que resta el sol directo, por unidad de (1 − sombra)'),
         drainage: weight.describe('Objetivo que resta el drenaje del suelo, por unidad de drenaje'),
       })

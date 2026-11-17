@@ -18,14 +18,15 @@ export const MYCELIUM_EVENTS = { node: 'mycelium.node', limed: 'mycelium.limed',
 export const CLEARED_BY = { lime: 0, fire: 1 } as const;
 
 /** Lo que más empujó a la casilla a saturar (actors[1] de `mycelium.node`). */
-export const NODE_REASON = { moisture: 0, shade: 1, organic: 2, airborne: 3, network: 4 } as const;
+export const NODE_REASON = { moisture: 0, shade: 1, organic: 2, airborne: 3, network: 4, puddle: 5 } as const;
+const REASONS = 6;
 
 const cal = createCalendar();
 /** Por rejilla, creado una vez: la esporulación de la hora anterior (los vecinos se leen de aquí) y las casillas saturadas que esperan. */
 type Scratch = { prev: Float32Array; waiting: Uint16Array };
 const scratch = new WeakMap<Mycelium, Scratch>();
 /** Términos positivos del objetivo de la última casilla evaluada, en el orden de NODE_REASON. */
-const terms = new Float64Array(5);
+const terms = new Float64Array(REASONS);
 /** Salida de targetAt: un double devuelto se encaja en cada llamada (sim.md). */
 const out = new Float64Array(1);
 /** Margen bajo la saturación en el que espera una casilla saturada que aún no ha brotado. */
@@ -148,8 +149,9 @@ function targetAt(world: World, ctx: TickCtx, ft: FarmTables, prev: Float32Array
   terms[NODE_REASON.organic] = tg.organic * organic;
   terms[NODE_REASON.airborne] = tg.airborne * air;
   terms[NODE_REASON.network] = (tg.network * nb * moist) / 400;
+  terms[NODE_REASON.puddle] = tg.puddle * (farm.puddle[i] ?? 0); // el agua quieta empapa y no deja airear
   let target = -tg.sun * (1 - shade) - tg.drainage * (ft.drainage[i] ?? 0);
-  for (let k = 0; k < 5; k++) target += terms[k] ?? 0;
+  for (let k = 0; k < REASONS; k++) target += terms[k] ?? 0;
   // Math.min/max y no ternarios: un phi entre el double y el Smi de content (targetMax) lo encaja.
   out[0] = Math.min(Math.max(target, 0), p.targetMax);
 }
@@ -160,7 +162,7 @@ function sprout(world: World, ctx: TickCtx, i: number): void {
   const farm = world.farm;
   const node = ctx.content.mycelium.node;
   let reason = 0;
-  for (let k = 1; k < 5; k++) if ((terms[k] ?? 0) > (terms[reason] ?? 0)) reason = k;
+  for (let k = 1; k < REASONS; k++) if ((terms[k] ?? 0) > (terms[reason] ?? 0)) reason = k;
   const cause = reason === NODE_REASON.organic ? (farm.plantEvent[i] ?? null) : null;
   const id = ctx.emit({ type: MYCELIUM_EVENTS.node, actors: [i, reason], cause });
   m.spore[i] = ctx.content.mycelium.saturation;

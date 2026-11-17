@@ -9,6 +9,7 @@
     "organic": 50,
     "airborne": 0.5,
     "network": 60,
+    "puddle": 60,
     "sun": 15,
     "drainage": 100
   },

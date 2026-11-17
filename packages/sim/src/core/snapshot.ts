@@ -1,9 +1,10 @@
 // Snapshot de lo visible para el render, en un ArrayBuffer transferible (ADR 0003).
-// v6 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×3 · mochila · trabajos · almacenes · agentes.
+// v7 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×5 · mochila · trabajos · almacenes · agentes.
 //   0 version u16 · 2 flags u16 (bit0 dormido, bit1 lluvia, bit2 noche) · 4 tick u32 · 8 x f32 · 12 y f32
 //  16 coins u32 · 20 windDir u8 · 21 backpackCount u8 · 22 jobCount u8 · 23 storedCount u8
 //  24 width u16 · 26 height u16 · 28 —
 //  granja, por tile: crop u8 (índice + 1 en cropOrder; 0 = nada; NODE_CROP = nodo) · flags u8 (FARM_FLAG) · ground u8 (GROUND_FLAG)
+//    · moisture u8 (humedad del suelo × 255) · puddle u8 (0 = sin charco; si no, profundidad / maxDepth × 255, ≥ 1)
 //  mochila, MAX_BACKPACK × entrada (store 0 · item u8 = índice + 1 en itemOrder · fresh u8 0–255 · — · qty u16)
 //  trabajos, MAX_JOB_VIEWS × (station u8 · recipe u8 = índices + 1 · hoursLeft u16)
 //  almacenes fijos, MAX_STORED × entrada (store u8 = índice + 1 en storeOrder · item · fresh · — · qty)
@@ -24,7 +25,7 @@ import { processingTables } from '../systems/processing-tables';
 import { storageTables } from '../systems/storage-tables';
 import type { World } from '../world/world';
 
-export const SNAPSHOT_VERSION = 6;
+export const SNAPSHOT_VERSION = 7;
 /** Valor de crop en el snapshot para un nodo de micelio (un nodo nunca tiene cultivo: content admite ≤ 254). */
 export const NODE_CROP = 0xff;
 export const MAX_BACKPACK = 32;
@@ -33,7 +34,7 @@ export const MAX_JOB_VIEWS = 8;
 export const MAX_STORED = 32;
 const HEADER = 32;
 /** Bytes por tile en la tabla de granja. */
-const TILE = 3;
+const TILE = 5;
 
 /**
  * Bits de flags por tile. stage: 0–2 creciendo por tercios, 3 = listo. thirsty/soggy: humedad bajo/sobre su banda.
@@ -70,6 +71,10 @@ export type SnapshotFrame = {
   readonly farmFlags: Uint8Array;
   /** GROUND_FLAG por tile. */
   readonly ground: Uint8Array;
+  /** Humedad del suelo por tile, 0–255. */
+  readonly moisture: Uint8Array;
+  /** Charco por tile: 0 = no hay; si no, profundidad relativa a farm.puddle.maxDepth, 1–255. */
+  readonly puddle: Uint8Array;
   backpackCount: number;
   readonly bpItem: Uint8Array;
   readonly bpFresh: Uint8Array;
@@ -101,6 +106,8 @@ export function createFrame(width: number, height: number): SnapshotFrame {
     farmCrop: new Uint8Array(width * height),
     farmFlags: new Uint8Array(width * height),
     ground: new Uint8Array(width * height),
+    moisture: new Uint8Array(width * height),
+    puddle: new Uint8Array(width * height),
     backpackCount: 0,
     bpItem: new Uint8Array(MAX_BACKPACK),
     bpFresh: new Uint8Array(MAX_BACKPACK),
@@ -128,6 +135,8 @@ export function copyFrame(from: SnapshotFrame, to: SnapshotFrame): void {
   to.farmCrop.set(from.farmCrop);
   to.farmFlags.set(from.farmFlags);
   to.ground.set(from.ground);
+  to.moisture.set(from.moisture);
+  to.puddle.set(from.puddle);
   to.backpackCount = from.backpackCount;
   to.bpItem.set(from.bpItem);
   to.bpFresh.set(from.bpFresh);
@@ -181,6 +190,7 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
   }
   const fire = world.fire;
   const lime = world.mycelium.lime;
+  const { minDepth, maxDepth } = content.farm.puddle;
   let o = HEADER;
   for (let i = 0; i < n; i++, o += TILE) {
     const slot = f.crop[i] ?? 0;
@@ -198,6 +208,9 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
     view.setUint8(o + 1, tileFlags);
     const burning = (fire.left[i] ?? 0) !== 0 ? GROUND_FLAG.burning : 0;
     view.setUint8(o + 2, burning | (fire.ash[i] ? GROUND_FLAG.ash : 0) | (lime[i] ? GROUND_FLAG.limed : 0));
+    view.setUint8(o + 3, Math.round((f.moisture[i] ?? 0) * 255));
+    const depth = f.puddle[i] ?? 0;
+    view.setUint8(o + 4, depth >= minDepth ? Math.max(1, Math.min(255, Math.round((depth / maxDepth) * 255))) : 0);
   }
   const my = world.mycelium;
   for (let k = 0; k < my.nodeCount; k++) {
@@ -268,6 +281,8 @@ export function readSnapshot(buf: ArrayBuffer, out: SnapshotFrame): boolean {
     out.farmCrop[i] = view.getUint8(o);
     out.farmFlags[i] = view.getUint8(o + 1);
     out.ground[i] = view.getUint8(o + 2);
+    out.moisture[i] = view.getUint8(o + 3);
+    out.puddle[i] = view.getUint8(o + 4);
   }
   const bpStart = HEADER + n * TILE;
   out.backpackCount = view.getUint8(21);

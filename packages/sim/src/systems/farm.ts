@@ -1,10 +1,11 @@
 // Granja: humedad del suelo, crecimiento y muerte de cultivos, una pasada por hora de juego.
-// Toca: weather (lluvia, estación), player (comandos con alcance) y, más adelante, inventory y fields.
+// Toca: weather (lluvia, estación), player (comandos con alcance) y puddles (el agua que no cabe en el suelo).
 import { calendarAt, createCalendar, ticksPerHour } from '../core/calendar';
 import type { TickCtx } from '../tick';
 import { TILLED } from '../world/farm';
 import { NO_EVENT, type World } from '../world/world';
 import { farmTables } from './farm-tables';
+import { puddleEpisode, soilCounts } from './puddles';
 
 export const FARM_EVENTS = {
   tilled: 'soil.tilled',
@@ -17,7 +18,7 @@ export const FARM_EVENTS = {
 } as const;
 
 /** Motivo de `crop.withered` (actors[2]). */
-export const WITHER = { drought: 0, season: 1, overripe: 2, spores: 3 } as const;
+export const WITHER = { drought: 0, season: 1, overripe: 2, spores: 3, drowned: 4 } as const;
 
 const cal = createCalendar();
 const GROWTH_EPS = 1e-4;
@@ -51,20 +52,51 @@ export function updateFarm(world: World, ctx: TickCtx): void {
           ? ripeHeat.autumn
           : ripeHeat.winter;
   const seasonCause = world.weather.seasonEvent === NO_EVENT ? null : world.weather.seasonEvent;
+  const { minDepth, maxDepth, drownHours } = params.puddle;
+  const drownCause = f.puddleEvent === NO_EVENT ? null : f.puddleEvent;
+  for (let s = 0; s < soilCounts.length; s++) soilCounts[s] = 0;
+  let formed = 0;
+  let puddles = 0;
 
   for (let i = 0; i < n; i++) {
+    // Agua del tile = humedad del suelo + charco encima: lo que el suelo saturado no bebe se queda arriba
+    // y se va con el mismo drenaje y el mismo sol. Una hondonada recibe además la que escurre de alrededor.
     const base = t.baseMoisture[i] ?? 0;
+    const before = f.puddle[i] ?? 0;
     let m = f.moisture[i] ?? 0;
-    m += rain - evap * (t.evapFactor[i] ?? 1) + (base - m) * (t.drainage[i] ?? 0);
-    m = m < 0 ? 0 : m > 1 ? 1 : m;
+    const water =
+      m + before + rain * (t.rainFactor[i] ?? 1) - evap * (t.evapFactor[i] ?? 1) + (base - m) * (t.drainage[i] ?? 0);
+    m = Math.min(Math.max(water, 0), 1);
+    const p = Math.min(Math.max(water - 1, 0), maxDepth);
     f.moisture[i] = m;
+    f.puddle[i] = p;
+    const wet = (f.puddle[i] ?? 0) >= minDepth; // el valor guardado en f32, el mismo que leen el chapoteo y el snapshot
+    if (wet) {
+      puddles++;
+      if (before < minDepth) {
+        formed++;
+        const s = t.soil[i] ?? 0;
+        soilCounts[s] = (soilCounts[s] ?? 0) + 1;
+      }
+    }
 
     const slot = f.crop[i] ?? 0;
-    if (slot === 0) continue;
+    if (slot === 0) {
+      f.soakHours[i] = 0;
+      continue;
+    }
     const crop = t.crops.get(f.cropIds[slot - 1] ?? '');
     const growth = f.growth[i] ?? 0;
     if (crop === undefined) continue; // retirado de content: no cambia
     const cause = f.plantEvent[i] ?? 0;
+    if (wet) {
+      const soak = Math.min((f.soakHours[i] ?? 0) + 1, 255);
+      f.soakHours[i] = soak;
+      if (soak >= drownHours) {
+        witherCrop(world, ctx, i, crop.order, WITHER.drowned, drownCause);
+        continue;
+      }
+    } else f.soakHours[i] = 0;
     if (growth >= 1) {
       // Listo: se va pasando en la planta, llueva o no, y más deprisa con calor; a 2 se pudre.
       const over = growth + crop.ripeLossPerHour * heat;
@@ -91,6 +123,7 @@ export function updateFarm(world: World, ctx: TickCtx): void {
     f.growth[i] = done ? 1 : next;
     if (done) ctx.emit({ type: FARM_EVENTS.ready, actors: [i, crop.order], cause });
   }
+  puddleEpisode(world, ctx, formed, puddles);
 }
 
 /** Mata el cultivo del tile `i` y deja los restos; `order` es su índice en content.cropOrder. */
@@ -106,6 +139,7 @@ export function witherCrop(
   f.crop[i] = 0;
   f.growth[i] = 0;
   f.dryHours[i] = 0;
+  f.soakHours[i] = 0;
   f.tilled[i] = TILLED.withered; // quedan los restos: hay que volver a labrar
   ctx.emit({ type: FARM_EVENTS.withered, actors: [i, order, reason], cause });
 }

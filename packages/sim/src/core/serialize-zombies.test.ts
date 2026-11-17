@@ -6,6 +6,7 @@ import { removeAgent, spawnAgent } from '../world/agents';
 import { createZombies, emptyZombies, type Zombies } from '../world/zombies';
 import { fireBytes } from './serialize-fire';
 import { myceliumBytes } from './serialize-mycelium';
+import { waterBytes } from './serialize-water';
 import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 import { deserialize, SCHEMA_VERSION, serialize } from './serialize';
 
@@ -92,7 +93,8 @@ describe('serialize-zombies', () => {
     const world = worldWith();
     const full = serialize(world);
     // Un v8 no tiene ni zombies ni el micelio (v11) ni el fuego (v12) que van detrás; se quitan los tres bloques.
-    const zBytes = zombiesBytes(world.zombies) + myceliumBytes(world.mycelium) + fireBytes(world.fire);
+    const zBytes =
+      zombiesBytes(world.zombies) + myceliumBytes(world.mycelium) + fireBytes(world.fire) + waterBytes(world.farm);
     // Las secuencias de rng (vacías: u16) y los comandos (u32) cierran el guardado tras esos bloques.
     const old = asV8(full, zBytes, full.byteLength - 2 - 4 - zBytes);
     const result = deserialize(old);

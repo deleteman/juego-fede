@@ -28,5 +28,12 @@
     "low": 0.8,
     "medium": 0.5,
     "high": 0.25
+  },
+  "puddle": {
+    "maxDepth": 0.5,
+    "minDepth": 0.02,
+    "drownHours": 12,
+    "splash": 0.6,
+    "runoff": 4
   }
 }

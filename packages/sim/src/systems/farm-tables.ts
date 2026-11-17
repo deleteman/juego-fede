@@ -29,6 +29,10 @@ export type FarmTables = {
   readonly shade: Float32Array;
   /** 1 = a la vista: ni base de una estructura (blocked) ni bajo su parte alta (covered). */
   readonly open: Uint8Array;
+  /** Lluvia que recibe el tile por unidad que cae: farm.puddle.runoff en una hondonada, 1 fuera. */
+  readonly rainFactor: Float32Array;
+  /** Índice del suelo en content.soilOrder. */
+  readonly soil: Uint8Array;
   readonly crops: ReadonlyMap<string, CropParams>;
 };
 
@@ -45,7 +49,11 @@ export function farmTables(content: Content): FarmTables {
   const evapFactor = new Float32Array(n);
   const shade = new Float32Array(n);
   const open = new Uint8Array(n);
+  const soilIdx = new Uint8Array(n);
+  const rainFactor = new Float32Array(n);
   for (let i = 0; i < n; i++) {
+    rainFactor[i] = terrain.hollow[i] === 1 ? farm.puddle.runoff : 1;
+    soilIdx[i] = terrain.soil[i] ?? 0;
     const soil = content.soils[content.soilOrder[terrain.soil[i] ?? 0] ?? ''];
     baseMoisture[i] = soil?.baseMoisture ?? 0;
     drainage[i] = soil?.drainage ?? 0;
@@ -75,7 +83,7 @@ export function farmTables(content: Content): FarmTables {
       item: c.item,
     });
   }
-  const tables = { baseMoisture, drainage, tillable, evapFactor, shade, open, crops };
+  const tables = { baseMoisture, drainage, tillable, evapFactor, shade, open, rainFactor, soil: soilIdx, crops };
   cache.set(content, tables);
   return tables;
 }

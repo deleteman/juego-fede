@@ -11,7 +11,7 @@ import { FARM_EVENTS, WITHER } from './farm';
 import { REJECT } from './farm-commands';
 import { farmTables } from './farm-tables';
 
-const GOLDEN_FARM = 2277774775; // 1.6d: un cultivo listo se pasa en la planta
+const GOLDEN_FARM = 3026813032; // 2.5c1: el agua que no cabe en el suelo queda en charcos
 
 /** TEST_CONTENT sin lluvia ni viento: la humedad solo depende del suelo, el sol y el riego. */
 const dry = (w: WeatherSeason): WeatherSeason => ({ ...w, rainStart: 0, rainStop: 1, windShift: 0 });

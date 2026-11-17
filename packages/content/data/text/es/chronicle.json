@@ -16,6 +16,11 @@
   "chronicle.crop.withered.season": "No aguanta el cambio de estación: {crop}.",
   "chronicle.crop.withered.overripe": "Se pasa sin cosechar y se pudre en la planta: {crop}.",
   "chronicle.crop.withered.spores": "El micelio se come la cosecha: {crop}.",
+  "chronicle.crop.withered.drowned": "Se ahoga bajo un charco: {crop}.",
+  "chronicle.puddle.formed.one": "El agua escurre a las hondonadas y {soil} ya no la bebe: se encharca una casilla.",
+  "chronicle.puddle.formed.other": "El agua escurre a las hondonadas y {soil} ya no la bebe: se encharcan {count} casillas.",
+  "chronicle.puddle.dried.one": "El sol y el drenaje secan el charco.",
+  "chronicle.puddle.dried.other": "El sol y el drenaje secan los charcos: llegaron a cubrir {count} casillas.",
   "chronicle.farm.rejected.out-of-bounds": "Ahí no hay tierra.",
   "chronicle.farm.rejected.out-of-reach": "Queda demasiado lejos.",
   "chronicle.farm.rejected.not-tillable": "Esa tierra no se puede labrar.",
@@ -78,5 +83,6 @@
   "chronicle.mycelium.node.shade": "Brota un nodo de micelio a la sombra ({tile}).",
   "chronicle.mycelium.node.organic": "Brota un nodo de micelio sobre restos podridos ({tile}).",
   "chronicle.mycelium.node.airborne": "Las esporas de otro nodo prenden y brota uno nuevo ({tile}).",
-  "chronicle.mycelium.node.network": "La red de micelio avanza bajo tierra y brota un nodo ({tile})."
+  "chronicle.mycelium.node.network": "La red de micelio avanza bajo tierra y brota un nodo ({tile}).",
+  "chronicle.mycelium.node.puddle": "Brota un nodo de micelio al borde de un charco ({tile})."
 }

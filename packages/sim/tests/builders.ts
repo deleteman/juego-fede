@@ -33,7 +33,7 @@ export function contentWithWalls(
   const zeros = new Array<number>(n).fill(0);
   return {
     ...TEST_CONTENT,
-    terrain: { width, height, soil: zeros, shade: zeros, blocked, covered: zeros },
+    terrain: { width, height, soil: zeros, shade: zeros, blocked, covered: zeros, hollow: zeros },
     ...overrides,
   };
 }

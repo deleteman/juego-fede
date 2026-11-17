@@ -2,6 +2,7 @@
 import type { Content } from '@barbecho/content';
 import { FARM_EVENTS, WITHER } from '../../systems/farm';
 import { REJECT } from '../../systems/farm-commands';
+import { PUDDLE_EVENTS } from '../../systems/puddles';
 import type { ChronicleParam, ChronicleTemplate } from '../template';
 
 const cropName = (content: Content, order: number | undefined): ChronicleParam => ({
@@ -37,6 +38,11 @@ export const FARM_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
     key: `chronicle.crop.withered.${WITHER_KEYS[e.actors[2] ?? WITHER.drought] ?? 'drought'}`,
     params: { crop: cropName(c, e.actors[1]) },
   }),
+  [PUDDLE_EVENTS.formed]: (e, c) => ({
+    key: 'chronicle.puddle.formed',
+    params: { count: e.actors[0] ?? 0, soil: { key: `soil.${c.soilOrder[e.actors[1] ?? 0] ?? 'meadow'}.definite` } },
+  }),
+  [PUDDLE_EVENTS.dried]: (e) => ({ key: 'chronicle.puddle.dried', params: { count: e.actors[0] ?? 0 } }),
   [FARM_EVENTS.rejected]: (e) => ({
     key: `chronicle.farm.rejected.${REJECT_KEYS[e.actors[0] ?? -1] ?? 'unknown'}`,
     params: {},

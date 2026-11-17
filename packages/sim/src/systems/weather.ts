@@ -52,7 +52,7 @@ export function updateWeather(world: World, ctx: TickCtx): void {
 
   if (w.precip === 0 && rRain < params.rainStart) {
     w.precip = 1;
-    ctx.emit({ type: WEATHER_EVENTS.rainStart, actors: [], cause });
+    w.rainEvent = ctx.emit({ type: WEATHER_EVENTS.rainStart, actors: [], cause });
   } else if (w.precip !== 0 && rRain < params.rainStop) {
     w.precip = 0;
     ctx.emit({ type: WEATHER_EVENTS.rainStop, actors: [], cause });

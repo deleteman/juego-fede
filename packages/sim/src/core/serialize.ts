@@ -1,13 +1,14 @@
 // Guardado binario little-endian con versión (ADR 0002).
-// v12: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
+// v13: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
 //     · player (x, y, intentX, intentY) 4×f64
 //     · weather (precip u8 · windDir u8 · seasonEvent u32)
 //     · farm (ver serialize-farm.ts) · storage (ver serialize-storage.ts)
 //     · processing (ver serialize-processing.ts) · life (coins u32 · sleeping u8)
 //     · fields (ver serialize-fields.ts) · zombies (ver serialize-zombies.ts)
-//     · mycelium (ver serialize-mycelium.ts) · fire (ver serialize-fire.ts)
+//     · mycelium (ver serialize-mycelium.ts) · fire (ver serialize-fire.ts) · water (ver serialize-water.ts)
 //     · rngCount u16 · [nameLen u8 · name ascii · 4×u32]* (ordenado por nombre)
 //     · cmdCount u32 · [opcode u8 · payload]*
+// v12: igual que v13 sin el bloque water (carga sin charcos y sin la lluvia como causa).
 // v11: igual que v12 sin el bloque fire ni la cal del micelio (carga sin fuego ni cal).
 // v10: igual que v11 sin el bloque mycelium (carga 0×0; createCtx lo crea desde el terreno, sin nodos).
 // v9: igual que v10 con el bloque zombies sin causas, relojes ni última horda (ver serialize-zombies.ts).
@@ -26,7 +27,7 @@ import { emptyMycelium } from '../world/mycelium';
 import { createProcessing } from '../world/processing';
 import { emptyStorage } from '../world/storage';
 import { emptyZombies } from '../world/zombies';
-import { createPlayer, createWeather, type Player, type Weather, type World } from '../world/world';
+import { createPlayer, createWeather, NO_EVENT, type Player, type Weather, type World } from '../world/world';
 import { commandPayloadSize, readCommand, writeCommand, type Command } from './commands';
 import { asciiBytes, type RngStates } from './rng';
 import { farmBytes, readFarm, writeFarm } from './serialize-farm';
@@ -35,9 +36,10 @@ import { fireBytes, readFire, writeFire } from './serialize-fire';
 import { myceliumBytes, readMycelium, writeMycelium } from './serialize-mycelium';
 import { processingBytes, readProcessing, writeProcessing } from './serialize-processing';
 import { readStorage, storageBytes, writeStorage } from './serialize-storage';
+import { readWater, waterBytes, writeWater } from './serialize-water';
 import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 const LIFE_BYTES = 5;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
@@ -61,6 +63,7 @@ export function serialize(world: World): ArrayBuffer {
     zombiesBytes(world.zombies) +
     myceliumBytes(world.mycelium) +
     fireBytes(world.fire) +
+    waterBytes(world.farm) +
     2 +
     4;
   for (const bytes of encoded) {
@@ -100,6 +103,7 @@ export function serialize(world: World): ArrayBuffer {
   o = writeZombies(view, o, world.zombies);
   o = writeMycelium(view, o, world.mycelium);
   o = writeFire(view, o, world.fire);
+  o = writeWater(view, o, world.farm, world.weather);
   view.setUint16(o, names.length, true);
   o += 2;
   for (let i = 0; i < names.length; i++) {
@@ -160,7 +164,12 @@ function readPlayer(view: DataView, o: number): Player {
 }
 
 function readWeather(view: DataView, o: number): Weather {
-  return { precip: view.getUint8(o), windDir: view.getUint8(o + 1), seasonEvent: view.getUint32(o + 2, true) };
+  return {
+    precip: view.getUint8(o),
+    windDir: view.getUint8(o + 1),
+    seasonEvent: view.getUint32(o + 2, true),
+    rainEvent: NO_EVENT, // v13+: lo pisa el bloque water
+  };
 }
 
 /** Cuerpo común; las versiones antiguas migran los bloques que no tenían con sus valores por defecto. */
@@ -229,6 +238,7 @@ function readBody(view: DataView, version: number): DeserializeResult {
     fire = read.fire;
     o = read.next;
   }
+  if (version >= 13) o = readWater(view, o, farm, weather);
   const rng = readStreams(view, o);
   const commands = readCommands(view, rng.next);
   if (!commands.ok) return commands;
@@ -268,6 +278,7 @@ const READERS: Readonly<Record<number, (view: DataView) => DeserializeResult>> =
   10: (view) => readBody(view, 10),
   11: (view) => readBody(view, 11),
   12: (view) => readBody(view, 12),
+  13: (view) => readBody(view, 13),
 };
 
 export function deserialize(buf: ArrayBuffer): DeserializeResult {
