@@ -2,21 +2,23 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 2.5c1 Charcos en la sim (c653341). En cada tile, el agua es la humedad más el charco: lo que el suelo saturado no bebe queda encima y se va con el drenaje y el sol (`farm.ts`). Hay hondonadas (capa oculta `hollow` del mapa → `terrain.hollow`), que reciben la lluvia × `farm.puddle.runoff`. `systems/puddles.ts` emite el episodio `puddle.formed`/`puddle.dried` y el chapoteo (`splashAt`, que llama `movement`). Bajo un charco, el cultivo se ahoga (`WITHER.drowned`) y el micelio suma el término `puddle`. Guardado v13 (bloque water) y snapshot v7 (`frame.moisture` y `frame.puddle` por tile, u8).
+**Hecho:** 2.5c2 Leer el suelo en el render (ebdf95d); con ella 2.5c queda entera. `render/soil-view.ts`: sombra estática y humedad como texturas de 64×64 (un píxel por tile, filtro lineal, escaladas ×16) y charcos como pool de elipses desde `frame.puddle`. `render/fx/water-fx.ts` + `water-diff.ts` (puro, con tests): onda y gotas al entrar en un charco (jugador y zombies) y 8 huellas mojadas al salir. Curvas y tamaños en `render/soil-read.ts`.
 
-**Siguiente:** 2.5c2 Leer el suelo en el render. Una capa estática de sombra desde `terrain.shade`; una capa de humedad repintada solo cuando cambia el byte cuantizado; los charcos desde `frame.puddle` (0 = no hay); ondas al entrar en un charco y huellas de agua que se secan detrás del jugador, con pool en `render/fx` (reutilizar `particles.ts`). Al terminar, la 2.5c queda entera: marcar la casilla.
+**Siguiente:** 2.6 Combate básico: pala, hacha, tirachinas y petardos con propiedades; derribar y rematar, esquive y agarrón; comandos `attack`, `dodge` y `throw`. Es grande, así que conviene partirlo en entregas (2.6a…) en el plan inicial.
 
 **Decisiones vigentes:**
-- La variación de «drena peor» la dan las hondonadas, no el suelo (el 96 % del mapa es pradera). Con el seed 7, una lluvia de unas 4 h encharca las 99 casillas de hondonada, que tardan alrededor de un día en secarse.
-- Las hondonadas nunca caen a la sombra de un árbol (`gen-map`). Ahí no se secan, crían nodos y las esporas se llevan a los zombies: se acaban las hordas y se rompe el invariante de `test:sim`.
-- Hay una hondonada fija en (13,3), a la vista desde el inicio y fuera del huerto de `tests/sim/farmer.ts`.
-- Un episodio son dos líneas de Crónica: al formarse (con la lluvia como causa) y al secarse el último charco (con cuántas casillas llegó a cubrir). La causa del chapoteo y del ahogo es el `puddle.formed`.
-- El byte de charco del snapshot ya aplica `minDepth`: el render no decide qué es un charco.
+- El filtro LINEAR de una CanvasTexture se aplica después de `refresh()`: con `pixelArt` la subida lo devuelve a nearest.
+- La humedad oscurece con una raíz a partir de la humedad de base (nivel 3 de 8 = 0). Tras una lluvia, el seed 7 solo sube a los niveles 4–5; con una curva lineal no se notaba.
+- Los Shapes del pool (charcos, ondas) se escalan con `setScale` sobre una geometría fija; `setSize` rehace el trazado y asigna. Las ondas compensan el trazo con `1/escala`.
+- La onda sale al cambiar de tile hacia una casilla con charco, igual que el chapoteo de la sim (`floor` de la posición).
+- Con el seed 7 y el jugador quieto llueve el día 1 de 9 a 19 h, y la hondonada de (13,3) se encharca a las 13 h y dura hasta el día 4.
 - Combustible y propagación: siguen como en 2.5b1. `spreadChance` 0,08 sigue pendiente del OK de Fernando.
 
 **Pendientes conocidos:**
-- Riesgo: un solo nodo de micelio cerca del jugador puede dejar una estación sin hordas (sporeLure). Hasta ahora no saltaba porque no había nodos en 30 días; vigilarlo en `pnpm days`.
+- Riesgo: un solo nodo de micelio cerca del jugador puede dejar una estación sin hordas (sporeLure); vigilarlo en `pnpm days`.
 - El chapoteo no suena en `src/audio`: solo existe en el campo de sonido (como el fuego).
-- La baseline de `tick.bench.ts` es vieja (+3379 %): regrabarla. `pnpm bench:alloc` no tiene escenarios con incendio ni con charcos.
-- Al empezar se tienen 0 monedas: para probar el fuego hay que vender antes una cosecha.
-- Siguen de antes: los árboles no se queman del todo; los iconos de cal y cerillas son provisionales; el nodo no tiene sprite propio; sin colisión con muros ni combate; niebla, sal y nieve; silbar de noche sin botón.
+- Las ondas de los zombies se asocian por fila del snapshot: si un zombie desaparece y otro ocupa su fila, en el peor caso sobra o falta una onda.
+- La baseline de `tick.bench.ts` es vieja (+3500 %): regrabarla. `pnpm bench:alloc` no tiene escenarios con incendio ni con charcos.
+- El smoke `boot` mide el primer frame en reloj real: con la máquina cargada pasa de 2,25 s (ruido, no regresión: 650–860 ms en reposo).
+- En esta sesión la shell perdió nvm; `PATH=$HOME/.nvm/versions/node/v22.19.0/bin:$PATH` lo arregla.
+- Siguen de antes: 0 monedas al empezar; los árboles no se queman del todo; iconos provisionales de cal y cerillas; el nodo sin sprite propio; sin colisión con muros; niebla, sal y nieve; silbar de noche sin botón.
