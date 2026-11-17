@@ -21,7 +21,7 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 
 **Pendientes conocidos:**
 - El snapshot aún no lleva `grabbedBy`, `wound`, `exposure` ni `calm`: hace falta para 2.6d.
-- La granja es un imán: con el farmer quieto, ~65 agarrones/día (seed 7) y `zombies.herded` ×45. Balance de atracción por revisar al jugar.
+- La granja es un imán: con el farmer quieto, ~65 agarrones/día (seed 7) y `zombies.herded` ×45. No calibrar aún: se revisa cuando haya trampas y muros y la población del escenario real (hoy 300 de prueba).
 - El petardo explota al caer, sin mecha. El movimiento (y el esquive) no recorta al mapa ni choca con muros.
 - La baseline de `tick.bench.ts` sigue vieja: regrabarla. `bench:alloc` sin escenarios de combate, incendio ni charcos.
 - Siguen de antes: riesgo de estación sin hordas por sporeLure; chapoteo sin audio; 0 monedas al empezar; iconos provisionales; silbar de noche sin botón.
