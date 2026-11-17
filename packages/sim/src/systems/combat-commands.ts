@@ -9,6 +9,7 @@ import { emitSound } from '../world/fields';
 import type { World } from '../world/world';
 import { ZSTATE } from '../world/zombies';
 import { COMBAT_EVENTS, COMBAT_REJECT } from './combat';
+import { isGrabbed } from './grab';
 import { causeRef } from './zombies';
 
 type Attack = Extract<Command, { type: 'attack' }>;
@@ -40,6 +41,7 @@ function targetRow(world: World, reach: number, ax: number, ay: number): number 
 export function applyAttack(world: World, ctx: TickCtx, cmd: Attack): void {
   const p = world.player;
   if (p.sleeping === 1) return;
+  if (isGrabbed(p)) return reject(ctx, COMBAT_REJECT.grabbed);
   const c = ctx.content;
   const weapon = c.weapons[cmd.weapon];
   if (weapon === undefined || !c.combat.kit.includes(cmd.weapon)) return reject(ctx, COMBAT_REJECT.notInKit);
@@ -90,7 +92,7 @@ export function stun(world: World, ctx: TickCtx, i: number): void {
 }
 
 /** Aparta al zombie de la fila `i` del jugador `tiles` tiles, sin salir del mapa. */
-function push(world: World, ctx: TickCtx, i: number, tiles: number): void {
+export function push(world: World, ctx: TickCtx, i: number, tiles: number): void {
   if (tiles <= 0) return;
   const t = world.zombies.agents;
   const p = world.player;

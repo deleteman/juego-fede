@@ -13,7 +13,7 @@ import { PUDDLE_EVENTS } from './puddles';
 import { updateWeather, WEATHER_EVENTS } from './weather';
 
 // Golden de weather + farm + movement con lluvia sin fin y el jugador cruzando, 1.000 ticks, seed 7.
-const GOLDEN_PUDDLES = 4067139847;
+const GOLDEN_PUDDLES = 1751921704;
 
 const weatherAll = (f: (w: WeatherSeason) => WeatherSeason, c: SimContent): SimContent['weather'] => ({
   spring: f(c.weather.spring),

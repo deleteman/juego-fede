@@ -1,6 +1,6 @@
 // Crónica del comercio y el descanso.
 import { COMMERCE_EVENTS, COMMERCE_REJECT } from '../../systems/commerce';
-import { REST_EVENTS } from '../../systems/rest';
+import { REST_EVENTS, REST_REJECT } from '../../systems/rest';
 import { storageTables } from '../../systems/storage-tables';
 import type { ChronicleTemplate } from '../template';
 
@@ -33,5 +33,8 @@ export const LIFE_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
   }),
   [REST_EVENTS.slept]: () => ({ key: 'chronicle.player.slept', params: {} }),
   [REST_EVENTS.woke]: () => ({ key: 'chronicle.player.woke', params: {} }),
-  [REST_EVENTS.rejected]: () => ({ key: 'chronicle.rest.rejected', params: {} }),
+  [REST_EVENTS.rejected]: (e) => ({
+    key: e.actors[0] === REST_REJECT.grabbed ? 'chronicle.rest.rejected.grabbed' : 'chronicle.rest.rejected',
+    params: {},
+  }),
 };

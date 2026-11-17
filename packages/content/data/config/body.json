@@ -1,0 +1,12 @@
+{
+  "exposure": {
+    "sporeMin": 0.5,
+    "perSporeHour": 0.002,
+    "restPerHour": 0.02,
+    "markStep": 0.1
+  },
+  "wound": {
+    "limpSpeed": 0.5,
+    "nightsToHeal": 2
+  }
+}

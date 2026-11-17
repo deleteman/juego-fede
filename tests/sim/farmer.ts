@@ -1,5 +1,5 @@
 // Jugador scripteado "farmer": trabaja una parcela fija junto al buhonero, vende la mochila y duerme.
-// Lee el mundo como el jugador lee la pantalla; solo actúa con comandos. Sin azar: los últimos `restDays` de cada `restEvery` días no sale.
+// Lee el mundo como el jugador lee la pantalla; solo actúa con comandos. Si lo agarran, forcejea; nunca pelea. Sin azar: los últimos `restDays` de cada `restEvery` días no sale.
 // Sin estado propio: cada comando sale de (tick, mundo), así que sigue igual tras guardar y cargar.
 import type { Command, SimContent, World } from '../../packages/sim/src/index';
 import { cropsInSeason, isNightAt } from '../../packages/sim/src/index';
@@ -10,6 +10,9 @@ const PLOT = { x: 6, y: 5, w: 4, h: 3 } as const;
 const VENDOR = 'peddler';
 /** Distancia a la que se da por llegado (menor que el alcance de content, para actuar seguro). */
 const ARRIVE = 0.5;
+/** `grabbedBy` cuando nadie lo agarra (NO_AGENT de la sim). */
+const NO_GRAB = -1;
+const STRUGGLE: Command = { type: 'struggle' };
 const TILLED_YES = 1;
 
 type Target = { x: number; y: number };
@@ -103,6 +106,7 @@ export function farmer(content: SimContent, options: FarmerOptions): Script {
 
   return (t, world) => {
     if (world.player.sleeping === 1) return null;
+    if (world.player.grabbedBy !== NO_GRAB) return STRUGGLE; // agarrado: toques rápidos hasta soltarse
     if (isNightAt(t, content.config)) return stop(world) ?? { type: 'sleep' };
     const day = Math.floor(t / ticksPerDay);
     if (options.restEvery > 0 && day % options.restEvery >= options.restEvery - options.restDays) return stop(world);

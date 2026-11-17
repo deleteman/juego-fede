@@ -52,7 +52,9 @@ export type Command =
    */
   | { readonly type: 'throw'; readonly weapon: string; readonly x: number; readonly y: number }
   /** Esquive: impulso corto en la dirección (dx, dy); si es nula, en la del joystick. */
-  | { readonly type: 'dodge'; readonly dx: number; readonly dy: number };
+  | { readonly type: 'dodge'; readonly dx: number; readonly dy: number }
+  /** Toque rápido para soltarse de un agarrón; fuera de uno no hace nada. */
+  | { readonly type: 'struggle' };
 
 export type CommandType = Command['type'];
 
@@ -76,6 +78,7 @@ export const COMMAND_OPCODES: Readonly<Record<CommandType, number>> = {
   attack: 15,
   throw: 16,
   dodge: 17,
+  struggle: 18,
 };
 
 /** Coordenada en u16; −1 (sin tile) viaja como 0xffff y vuelve como −1. */
@@ -118,6 +121,7 @@ export function commandPayloadSize(command: Command): number {
       return strSize(command.vendor) + strSize(command.item) + 2;
     case 'sleep':
     case 'whistle':
+    case 'struggle':
       return 0;
     case 'attack':
     case 'throw':
@@ -172,6 +176,7 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
       return o + 2;
     case 'sleep':
     case 'whistle':
+    case 'struggle':
       return o;
     case 'attack':
     case 'throw':
@@ -262,6 +267,8 @@ export function readCommand(view: DataView, o: number): { command: Command; next
         command: { type: 'dodge', dx: view.getFloat32(o, true), dy: view.getFloat32(o + 4, true) },
         next: o + 8,
       };
+    case 18:
+      return { command: { type: 'struggle' }, next: o };
     default:
       return null;
   }

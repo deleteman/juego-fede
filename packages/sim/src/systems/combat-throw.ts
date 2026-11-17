@@ -9,6 +9,7 @@ import type { World } from '../world/world';
 import { ZSTATE } from '../world/zombies';
 import { COMBAT_EVENTS, COMBAT_REJECT } from './combat';
 import { reject, stun } from './combat-commands';
+import { isGrabbed } from './grab';
 
 type Throw = Extract<Command, { type: 'throw' }>;
 
@@ -33,6 +34,7 @@ function hitRow(world: World, radius: number, x: number, y: number): number {
 export function applyThrow(world: World, ctx: TickCtx, cmd: Throw): void {
   const p = world.player;
   if (p.sleeping === 1) return;
+  if (isGrabbed(p)) return reject(ctx, COMBAT_REJECT.grabbed);
   const c = ctx.content;
   const weapon = c.weapons[cmd.weapon];
   if (weapon === undefined || !c.combat.kit.includes(cmd.weapon)) return reject(ctx, COMBAT_REJECT.notInKit);

@@ -28,6 +28,27 @@ export const combatSchema = z
         cooldownTicks: z.int().min(0).describe('Ticks tras acabar un esquive hasta poder esquivar otra vez'),
       })
       .describe('Esquive: un impulso corto en una dirección con invulnerabilidad breve'),
+    grab: z
+      .strictObject({
+        contactTiles: z
+          .number()
+          .positive()
+          .describe('Distancia al jugador a la que un zombie que persigue lo agarra; persigue hasta ella'),
+        taps: z.int().positive().describe('Toques rápidos (comando struggle) para soltarse'),
+        biteTicks: z.int().positive().describe('Ticks desde el agarrón hasta que muerde si el jugador no se suelta'),
+        releaseInvulnTicks: z
+          .int()
+          .min(0)
+          .describe('Ticks tras soltarse o tras el mordisco en los que nada puede volver a agarrar al jugador'),
+        pushTiles: z.number().min(0).describe('Cuánto aparta el jugador al zombie al soltarse, en tiles'),
+        calmTicks: z
+          .int()
+          .min(0)
+          .describe('Ticks que un zombie ignora al jugador tras soltarlo o morderlo (pierde el interés)'),
+        exposure: z.number().min(0).max(1).describe('Exposición que sube cada agarrón'),
+        biteExposure: z.number().min(0).max(1).describe('Exposición que sube un mordisco'),
+      })
+      .describe('Agarrón: el zombie en contacto inmoviliza al jugador hasta que se suelta o le muerde'),
   })
   .describe('Parámetros del combate (data/config/combat.json)');
 

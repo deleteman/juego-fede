@@ -22,5 +22,16 @@
   "chronicle.combat.rejected.not-ready": "Aún no has recuperado el brazo.",
   "chronicle.combat.rejected.no-target": "No hay nada al alcance.",
   "chronicle.combat.rejected.not-throwable": "Eso no se lanza.",
-  "chronicle.combat.rejected.no-direction": "No sabes hacia dónde esquivar."
+  "chronicle.combat.rejected.no-direction": "No sabes hacia dónde esquivar.",
+  "chronicle.combat.rejected.grabbed": "Te tiene agarrado: suéltate primero.",
+  "chronicle.combat.grabbed": "Te agarra {zombie}.",
+  "chronicle.combat.released": "Te zafas de un tirón y lo apartas.",
+  "chronicle.combat.bitten": "Te muerde {zombie}.",
+  "chronicle.player.wounded": "Te ha dejado la pierna herida: cojeas.",
+  "chronicle.player.healed": "La pierna ya no te duele.",
+  "chronicle.exposure.rose.spores": "Respiras esporas; la exposición sube a {level} de 10.",
+  "chronicle.exposure.rose.grab": "El agarrón te deja la exposición en {level} de 10.",
+  "chronicle.exposure.rose.bite": "El mordisco te sube la exposición a {level} de 10.",
+  "chronicle.exposure.fell": "El descanso te baja la exposición a {level} de 10.",
+  "chronicle.rest.rejected.grabbed": "No puedes refugiarte con un zombie encima."
 }

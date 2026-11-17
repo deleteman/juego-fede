@@ -10,5 +10,15 @@
     "invulnTicks": 5,
     "staminaCost": 15,
     "cooldownTicks": 8
+  },
+  "grab": {
+    "contactTiles": 0.8,
+    "taps": 6,
+    "biteTicks": 30,
+    "releaseInvulnTicks": 15,
+    "pushTiles": 1,
+    "calmTicks": 3600,
+    "exposure": 0.05,
+    "biteExposure": 0.25
   }
 }

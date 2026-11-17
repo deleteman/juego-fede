@@ -2,6 +2,7 @@
 import type { Command } from '../core/commands';
 import type { Content } from '@barbecho/content';
 import type { RngStates } from '../core/rng';
+import { NO_AGENT } from './agents';
 import { createFarm, type Farm } from './farm';
 import { createFields, type Fields } from './fields';
 import { createFire, type Fire } from './fire';
@@ -30,8 +31,22 @@ export type Player = {
   dodgeY: number;
   /** Tick en que acaba el último esquive (0 = nunca ha esquivado). */
   dodgeUntil: number;
-  /** Tick hasta el que nada puede agarrar al jugador (lo consultará el agarrón, 2.6c). */
+  /** Tick hasta el que nada puede agarrar al jugador (esquive, soltarse o tras un mordisco). */
   invulnUntil: number;
+  /** Id estable del zombie que lo agarra (NO_AGENT = libre); agarrado no anda ni golpea (grab.ts). */
+  grabbedBy: number;
+  /** Toques rápidos dados en el agarrón en curso. */
+  grabTaps: number;
+  /** Tick en que muerde el zombie si el jugador no se ha soltado. */
+  grabUntil: number;
+  /** Id del evento del agarrón en curso: causa del mordisco o de soltarse. NO_EVENT si no hay. */
+  grabEvent: number;
+  /** Exposición de 0 a 1: esporas, agarrones y mordiscos la suben; dormir la baja (exposure.ts). */
+  exposure: number;
+  /** 1 = pierna herida por un mordisco: cojea hasta curarse durmiendo. */
+  wound: number;
+  /** Noches dormidas desde la herida. */
+  healNights: number;
 };
 
 /** Sin evento (p. ej. antes del primer `season.start`); cabe en u32 para el guardado. */
@@ -84,6 +99,13 @@ export function createPlayer(): Player {
     dodgeY: 0,
     dodgeUntil: 0,
     invulnUntil: 0,
+    grabbedBy: NO_AGENT,
+    grabTaps: 0,
+    grabUntil: 0,
+    grabEvent: NO_EVENT,
+    exposure: 0,
+    wound: 0,
+    healNights: 0,
   };
 }
 

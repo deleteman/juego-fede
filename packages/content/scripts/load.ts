@@ -10,6 +10,7 @@ import {
   myceliumSchema,
   fireSchema,
   combatSchema,
+  bodySchema,
   weaponSchema,
   recipeSchema,
   renderSchema,
@@ -74,6 +75,7 @@ export function loadContent(root: string): LoadResult {
   const mycelium = read.single(myceliumSchema, 'data/config/mycelium.json');
   const fire = read.single(fireSchema, 'data/config/fire.json');
   const combat = read.single(combatSchema, 'data/config/combat.json');
+  const body = read.single(bodySchema, 'data/config/body.json');
   const render = read.single(renderSchema, 'data/config/render.json');
   const i18n = read.single(i18nSchema, 'data/config/i18n.json');
   const map = read.single(mapSchema, MAP_FILE);
@@ -153,7 +155,7 @@ export function loadContent(root: string): LoadResult {
   if (issues.length > 0 || config === null || farm === null || storage === null || render === null || i18n === null) {
     return { ok: false, issues, files };
   }
-  if (fields === null || zombies === null || mycelium === null || fire === null || combat === null) {
+  if (fields === null || zombies === null || mycelium === null || fire === null || combat === null || body === null) {
     return { ok: false, issues, files };
   }
   if (!isComplete(weather)) {
@@ -179,6 +181,7 @@ export function loadContent(root: string): LoadResult {
       mycelium,
       fire,
       combat,
+      body,
       weapons,
       weaponOrder,
       stations,

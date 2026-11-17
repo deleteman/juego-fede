@@ -1,6 +1,6 @@
 // Combate: la resistencia del jugador se recupera y los zombies aturdidos o derribados se levantan.
 // Los golpes llegan por los comandos `attack` (combat-commands.ts), `throw` (combat-throw.ts) y `dodge`
-// (combat-dodge.ts). Toca: zombies (los inmoviliza y los devuelve a investigar donde estaba el jugador),
+// (combat-dodge.ts); el agarrón, por grab.ts. Toca: zombies (los inmoviliza y los devuelve a investigar donde estaba el jugador),
 // fields (cada golpe o cada cosa que cae suena) y la Crónica.
 import type { TickCtx } from '../tick';
 import { NO_EVENT, type World } from '../world/world';
@@ -32,6 +32,8 @@ export const COMBAT_REJECT = {
   notThrowable: 5,
   /** `dodge` sin dirección ni joystick. */
   noDirection: 6,
+  /** Agarrado por un zombie: solo vale soltarse. */
+  grabbed: 7,
 } as const;
 
 export function updateCombat(world: World, ctx: TickCtx): void {
@@ -51,12 +53,16 @@ export function updateCombat(world: World, ctx: TickCtx): void {
       const c = t.memC[i] ?? 0;
       if (c > 0) cause = c - 1;
     }
+    t.hold[i] = 0;
+    if ((t.calm[i] ?? 0) > tick) {
+      t.state[i] = ZSTATE.drift; // tras un agarrón ha perdido el interés: se levanta y merodea
+      continue;
+    }
     // Se levanta sabiendo quién le pegó: va a donde estaba el jugador.
     t.state[i] = ZSTATE.investigate;
     t.memX[i] = p.x;
     t.memY[i] = p.y;
     t.memT[i] = tick;
-    t.hold[i] = 0;
   }
   if (rose > 0) ctx.emit({ type: COMBAT_EVENTS.rose, actors: [rose], cause: cause === NO_EVENT ? null : cause });
 }

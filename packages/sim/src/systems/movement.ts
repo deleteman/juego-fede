@@ -1,12 +1,15 @@
 // Mueve al jugador según su intención saneada y la velocidad de content, o con el impulso de un esquive.
-// Toca: fields (chapoteo al entrar en un charco de farm, que oyen los zombies).
+// Agarrado no se mueve; con la pierna herida cojea (grab.ts). Toca: fields (chapoteo al entrar en un charco
+// de farm, que oyen los zombies).
 import type { TickCtx } from '../tick';
 import type { World } from '../world/world';
+import { isGrabbed } from './grab';
 import { splashAt } from './puddles';
 
 export function updateMovement(world: World, ctx: TickCtx): void {
   const p = world.player;
-  const speed = ctx.content.config.playerSpeed;
+  if (isGrabbed(p)) return;
+  const speed = ctx.content.config.playerSpeed * (p.wound === 1 ? ctx.content.body.wound.limpSpeed : 1);
   const fromX = Math.floor(p.x);
   const fromY = Math.floor(p.y);
   if (world.tick < p.dodgeUntil) {

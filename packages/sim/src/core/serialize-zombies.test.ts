@@ -8,7 +8,7 @@ import { fireBytes } from './serialize-fire';
 import { myceliumBytes } from './serialize-mycelium';
 import { waterBytes } from './serialize-water';
 import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
-import { COMBAT_BYTES, deserialize, SCHEMA_VERSION, serialize } from './serialize';
+import { BODY_BYTES, COMBAT_BYTES, deserialize, SCHEMA_VERSION, serialize } from './serialize';
 
 const coord = fc.double({ min: 0, max: 64, noNaN: true });
 
@@ -22,31 +22,31 @@ function asV8(buf: ArrayBuffer, zombieBytes: number, zombiesAt: number): ArrayBu
   return out.buffer;
 }
 
-/** Bloque v9 de `z`: el actual sin lastHorde en la cabecera ni memC/timer/hold al final de cada fila. */
-function asV9Block(z: Zombies): DataView {
-  const v10 = new Uint8Array(zombiesBytes(z));
-  writeZombies(new DataView(v10.buffer), 0, z);
-  const out = new Uint8Array(v10.byteLength - 4 - z.agents.count * 12);
-  out.set(v10.subarray(0, 13));
-  let src = 17;
-  let dst = 13;
-  for (let i = 0; i < z.agents.count; i++, src += 46, dst += 34) out.set(v10.subarray(src, src + 34), dst);
-  out.set(v10.subarray(src), dst);
-  return new DataView(out.buffer);
-}
+/** Fila del bloque actual (v16), en bytes. */
+const ROW = 50;
 
-/** Bloque v13 de `z`: el actual sin hold al final de cada fila. */
-function asV13Block(z: Zombies): DataView {
+/**
+ * Bloque antiguo de `z`: el actual con cada fila recortada a sus primeros `keep` bytes y, si `head` es 13,
+ * sin lastHorde en la cabecera (v9).
+ */
+function asOldBlock(z: Zombies, keep: number, head: 13 | 17): DataView {
   const cur = new Uint8Array(zombiesBytes(z));
   writeZombies(new DataView(cur.buffer), 0, z);
-  const out = new Uint8Array(cur.byteLength - z.agents.count * 4);
-  out.set(cur.subarray(0, 17));
+  const out = new Uint8Array(cur.byteLength - (17 - head) - z.agents.count * (ROW - keep));
+  out.set(cur.subarray(0, head));
   let src = 17;
-  let dst = 17;
-  for (let i = 0; i < z.agents.count; i++, src += 46, dst += 42) out.set(cur.subarray(src, src + 42), dst);
+  let dst = head;
+  for (let i = 0; i < z.agents.count; i++, src += ROW, dst += keep) out.set(cur.subarray(src, src + keep), dst);
   out.set(cur.subarray(src), dst);
   return new DataView(out.buffer);
 }
+
+/** v9: sin lastHorde ni memC/timer/hold/calm al final de cada fila. */
+const asV9Block = (z: Zombies): DataView => asOldBlock(z, 34, 13);
+/** v13: sin hold ni calm. */
+const asV13Block = (z: Zombies): DataView => asOldBlock(z, 42, 17);
+/** v15: sin calm. */
+const asV15Block = (z: Zombies): DataView => asOldBlock(z, 46, 17);
 
 describe('serialize-zombies', () => {
   it('conserva filas, ids, generaciones y huecos cuando hay altas y bajas', () => {
@@ -115,6 +115,19 @@ describe('serialize-zombies', () => {
     expect(read.zombies).toEqual(z);
   });
 
+  it('migra un bloque v15 sin calma: ninguno ignora al jugador', () => {
+    const z = createZombies(TEST_CONTENT);
+    spawnAgent(z.agents, 0, 3, 4);
+    spawnAgent(z.agents, 1, 5, 6);
+    z.agents.hold[0] = 40;
+    z.agents.calm[1] = 99;
+    const view = asV15Block(z);
+    const read = readZombies(view, 0, 15);
+    expect(read.next).toBe(view.byteLength);
+    z.agents.calm[1] = 0;
+    expect(read.zombies).toEqual(z);
+  });
+
   it('migra un guardado v8 sin zombies y siembra la población en el primer tick', () => {
     const world = worldWith();
     const full = serialize(world);
@@ -124,7 +137,8 @@ describe('serialize-zombies', () => {
       myceliumBytes(world.mycelium) +
       fireBytes(world.fire) +
       waterBytes(world.farm) +
-      COMBAT_BYTES;
+      COMBAT_BYTES +
+      BODY_BYTES;
     // Las secuencias de rng (vacías: u16) y los comandos (u32) cierran el guardado tras esos bloques.
     const old = asV8(full, zBytes, full.byteLength - 2 - 4 - zBytes);
     const result = deserialize(old);

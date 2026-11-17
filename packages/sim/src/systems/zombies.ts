@@ -58,11 +58,18 @@ export function updateZombies(world: World, ctx: TickCtx): void {
     const y = t.y[i] ?? 0;
     const prev = t.state[i] ?? 0;
     if (prev >= ZSTATE.stunned) continue; // aturdido o derribado: ni ve ni oye hasta que combat.ts lo levante
+    // Tras un agarrón (grab.ts) ignora al jugador: ni lo ve, ni acude al ruido, ni sigue su olor; sí se agrupa.
+    const calm = (t.calm[i] ?? 0) > tick;
     const dx = p.x - x;
     const dy = p.y - y;
     const tx = Math.floor(x) | 0;
     const ty = Math.floor(y) | 0;
-    if (playerVisible && dx * dx + dy * dy <= sight2 && wallsBetweenTiles(terrain, tx, ty, ptx, pty, 1) === 0) {
+    if (
+      !calm &&
+      playerVisible &&
+      dx * dx + dy * dy <= sight2 &&
+      wallsBetweenTiles(terrain, tx, ty, ptx, pty, 1) === 0
+    ) {
       t.memX[i] = p.x;
       t.memY[i] = p.y;
       t.memT[i] = tick;
@@ -73,7 +80,7 @@ export function updateZombies(world: World, ctx: TickCtx): void {
     if (prev === ZSTATE.chase) t.state[i] = ZSTATE.investigate; // lo perdió de vista: va a donde lo vio
     s.at[0] = x;
     s.at[1] = y;
-    if (f.soundCount > 0 && (loudestFrom(world, content, s.at, s.loud)[0] ?? 0) >= e.hearing) {
+    if (!calm && f.soundCount > 0 && (loudestFrom(world, content, s.at, s.loud)[0] ?? 0) >= e.hearing) {
       const row = s.loud[1] ?? 0;
       t.memX[i] = f.soundX[row] ?? x;
       t.memY[i] = f.soundY[row] ?? y;
@@ -87,7 +94,7 @@ export function updateZombies(world: World, ctx: TickCtx): void {
     const mx = (t.memX[i] ?? 0) - x;
     const my = (t.memY[i] ?? 0) - y;
     const arrived = state !== ZSTATE.drift && mx * mx + my * my <= arrive2;
-    if ((state === ZSTATE.drift || arrived) && (f.smell[cellOf(f, x, y)] ?? 0) >= e.smell) {
+    if (!calm && (state === ZSTATE.drift || arrived) && (f.smell[cellOf(f, x, y)] ?? 0) >= e.smell) {
       gradientStep(f.smell, f, t, i, s.step);
       t.memX[i] = s.step[0] ?? x;
       t.memY[i] = s.step[1] ?? y;
@@ -146,7 +153,9 @@ function moveZombies(world: World, ctx: TickCtx): void {
   const { width, height } = ctx.content.terrain;
   const s = zombieScratch(t, ctx.content);
   const rng = ctx.rng.for('zombies');
+  // Quien persigue no se para a merodear: se acerca hasta el contacto, donde agarra (grab.ts).
   const arrive = e.arriveTiles;
+  const contact = ctx.content.combat.grab.contactTiles;
   for (let i = 0; i < t.count; i++) {
     const x = t.x[i] ?? 0;
     const y = t.y[i] ?? 0;
@@ -159,7 +168,7 @@ function moveZombies(world: World, ctx: TickCtx): void {
       const mx = (t.memX[i] ?? 0) - x;
       const my = (t.memY[i] ?? 0) - y;
       const d = Math.sqrt(mx * mx + my * my);
-      if (d > arrive) {
+      if (d > (state === ZSTATE.chase ? contact : arrive)) {
         const speed = state === ZSTATE.chase ? e.chaseSpeed : e.investigateSpeed;
         vx = (mx / d) * speed;
         vy = (my / d) * speed;

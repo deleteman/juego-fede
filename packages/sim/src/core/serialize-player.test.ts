@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { worldWith } from '../../tests/builders';
 import { deserialize, serialize } from './serialize';
-import { COMBAT_BYTES, COMBAT_V14_BYTES } from './serialize-player';
+import { BODY_BYTES, COMBAT_BYTES, COMBAT_V14_BYTES } from './serialize-player';
 
 describe('serialize-player', () => {
   it('conserva la posición, el aliento y el esquive cuando se guarda y se carga', () => {
@@ -23,9 +23,10 @@ describe('serialize-player', () => {
     const world = worldWith();
     Object.assign(world.player, { stamina: 42, readyTick: 9, dodgeX: 0.5, dodgeUntil: 12, invulnUntil: 14 });
     const full = new Uint8Array(serialize(world));
-    // Tras el bloque combat solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
-    const cut = COMBAT_BYTES - COMBAT_V14_BYTES;
-    const end = full.byteLength - 2 - 4; // fin del bloque combat
+    // Tras los bloques combat y body solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
+    // Un v14 no tiene el esquive (final del bloque combat) ni el bloque body.
+    const cut = COMBAT_BYTES - COMBAT_V14_BYTES + BODY_BYTES;
+    const end = full.byteLength - 2 - 4; // fin del bloque body
     const out = new Uint8Array(full.byteLength - cut);
     out.set(full.subarray(0, end - cut));
     out.set(full.subarray(end), end - cut);
@@ -33,5 +34,35 @@ describe('serialize-player', () => {
     const result = deserialize(out.buffer);
     if (!result.ok) throw new Error(result.reason);
     expect(result.world.player).toMatchObject({ stamina: 42, readyTick: 9, dodgeX: 0, dodgeUntil: 0, invulnUntil: 0 });
+  });
+
+  it('conserva el agarrón, la exposición y la herida cuando se guarda y se carga', () => {
+    const world = worldWith();
+    Object.assign(world.player, {
+      grabbedBy: 65537,
+      grabTaps: 3,
+      grabUntil: 40,
+      grabEvent: 12,
+      exposure: 0.375,
+      wound: 1,
+      healNights: 1,
+    });
+    const loaded = deserialize(serialize(world));
+    if (!loaded.ok) throw new Error(loaded.reason);
+    expect(loaded.world.player).toEqual(world.player);
+  });
+
+  it('migra un guardado v15 sin bloque body: libre, sano y sin exposición', () => {
+    const world = worldWith();
+    Object.assign(world.player, { stamina: 42, invulnUntil: 14, exposure: 0.5, wound: 1, grabbedBy: 3 });
+    const full = new Uint8Array(serialize(world));
+    const end = full.byteLength - 2 - 4; // fin del bloque body
+    const out = new Uint8Array(full.byteLength - BODY_BYTES);
+    out.set(full.subarray(0, end - BODY_BYTES));
+    out.set(full.subarray(end), end - BODY_BYTES);
+    new DataView(out.buffer).setUint16(4, 15, true);
+    const result = deserialize(out.buffer);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.world.player).toMatchObject({ stamina: 42, invulnUntil: 14, exposure: 0, wound: 0, grabbedBy: -1 });
   });
 });

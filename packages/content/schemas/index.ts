@@ -16,6 +16,7 @@ import type { ZombiesConfig } from './zombies.ts';
 import type { MyceliumConfig } from './mycelium.ts';
 import type { FireConfig } from './fire.ts';
 import type { CombatConfig } from './combat.ts';
+import type { BodyConfig } from './body.ts';
 import type { Weapon } from './weapon.ts';
 import type { I18n } from './i18n.ts';
 import type { SEASONS } from './common.ts';
@@ -39,6 +40,7 @@ export { zombiesSchema, type ZombiesConfig } from './zombies.ts';
 export { myceliumSchema, type MyceliumConfig } from './mycelium.ts';
 export { fireSchema, type FireConfig } from './fire.ts';
 export { combatSchema, type CombatConfig } from './combat.ts';
+export { bodySchema, type BodyConfig } from './body.ts';
 export { weaponSchema, WEAPON_DELIVERIES, DAMAGE_KINDS, type Weapon } from './weapon.ts';
 export { configSchema, type Config } from './config.ts';
 export { i18nSchema, type I18n } from './i18n.ts';
@@ -88,6 +90,8 @@ export type Bundle = {
   readonly fire: FireConfig;
   /** Combate: kit, resistencia y tiempos de aturdimiento y derribo. */
   readonly combat: CombatConfig;
+  /** Cuerpo del jugador: exposición y heridas. */
+  readonly body: BodyConfig;
   readonly weapons: Readonly<Record<string, Weapon>>;
   /** Ids de arma ordenados: el índice es lo que llevan los eventos de combate. */
   readonly weaponOrder: readonly string[];

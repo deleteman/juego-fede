@@ -5,6 +5,7 @@ import { applyBuy, applySell } from '../systems/commerce';
 import { applyAttack } from '../systems/combat-commands';
 import { applyDodge } from '../systems/combat-dodge';
 import { applyThrow } from '../systems/combat-throw';
+import { applyStruggle } from '../systems/grab';
 import { applyIgnite, applyLime } from '../systems/tool-commands';
 import { applySleep } from '../systems/rest';
 import { applyMove, applyPickup } from '../systems/storage-commands';
@@ -72,6 +73,9 @@ export function applyQueued(world: World, command: Command, ctx: TickCtx): void 
       return;
     case 'dodge':
       applyDodge(world, ctx, command);
+      return;
+    case 'struggle':
+      applyStruggle(world, ctx);
       return;
   }
 }

@@ -1,17 +1,19 @@
 // Comando `dodge`: impulso corto en una dirección con invulnerabilidad breve. Gasta resistencia y, tras
 // acabar, espera su cooldown. El impulso lo aplica movement.ts mientras dure; la invulnerabilidad la
-// consultará el agarrón (2.6c).
+// consulta el agarrón (grab.ts).
 import type { Command } from '../core/commands';
 import type { TickCtx } from '../tick';
 import type { World } from '../world/world';
 import { COMBAT_EVENTS, COMBAT_REJECT } from './combat';
 import { reject } from './combat-commands';
+import { isGrabbed } from './grab';
 
 type Dodge = Extract<Command, { type: 'dodge' }>;
 
 export function applyDodge(world: World, ctx: TickCtx, cmd: Dodge): void {
   const p = world.player;
   if (p.sleeping === 1) return;
+  if (isGrabbed(p)) return reject(ctx, COMBAT_REJECT.grabbed);
   const dodge = ctx.content.combat.dodge;
   let dx = Number.isFinite(cmd.dx) ? cmd.dx : 0;
   let dy = Number.isFinite(cmd.dy) ? cmd.dy : 0;

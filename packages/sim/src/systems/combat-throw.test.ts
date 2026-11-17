@@ -11,7 +11,7 @@ import { loudestAt } from './fields-query';
 import { updateFields } from './fields';
 import { updateZombies } from './zombies';
 
-const GOLDEN_THROW = 978340552;
+const GOLDEN_THROW = 4243415198;
 const HEARING = TEST_CONTENT.zombies.errante.hearing;
 const weapon = (id: string) => TEST_CONTENT.weapons[id];
 

@@ -11,7 +11,7 @@ import { emptyMycelium } from '../world/mycelium';
 import { emptyZombies } from '../world/zombies';
 import type { Command } from './commands';
 import { hashWorld } from './hash';
-import { COMBAT_BYTES, deserialize, serialize } from './serialize';
+import { BODY_BYTES, COMBAT_BYTES, deserialize, serialize } from './serialize';
 
 function roundTrip(world: World): World {
   const result = deserialize(serialize(world));
@@ -161,11 +161,12 @@ describe('serialize', () => {
     const world = worldWith();
     world.player.readyTick = 30;
     const full = new Uint8Array(serialize(world));
-    // Tras el bloque combat solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
-    const at = full.byteLength - 2 - 4 - COMBAT_BYTES;
-    const out = new Uint8Array(full.byteLength - COMBAT_BYTES);
+    // Tras los bloques combat y body solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
+    const tail = COMBAT_BYTES + BODY_BYTES;
+    const at = full.byteLength - 2 - 4 - tail;
+    const out = new Uint8Array(full.byteLength - tail);
     out.set(full.subarray(0, at));
-    out.set(full.subarray(at + COMBAT_BYTES), at);
+    out.set(full.subarray(at + tail), at);
     new DataView(out.buffer).setUint16(4, 13, true);
     const result = deserialize(out.buffer);
     if (!result.ok) throw new Error(result.reason);

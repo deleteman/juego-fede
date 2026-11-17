@@ -15,6 +15,8 @@ import { updateMycelium } from './systems/mycelium';
 import { updateStorage } from './systems/storage';
 import { updateWeather } from './systems/weather';
 import { updateZombies } from './systems/zombies';
+import { updateGrab } from './systems/grab';
+import { updateExposure } from './systems/exposure';
 import type { Content } from '@barbecho/content';
 import { ensureFarm } from './world/farm';
 import { ensureFields } from './world/fields';
@@ -52,6 +54,8 @@ export const SYSTEMS: readonly System[] = [
   updateMycelium, // tras farm (humedad y restos de esta hora) y antes de fields: lo que sueltan los nodos viaja este tick
   updateFields, // tras weather (lluvia y viento de este tick) y movement (el olor cae donde está el jugador)
   updateZombies, // tras fields: oye los pulsos ya avanzados y ve con la luz de este tick
+  updateGrab, // tras zombies: agarra quien ya ha llegado al contacto; muerde quien agotó su tiempo
+  updateExposure, // tras grab y fields: suma las esporas de este tick después del agarrón
   updateGriton, // tras zombies: grita quien acaba de pasar a perseguir; el pulso se oye en el tick siguiente
   updateHorde, // último: cuenta los grupos ya movidos, incluido el Gritón que acaba de gritar
 ];

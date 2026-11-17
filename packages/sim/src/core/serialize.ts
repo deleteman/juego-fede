@@ -1,14 +1,15 @@
 // Guardado binario little-endian con versión (ADR 0002).
-// v15: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
+// v16: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
 //     · player (x, y, intentX, intentY) 4×f64
 //     · weather (precip u8 · windDir u8 · seasonEvent u32)
 //     · farm (ver serialize-farm.ts) · storage (ver serialize-storage.ts)
 //     · processing (ver serialize-processing.ts) · life (coins u32 · sleeping u8)
 //     · fields (ver serialize-fields.ts) · zombies (ver serialize-zombies.ts)
 //     · mycelium (ver serialize-mycelium.ts) · fire (ver serialize-fire.ts) · water (ver serialize-water.ts)
-//     · combat (ver serialize-player.ts)
+//     · combat · body (ver serialize-player.ts)
 //     · rngCount u16 · [nameLen u8 · name ascii · 4×u32]* (ordenado por nombre)
 //     · cmdCount u32 · [opcode u8 · payload]*
+// v15: igual que v16 sin el bloque body (carga libre, sano y sin exposición).
 // v14: igual que v15 con el bloque combat sin el esquive (carga sin esquive en curso).
 // v13: igual que v14 sin el bloque combat ni el hold de los zombies (carga sin aliento: se recupera en segundos).
 // v12: igual que v13 sin el bloque water (carga sin charcos y sin la lluvia como causa).
@@ -40,12 +41,22 @@ import { myceliumBytes, readMycelium, writeMycelium } from './serialize-mycelium
 import { processingBytes, readProcessing, writeProcessing } from './serialize-processing';
 import { readStorage, storageBytes, writeStorage } from './serialize-storage';
 import { readWater, waterBytes, writeWater } from './serialize-water';
-import { COMBAT_BYTES, PLAYER_BYTES, readCombat, readPlayer, writeCombat, writePlayer } from './serialize-player';
+import {
+  BODY_BYTES,
+  COMBAT_BYTES,
+  PLAYER_BYTES,
+  readBody as readBodyBlock,
+  readCombat,
+  readPlayer,
+  writeBody,
+  writeCombat,
+  writePlayer,
+} from './serialize-player';
 import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
-export { COMBAT_BYTES };
+export { BODY_BYTES, COMBAT_BYTES };
 
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 const LIFE_BYTES = 5;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
@@ -71,6 +82,7 @@ export function serialize(world: World): ArrayBuffer {
     fireBytes(world.fire) +
     waterBytes(world.farm) +
     COMBAT_BYTES +
+    BODY_BYTES +
     2 +
     4;
   for (const bytes of encoded) {
@@ -108,6 +120,7 @@ export function serialize(world: World): ArrayBuffer {
   o = writeFire(view, o, world.fire);
   o = writeWater(view, o, world.farm, world.weather);
   o = writeCombat(view, o, p);
+  o = writeBody(view, o, p);
   view.setUint16(o, names.length, true);
   o += 2;
   for (let i = 0; i < names.length; i++) {
@@ -233,6 +246,7 @@ function readBody(view: DataView, version: number): DeserializeResult {
   }
   if (version >= 13) o = readWater(view, o, farm, weather);
   if (version >= 14) o = readCombat(view, o, player, version);
+  if (version >= 16) o = readBodyBlock(view, o, player);
   const rng = readStreams(view, o);
   const commands = readCommands(view, rng.next);
   if (!commands.ok) return commands;
