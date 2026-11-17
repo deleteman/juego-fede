@@ -21,3 +21,4 @@ paths:
 - Fija las tolerancias estadísticas midiendo la dispersión con muchos seeds y deja el margen en ≈3σ; nunca a ojo.
 - Al añadir un bloque al final del guardado, actualiza los tests de migración que recortan los bloques finales (`serialize-*.test.ts`).
 - Compara con `toBeCloseTo` cualquier valor leído de un `Float32Array`.
+- Antes de atribuir a un cambio un fallo de smoke medido en reloj real, repítelo dos veces en reposo, con el cambio y sin él.

@@ -2,12 +2,12 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 2.5c2 Leer el suelo en el render (ebdf95d); con ella 2.5c queda entera. `render/soil-view.ts`: sombra estática y humedad como texturas de 64×64 (un píxel por tile, filtro lineal, escaladas ×16) y charcos como pool de elipses desde `frame.puddle`. `render/fx/water-fx.ts` + `water-diff.ts` (puro, con tests): onda y gotas al entrar en un charco (jugador y zombies) y 8 huellas mojadas al salir. Curvas y tamaños en `render/soil-read.ts`.
+**Hecho:** 2.5c2 Leer el suelo en el render (ebdf95d + correcciones b1b8e0c); con ella 2.5c queda entera. `render/soil-view.ts`: humedad como textura de 64×64 (un píxel por tile, filtro lineal, escalada ×16) y charcos opacos en un Graphics (`puddle-shape.ts`: variados por hash, unidos sin huecos). `render/shadows.ts`: cada objeto, edificio y el jugador proyectan su silueta, fija; los zombies, sombra de contacto provisional. `render/fx/water-fx.ts` + `water-diff.ts` (puro, con tests): onda y gotas al entrar en un charco (jugador y zombies) y 8 huellas mojadas al salir. Curvas y tamaños en `render/soil-read.ts`.
 
 **Siguiente:** 2.6 Combate básico: pala, hacha, tirachinas y petardos con propiedades; derribar y rematar, esquive y agarrón; comandos `attack`, `dodge` y `throw`. Es grande, así que conviene partirlo en entregas (2.6a…) en el plan inicial.
 
 **Decisiones vigentes:**
-- El filtro LINEAR de una CanvasTexture se aplica después de `refresh()`: con `pixelArt` la subida lo devuelve a nearest.
+- `terrain.shade` ya no se pinta: Fernando quiere sombras atadas a cada objeto, no una penumbra. Sombra fija (no sigue al sol) y todo lo que se dibuja la lleva (rules/game.md); 2.7 hereda agentes y NPCs.
 - La humedad oscurece con una raíz a partir de la humedad de base (nivel 3 de 8 = 0). Tras una lluvia, el seed 7 solo sube a los niveles 4–5; con una curva lineal no se notaba.
 - Los Shapes del pool (charcos, ondas) se escalan con `setScale` sobre una geometría fija; `setSize` rehace el trazado y asigna. Las ondas compensan el trazo con `1/escala`.
 - La onda sale al cambiar de tile hacia una casilla con charco, igual que el chapoteo de la sim (`floor` de la posición).

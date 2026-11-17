@@ -16,3 +16,4 @@ Una línea por regla, imperativa: qué hacer la próxima vez, no qué pasó. Má
 - [2026-11-17] Antes de proponer un modelo que depende del terreno, mide el mapa real (suelos, sombra) y estima con los números de content cuándo se dispara. (charcos casi nulos)
 - [2026-11-17] Tras tocar el mapa o el balance de agua, compara `pnpm days -- --summary` con la versión anterior (`git stash`) y explica cada diferencia en los eventos de zombies. (hordas perdidas 2.5c1)
 - [2026-11-17] Haz las sustituciones en lote en varios archivos con un script de python, no con bucles de zsh: zsh no parte `$var` en palabras. (goldens 2.5c1)
+- [2026-11-17] Si `pnpm` no está en la shell, antepón `PATH=$HOME/.nvm/versions/node/v22.19.0/bin:$PATH`; no busques otra toolchain. (nvm perdido 2.5c2)

@@ -20,3 +20,9 @@ paths:
 - La orientación la pide cada escena con `app.orientation.set()` al arrancar: World en horizontal; el menú puede ir en vertical.
 - Si en un tile caben varias acciones, el botón contextual abre un menú para elegir; nunca prioriza una en silencio.
 - Todo lo que se dibuja sobre el suelo proyecta sombra (objetos del mapa, edificios, jugador, agentes, NPCs) con su propia silueta, la misma luz y la misma opacidad (`render/shadows.ts`). Un sprite nuevo sin sombra no está hecho.
+- Ata cada sombra visible a la silueta de su objeto; nunca pintes un campo difuso de la sim (`terrain.shade`) como sombra.
+- Pinta lo que ocupa casillas contiguas (charcos, manchas) como una sola forma, sin huecos entre vecinos ni en el centro de un 2×2.
+- Varía por casilla lo que se repite en el suelo con un hash estable del tile; nunca repitas una forma idéntica en rejilla.
+- Antes de fijar la curva visual de un campo de la sim, mide con un probe el rango que alcanza tras el evento y comprueba que el primer nivel ya se ve.
+- Llama a `setFilter` de una CanvasTexture después de cada `refresh()`; con `pixelArt`, la subida la devuelve a nearest.
+- Haz las siluetas en un lienzo con `globalCompositeOperation = 'source-in'`; el `setTintFill` de esta versión de Phaser no admite color.
