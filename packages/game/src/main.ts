@@ -8,6 +8,7 @@ import { watchLifecycle } from './platform/lifecycle';
 import { platformSaveStore } from './platform/save-native';
 import type { SaveFiles } from './platform/save-store';
 import { createOrientation, nativeOrientationPort } from './platform/orientation';
+import { createCombatQueue } from './render/fx/combat-queue';
 import { attachRenderProbe, createRenderProbe } from './render/render-probe';
 import { BootScene } from './scenes/boot';
 import { PreloadScene } from './scenes/preload';
@@ -33,6 +34,7 @@ const t = createTranslator(CONTENT, resolveLocale(CONTENT, navigator.languages))
 const describe = createDescriber(t, CONTENT);
 const feed = createFeed();
 
+const combat = createCombatQueue();
 const client = startSim({
   seed,
   width: CONTENT.terrain.width,
@@ -46,6 +48,7 @@ const client = startSim({
   },
   onEvents: (events) => {
     for (const e of events) {
+      combat.push(e);
       const line = describe(e);
       if (line !== null) feed.push(line, performance.now());
     }
@@ -71,6 +74,7 @@ const app: App = {
   feed,
   target: { x: 0, y: 0, visible: false },
   aim: { x: 0, y: 0, active: false },
+  combat,
 };
 
 const game = new Phaser.Game({

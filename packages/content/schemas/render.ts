@@ -45,6 +45,15 @@ export const renderSchema = z
     coin: frameRef.describe('Icono de monedas del HUD'),
     items: z.record(z.string(), frameRef).describe('Icono por objeto (data/items)'),
     places: z.record(z.string(), frameRef).describe('Sprite por almacén fijo, estación o vendedor (por id)'),
+    weaponArcs: z
+      .record(
+        z.string(),
+        z
+          .string()
+          .regex(/^[a-z]+_\d{2}(_rotated)?$/, 'nombre de textura de game/public/assets/kenney-particles')
+          .describe('Textura del Kenney Particle Pack (docs/particulas.md)'),
+      )
+      .describe('Arco que dibuja cada arma cuerpo a cuerpo al golpear (data/weapons); las de distancia no llevan'),
     ui: z
       .strictObject({
         panel: frameRef.describe('Fondo de los menús (9-slice de un tile, márgenes de 5 px)'),

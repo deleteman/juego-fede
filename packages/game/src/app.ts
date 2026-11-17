@@ -3,6 +3,7 @@ import type { Translate } from '@barbecho/content';
 import type { Describe } from '@barbecho/sim';
 import type { SimClient } from './bridge/client';
 import type { OrientationControl } from './platform/orientation';
+import type { CombatQueue } from './render/fx/combat-queue';
 import type { RenderProbe } from './render/render-probe';
 import type { Feed } from './ui/feed';
 import type { FrameStats } from './ui/frame-stats';
@@ -28,6 +29,8 @@ export type App = {
   readonly target: { x: number; y: number; visible: boolean };
   /** Punto de impacto al apuntar un arma a distancia (en tiles, con decimales); lo escribe la UI y lo dibuja World. */
   readonly aim: { x: number; y: number; active: boolean };
+  /** Eventos `combat.*` del worker pendientes de efecto; los vacía World (render/fx/combat-fx.ts). */
+  readonly combat: CombatQueue;
 };
 
 /** Resolución base (ADR 0001 / reglas de game): no cambiar sin ADR. */

@@ -39,5 +39,6 @@
     "kitchen": "tiny-town:107",
     "peddler": "tiny-town:57"
   },
+  "weaponArcs": { "shovel": "slash_01", "axe": "slash_03" },
   "ui": { "panel": "ui:10", "row": "ui:49", "close": "ui:4", "target": "ui:69" }
 }

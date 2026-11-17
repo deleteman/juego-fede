@@ -4,7 +4,9 @@ import { SCENES, TILE, type App } from '../app';
 import { createRenderFrame } from '../bridge/client';
 import { createAgentsView, type AgentsView } from '../render/agents-view';
 import { createFarmView, type FarmView } from '../render/farm-view';
+import { createCombatFx, type CombatFx } from '../render/fx/combat-fx';
 import { createGroundFx, type GroundFx } from '../render/fx/ground-fx';
+import { createPlayerFx, type PlayerFx } from '../render/fx/player-fx';
 import { createWaterFx, type WaterFx } from '../render/fx/water-fx';
 import { createShadows, createSpriteShadow, type ShadowCaster } from '../render/shadows';
 import { frameOf, SHEET_KEY } from '../render/sheet';
@@ -39,6 +41,8 @@ export class WorldScene extends Phaser.Scene {
   private readonly frame = createRenderFrame();
   private player!: Phaser.GameObjects.Sprite;
   private playerShadow!: Phaser.GameObjects.Image;
+  /** Lo que sigue la cámara: el jugador sin temblor ni cojera, para que no tiemble la pantalla. */
+  private camAnchor!: Phaser.GameObjects.Zone;
   private target!: Phaser.GameObjects.Sprite;
   private aimLine!: Phaser.GameObjects.Graphics;
   private day = -1;
@@ -48,6 +52,11 @@ export class WorldScene extends Phaser.Scene {
   private fx!: GroundFx;
   private soil!: SoilView;
   private water!: WaterFx;
+  private combat!: CombatFx;
+  private playerFx!: PlayerFx;
+  /** Posición del jugador sin efectos (px); playerFx le suma temblor, empujón y cojera. */
+  private playerX = TILE / 2;
+  private playerY = TILE / 2;
   private drawnTick = -1;
 
   constructor(private readonly app: App) {
@@ -69,6 +78,8 @@ export class WorldScene extends Phaser.Scene {
     this.agents = createAgentsView(this, DEPTH.agents);
     this.weather = createWeatherView(this, CONTENT, DEPTH.sky);
     this.fx = createGroundFx(this, CONTENT.terrain.width, CONTENT.terrain.height, DEPTH.fx);
+    this.combat = createCombatFx(this, DEPTH.fx);
+    this.playerFx = createPlayerFx(this, DEPTH.fx);
     createShadows(this, map, pack, this.placeBuildings(), DEPTH.shadows);
     this.playerShadow = createSpriteShadow(this, frameOf(CONTENT.render.player), DEPTH.shadows);
     this.target = this.add.sprite(0, 0, SHEET_KEY, frameOf(CONTENT.render.ui.target)).setDepth(DEPTH.target);
@@ -77,7 +88,8 @@ export class WorldScene extends Phaser.Scene {
     this.player = this.add.sprite(TILE / 2, TILE / 2, SHEET_KEY, frameOf(CONTENT.render.player)).setDepth(DEPTH.player);
     const cam = this.cameras.main;
     cam.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
-    cam.startFollow(this.player, true);
+    this.camAnchor = this.add.zone(TILE / 2, TILE / 2, 1, 1);
+    cam.startFollow(this.camAnchor, true);
   }
 
   /** Almacenes fijos, estaciones y vendedores: sprites estáticos en su tile. Devuelve lo colocado, para su sombra. */
@@ -107,8 +119,8 @@ export class WorldScene extends Phaser.Scene {
       .setPosition(t.x * TILE + TILE / 2, t.y * TILE + TILE / 2);
     this.aimLine.clear();
     if (!aim.active) return;
-    const x0 = this.player.x;
-    const y0 = this.player.y;
+    const x0 = this.playerX;
+    const y0 = this.playerY;
     const dx = this.target.x - x0;
     const dy = this.target.y - y0;
     const dots = Math.floor(Math.hypot(dx, dy) / AIM_DOT);
@@ -132,8 +144,10 @@ export class WorldScene extends Phaser.Scene {
       document.body.dataset['firstFrame'] ??= String(Math.round(now));
       this.markDay(this.frame.tick);
       // Posición en tiles → píxeles; el sprite está centrado en su tile.
-      this.player.setPosition(this.frame.playerX * TILE + TILE / 2, this.frame.playerY * TILE + TILE / 2);
-      this.playerShadow.setPosition(this.player.x, this.player.y + TILE / 2);
+      this.playerX = this.frame.playerX * TILE + TILE / 2;
+      this.playerY = this.frame.playerY * TILE + TILE / 2;
+      this.playerShadow.setPosition(this.playerX, this.playerY + TILE / 2);
+      this.camAnchor.setPosition(this.playerX, this.playerY);
     }
     const latest = this.app.client.latest();
     if (latest.tick !== this.drawnTick) {
@@ -143,7 +157,11 @@ export class WorldScene extends Phaser.Scene {
       this.agents.update(latest);
       this.fx.onSnapshot(latest);
       this.water.onSnapshot(latest);
+      this.playerFx.onSnapshot(latest);
     }
+    this.combat.drain(this.app.combat, this.playerX, this.playerY, this.playerFx);
+    this.playerFx.apply(this.player, this.playerX, this.playerY, delta);
+    this.combat.update(delta);
     this.fx.update(delta);
     this.water.update(delta, this.frame.playerX, this.frame.playerY);
     this.drawTarget();

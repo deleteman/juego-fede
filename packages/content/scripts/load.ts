@@ -112,6 +112,15 @@ export function loadContent(root: string): LoadResult {
     }
   }
   if (render !== null) {
+    for (const [id, arc] of Object.entries(render.weaponArcs)) {
+      const w = weapons[id];
+      if (w === undefined || w.delivery !== 'melee')
+        issues.push({
+          file: 'data/config/render.json',
+          path: `weaponArcs.${id}`,
+          message: `"${arc}" en un arma que no existe o no es cuerpo a cuerpo`,
+        });
+    }
     for (const id of Object.keys(items)) {
       if (!(id in render.items))
         issues.push({ file: 'data/config/render.json', path: `items.${id}`, message: 'objeto sin sprite' });

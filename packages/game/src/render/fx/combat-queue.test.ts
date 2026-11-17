@@ -1,0 +1,42 @@
+import { COMBAT_EVENTS, GRAB_EVENTS, type SimEvent } from '@barbecho/sim';
+import { describe, expect, it } from 'vitest';
+import { AT_PLAYER, CFX, createCombatQueue, decodeCombat, NO_WEAPON, type CombatEntry } from './combat-queue';
+
+const ev = (type: string, actors: number[]): SimEvent => ({ id: 1, tick: 0, type, actors, cause: null });
+const out = (): CombatEntry => ({ kind: CFX.stunned, weapon: 0, tile: 0 });
+
+describe('decodeCombat', () => {
+  it('un golpe trae arma y tile; esquivar, agarrar y morder solo tile; soltarse va al jugador', () => {
+    const o = out();
+    expect(decodeCombat(ev(COMBAT_EVENTS.downed, [1, 0, 42]), o)).toBe(true);
+    expect(o).toEqual({ kind: CFX.downed, weapon: 1, tile: 42 });
+    decodeCombat(ev(COMBAT_EVENTS.killed, [0, 1, 7]), o);
+    expect(o).toEqual({ kind: CFX.killed, weapon: 0, tile: 7 });
+    decodeCombat(ev(COMBAT_EVENTS.dodged, [9]), o);
+    expect(o).toEqual({ kind: CFX.dodged, weapon: NO_WEAPON, tile: 9 });
+    decodeCombat(ev(GRAB_EVENTS.bitten, [0, 11]), o);
+    expect(o).toEqual({ kind: CFX.bitten, weapon: NO_WEAPON, tile: 11 });
+    decodeCombat(ev(GRAB_EVENTS.released, [6]), o);
+    expect(o).toEqual({ kind: CFX.released, weapon: NO_WEAPON, tile: AT_PLAYER });
+  });
+
+  it('ignora lo que no tiene efecto de combate', () => {
+    expect(decodeCombat(ev(COMBAT_EVENTS.rejected, [2]), out())).toBe(false);
+    expect(decodeCombat(ev(GRAB_EVENTS.wounded, []), out())).toBe(false);
+    expect(decodeCombat(ev('farm.tilled', [3]), out())).toBe(false);
+  });
+});
+
+describe('createCombatQueue', () => {
+  it('saca en orden y, llena, descarta lo más viejo', () => {
+    const q = createCombatQueue(2);
+    q.push(ev(COMBAT_EVENTS.dodged, [1]));
+    q.push(ev(COMBAT_EVENTS.rejected, [0]));
+    q.push(ev(COMBAT_EVENTS.dodged, [2]));
+    q.push(ev(COMBAT_EVENTS.dodged, [3]));
+    const o = out();
+    const tiles: number[] = [];
+    while (q.pop(o)) tiles.push(o.tile);
+    expect(tiles).toEqual([2, 3]);
+  });
+});
