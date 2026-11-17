@@ -27,7 +27,8 @@ const STRUCTURES = Object.fromEntries(
 // Deben coincidir con data/soil/*.json (suelos).
 const TILES = {
   grass: [0, 0, 0, 0, 0, 0, 0, 1, 1, 2], // hierba lisa, con matas y alguna flor
-  dirt: [39, 40, 41, 42], // tierra suelta
+  // Parche de tierra suelta de 2×2: esquinas exteriores [arriba-izq, arriba-der, abajo-izq, abajo-der].
+  dirt: [12, 14, 36, 38],
   gravel: [43], // grava (no se labra)
 };
 // Árboles por id de estructura, repetidos según frecuencia: sobre todo altos y verdes.
@@ -96,13 +97,36 @@ for (let y = 0; y < size; y++) {
     const i = y * size + x;
     const r = rand();
     ground[i] = gid(pick(TILES.grass));
-    if (r < 0.04) ground[i] = gid(pick(TILES.dirt));
+    // La tierra va en parches de 2×2 en una pasada aparte; aquí se sigue tirando el dado para no mover los árboles.
+    if (r < 0.04) pick(TILES.dirt);
     else if (r < 0.05) ground[i] = gid(pick(TILES.gravel));
     if (rand() >= 0.06) continue;
     const s = [STRUCTURES[pick(TREES)], STRUCTURES[pick(FALLBACK)]].find((c) => fits(c, x, y));
     if (s === undefined) continue;
     stamp(s, x, y);
     trees++;
+  }
+}
+
+// Parches de tierra: 2×2 sobre hierba, con su propio dado (cambiar la densidad no mueve árboles ni grava).
+const PATCH_CHANCE = 0.012;
+let patchState = (seed ^ 0x9e3779b9) >>> 0;
+function patchRand() {
+  patchState = (patchState + 0x6d2b79f5) >>> 0;
+  let t = patchState;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const isGrass = (i) => TILES.grass.includes(ground[i] - 1);
+let patches = 0;
+for (let y = 0; y < size - 1; y++) {
+  for (let x = 0; x < size - 1; x++) {
+    if (patchRand() >= PATCH_CHANCE) continue;
+    const cells = [y * size + x, y * size + x + 1, (y + 1) * size + x, (y + 1) * size + x + 1];
+    if (!cells.every(isGrass)) continue;
+    cells.forEach((i, k) => (ground[i] = gid(TILES.dirt[k])));
+    patches++;
   }
 }
 
@@ -151,4 +175,4 @@ const map = {
 };
 
 writeFileSync(out, JSON.stringify(map) + '\n');
-console.log(`map:gen seed=${seed} size=${size}x${size} árboles=${trees} → ${out}`);
+console.log(`map:gen seed=${seed} size=${size}x${size} árboles=${trees} parches=${patches} → ${out}`);

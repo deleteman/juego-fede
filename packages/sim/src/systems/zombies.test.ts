@@ -9,7 +9,7 @@ import { WHISTLE_EVENTS } from './whistle';
 import { updateZombies, ZOMBIE_EVENTS } from './zombies';
 
 // Golden de 1.000 ticks: 300 errantes del contenido real, seed 7, silbido cada 250 ticks.
-const GOLDEN_ZOMBIES = 3724683773;
+const GOLDEN_ZOMBIES = 3934913927;
 /** Con ticksPerDay = 100 (TEST_CONTENT), el tick 50 es mediodía y el 0 medianoche. */
 const NOON = 50;
 const MIDNIGHT = 0;
