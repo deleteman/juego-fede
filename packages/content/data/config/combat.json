@@ -1,0 +1,6 @@
+{
+  "kit": ["shovel", "axe", "slingshot"],
+  "stamina": { "max": 100, "perTick": 0.5 },
+  "stunTicks": 15,
+  "downTicks": 60
+}

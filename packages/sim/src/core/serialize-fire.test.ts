@@ -4,7 +4,7 @@ import { TEST_CONTENT, worldWith } from '../../tests/builders';
 import { createCtx } from '../tick';
 import { createFire, emptyFire } from '../world/fire';
 import { createMycelium } from '../world/mycelium';
-import { deserialize, serialize } from './serialize';
+import { COMBAT_BYTES, deserialize, serialize } from './serialize';
 import { fireBytes, readFire, writeFire } from './serialize-fire';
 import { myceliumBytes } from './serialize-mycelium';
 import { waterBytes } from './serialize-water';
@@ -58,7 +58,8 @@ describe('serialize-fire', () => {
     const world = worldWith();
     const full = serialize(world);
     const cells = world.mycelium.width * world.mycelium.height;
-    const fire = fireBytes(world.fire) + waterBytes(world.farm); // v11 tampoco tenía el bloque water, que va detrás
+    // v11 tampoco tenía los bloques water y combat, que van detrás
+    const fire = fireBytes(world.fire) + waterBytes(world.farm) + COMBAT_BYTES;
     const lime = cells * 2; // la cal va al final del bloque mycelium, justo antes del bloque fire
     const at = full.byteLength - 2 - 4 - fire - lime;
     const src = new Uint8Array(full);

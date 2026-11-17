@@ -2,6 +2,7 @@
 import { applyQueued } from './core/apply-command';
 import { createEmitter, type Emit, type SimEvent } from './core/events';
 import { createRng, type Rng } from './core/rng';
+import { updateCombat } from './systems/combat';
 import { updateMovement } from './systems/movement';
 import { updateProcessing } from './systems/processing';
 import { updateRest } from './systems/rest';
@@ -41,6 +42,7 @@ export type System = (world: World, ctx: TickCtx) => void;
 /** Orden fijo de sistemas. Cambiarlo cambia los goldens: explicar el porqué en el commit. */
 export const SYSTEMS: readonly System[] = [
   updateMovement, // primero: el resto lee la posición ya actualizada
+  updateCombat, // tras movement: el que se levanta va a donde está el jugador ya movido; antes de zombies, que lo mueven
   updateWeather, // antes que farm/fields/zombies (cuando lleguen): leen la lluvia y el viento de este tick
   updateRest, // tras weather: despierta en el tick del amanecer, el mismo en que se emite day.dawn
   updateFarm, // tras weather: la lluvia de esta hora moja antes de evaluar el crecimiento

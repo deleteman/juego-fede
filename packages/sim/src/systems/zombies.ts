@@ -57,6 +57,7 @@ export function updateZombies(world: World, ctx: TickCtx): void {
     const x = t.x[i] ?? 0;
     const y = t.y[i] ?? 0;
     const prev = t.state[i] ?? 0;
+    if (prev >= ZSTATE.stunned) continue; // aturdido o derribado: ni ve ni oye hasta que combat.ts lo levante
     const dx = p.x - x;
     const dy = p.y - y;
     const tx = Math.floor(x) | 0;
@@ -150,6 +151,7 @@ function moveZombies(world: World, ctx: TickCtx): void {
     const x = t.x[i] ?? 0;
     const y = t.y[i] ?? 0;
     const state = t.state[i] ?? 0;
+    if (state >= ZSTATE.stunned) continue; // inmovilizado: no se mueve
     let vx = t.vx[i] ?? 0;
     let vy = t.vy[i] ?? 0;
     let wander = state === ZSTATE.drift;

@@ -1,0 +1,11 @@
+{
+  "id": "slingshot",
+  "nameKey": "weapon.slingshot.name",
+  "delivery": "ranged",
+  "damage": "light",
+  "noise": 0,
+  "reachTiles": 8,
+  "pushTiles": 0,
+  "staminaCost": 4,
+  "cooldownTicks": 8
+}

@@ -40,7 +40,12 @@ export type Command =
   /** Echar cal en (x, y): gasta una cal de la mochila. */
   | TileCommand<'lime'>
   /** Prender fuego en (x, y): gasta unas cerillas de la mochila. */
-  | TileCommand<'ignite'>;
+  | TileCommand<'ignite'>
+  /**
+   * Golpe con `weapon` (id de content, del kit) al zombie al alcance más cercano al punto (x, y), en tiles
+   * con decimales: es donde el jugador apunta, no un tile.
+   */
+  | { readonly type: 'attack'; readonly weapon: string; readonly x: number; readonly y: number };
 
 export type CommandType = Command['type'];
 
@@ -61,6 +66,7 @@ export const COMMAND_OPCODES: Readonly<Record<CommandType, number>> = {
   buy: 12,
   lime: 13,
   ignite: 14,
+  attack: 15,
 };
 
 /** Coordenada en u16; −1 (sin tile) viaja como 0xffff y vuelve como −1. */
@@ -104,6 +110,8 @@ export function commandPayloadSize(command: Command): number {
     case 'sleep':
     case 'whistle':
       return 0;
+    case 'attack':
+      return 8 + strSize(command.weapon);
     case 'till':
     case 'water':
     case 'harvest':
@@ -153,6 +161,10 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
     case 'sleep':
     case 'whistle':
       return o;
+    case 'attack':
+      view.setFloat32(o, command.x, true);
+      view.setFloat32(o + 4, command.y, true);
+      return writeStr(view, o + 8, command.weapon);
   }
 }
 
@@ -219,6 +231,13 @@ export function readCommand(view: DataView, o: number): { command: Command; next
         command: { type: 'pickup', x: coordIn(view.getUint16(o, true)), y: coordIn(view.getUint16(o + 2, true)) },
         next: o + 4,
       };
+    case 15: {
+      const weapon = readStr(view, o + 8);
+      return {
+        command: { type: 'attack', weapon: weapon.value, x: view.getFloat32(o, true), y: view.getFloat32(o + 4, true) },
+        next: weapon.next,
+      };
+    }
     default:
       return null;
   }

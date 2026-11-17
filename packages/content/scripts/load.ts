@@ -9,6 +9,8 @@ import {
   mapSchema,
   myceliumSchema,
   fireSchema,
+  combatSchema,
+  weaponSchema,
   recipeSchema,
   renderSchema,
   SEASONS,
@@ -56,6 +58,7 @@ export function loadContent(root: string): LoadResult {
   const recipes = read.entities(recipeSchema, 'data/recipes');
   const vendors = read.entities(vendorSchema, 'data/vendors');
   const structures = read.entities(structureSchema, 'data/structures');
+  const weapons = read.entities(weaponSchema, 'data/weapons');
   const weather: Partial<Record<Season, WeatherSeason>> = read.entities(weatherSchema, 'data/weather');
   for (const season of SEASONS) {
     if (weather[season] === undefined) {
@@ -70,6 +73,7 @@ export function loadContent(root: string): LoadResult {
   const zombies = read.single(zombiesSchema, 'data/config/zombies.json');
   const mycelium = read.single(myceliumSchema, 'data/config/mycelium.json');
   const fire = read.single(fireSchema, 'data/config/fire.json');
+  const combat = read.single(combatSchema, 'data/config/combat.json');
   const render = read.single(renderSchema, 'data/config/render.json');
   const i18n = read.single(i18nSchema, 'data/config/i18n.json');
   const map = read.single(mapSchema, MAP_FILE);
@@ -91,6 +95,14 @@ export function loadContent(root: string): LoadResult {
   if (mycelium !== null && !(mycelium.lime.item in items)) {
     issues.push({ file: 'data/config/mycelium.json', path: 'lime.item', message: 'objeto que no existe' });
   }
+  if (combat !== null) {
+    combat.kit.forEach((id, k) => {
+      if (!(id in weapons))
+        issues.push({ file: 'data/config/combat.json', path: `kit.${k}`, message: 'arma que no existe' });
+    });
+  }
+  const weaponOrder = Object.keys(weapons).sort();
+  if (weaponOrder.length > 255) issues.push({ file: 'data/weapons/', path: '', message: 'más de 255 armas' });
   for (const v of Object.values(vendors)) {
     for (const id of Object.keys(v.sells)) {
       if (!(id in items))
@@ -130,6 +142,7 @@ export function loadContent(root: string): LoadResult {
     ...Object.values(stations).map((s) => ({ file: `data/stations/${s.id}.json`, key: s.nameKey })),
     ...Object.values(recipes).map((r) => ({ file: `data/recipes/${r.id}.json`, key: r.nameKey })),
     ...Object.values(vendors).map((v) => ({ file: `data/vendors/${v.id}.json`, key: v.nameKey })),
+    ...Object.values(weapons).map((w) => ({ file: `data/weapons/${w.id}.json`, key: w.nameKey })),
   ];
   for (const { file, key } of named) {
     if (reference !== undefined && !(key in reference)) {
@@ -140,7 +153,9 @@ export function loadContent(root: string): LoadResult {
   if (issues.length > 0 || config === null || farm === null || storage === null || render === null || i18n === null) {
     return { ok: false, issues, files };
   }
-  if (fields === null || zombies === null || mycelium === null || fire === null) return { ok: false, issues, files };
+  if (fields === null || zombies === null || mycelium === null || fire === null || combat === null) {
+    return { ok: false, issues, files };
+  }
   if (!isComplete(weather)) {
     return { ok: false, issues, files };
   }
@@ -163,6 +178,9 @@ export function loadContent(root: string): LoadResult {
       zombies,
       mycelium,
       fire,
+      combat,
+      weapons,
+      weaponOrder,
       stations,
       recipes,
       vendors,

@@ -21,6 +21,10 @@ export type Player = {
   coins: number;
   /** 1 = refugiado y durmiendo hasta el amanecer: no se mueve y el host avanza a ráfagas. */
   sleeping: number;
+  /** Resistencia: cada golpe la gasta y se recupera sola (combat.ts). */
+  stamina: number;
+  /** Tick desde el que puede volver a usar un arma (cooldown del último golpe). */
+  readyTick: number;
 };
 
 /** Sin evento (p. ej. antes del primer `season.start`); cabe en u32 para el guardado. */
@@ -60,7 +64,7 @@ export type World = {
 };
 
 export function createPlayer(): Player {
-  return { x: 0, y: 0, intentX: 0, intentY: 0, coins: 0, sleeping: 0 };
+  return { x: 0, y: 0, intentX: 0, intentY: 0, coins: 0, sleeping: 0, stamina: 0, readyTick: 0 };
 }
 
 export function createWeather(): Weather {
@@ -70,13 +74,18 @@ export function createWeather(): Weather {
 /** El contenido fija el tamaño y la humedad inicial de la granja (terreno del mapa). */
 export function createWorld(
   seed: number,
-  content: Pick<Content, 'terrain' | 'soils' | 'soilOrder' | 'storage' | 'fields' | 'zombies' | 'mycelium' | 'fire'>,
+  content: Pick<
+    Content,
+    'terrain' | 'soils' | 'soilOrder' | 'storage' | 'fields' | 'zombies' | 'mycelium' | 'fire' | 'combat'
+  >,
 ): World {
+  const player = createPlayer();
+  player.stamina = content.combat.stamina.max; // empieza descansado
   return {
     seed: seed >>> 0,
     tick: 0,
     nextEventId: 0,
-    player: createPlayer(),
+    player,
     weather: createWeather(),
     farm: createFarm(content),
     storage: createStorage(content),

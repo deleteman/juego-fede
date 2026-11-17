@@ -1,7 +1,8 @@
 // Bloque zombies del guardado (v9+), little-endian:
 // capacity u32 · seeded u8 · count u32 · freeTop u32 · lastHorde u32 (v10+)
 // · por fila: x f32 · y f32 · vx f32 · vy f32 · state u8 · kind u8 · memX f32 · memY f32 · memT i32 · id i32
-//   · memC i32 · timer i32 (v10+)
+//   · memC i32 · timer i32 (v10+) · hold i32 (v14+)
+// v10–13: sin hold (carga a 0: ninguno aturdido ni derribado).
 // v9: sin lastHorde, memC ni timer (cargan a 0: ningún recuerdo con causa, ningún grito reciente).
 // · gen u16×capacity · freeSlots i32×freeTop
 // Se guardan ids, generaciones y huecos para que lo cargado sea idéntico a lo que había en memoria.
@@ -12,7 +13,8 @@ import type { Zombies } from '../world/zombies';
 const HEAD_V9 = 4 + 1 + 4 + 4;
 const HEAD = HEAD_V9 + 4;
 const PER_ROW_V9 = 4 * 4 + 1 + 1 + 4 * 2 + 4 + 4;
-const PER_ROW = PER_ROW_V9 + 4 + 4;
+const PER_ROW_V10 = PER_ROW_V9 + 4 + 4;
+const PER_ROW = PER_ROW_V10 + 4;
 const SLOT_MASK = 0xffff;
 
 export function zombiesBytes(z: Zombies): number {
@@ -42,6 +44,7 @@ export function writeZombies(view: DataView, start: number, z: Zombies): number 
     view.setInt32(o + 30, t.indexToId[i] ?? -1, true);
     view.setInt32(o + 34, t.memC[i] ?? 0, true);
     view.setInt32(o + 38, t.timer[i] ?? 0, true);
+    view.setInt32(o + 42, t.hold[i] ?? 0, true);
   }
   for (let s = 0; s < t.capacity; s++, o += 2) view.setUint16(o, t.gen[s] ?? 0, true);
   for (let k = 0; k < t.freeTop; k++, o += 4) view.setInt32(o, t.freeSlots[k] ?? 0, true);
@@ -50,7 +53,8 @@ export function writeZombies(view: DataView, start: number, z: Zombies): number 
 
 export function readZombies(view: DataView, start: number, version: number): { zombies: Zombies; next: number } {
   const v10 = version >= 10;
-  const perRow = v10 ? PER_ROW : PER_ROW_V9;
+  const v14 = version >= 14;
+  const perRow = v14 ? PER_ROW : v10 ? PER_ROW_V10 : PER_ROW_V9;
   let o = start;
   const capacity = view.getUint32(o, true);
   const seeded = view.getUint8(o + 4);
@@ -78,6 +82,7 @@ export function readZombies(view: DataView, start: number, version: number): { z
       t.memC[i] = view.getInt32(o + 34, true);
       t.timer[i] = view.getInt32(o + 38, true);
     }
+    if (v14) t.hold[i] = view.getInt32(o + 42, true);
   }
   t.count = count;
   for (let s = 0; s < capacity; s++, o += 2) t.gen[s] = view.getUint16(o, true);

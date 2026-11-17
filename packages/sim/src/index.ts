@@ -50,6 +50,7 @@ export { ZOMBIE_EVENTS } from './systems/zombies';
 export { GRITON_EVENTS } from './systems/griton';
 export { HORDE_EVENTS } from './systems/horde';
 export { MYCELIUM_EVENTS, NODE_REASON } from './systems/mycelium';
+export { COMBAT_EVENTS, COMBAT_REJECT } from './systems/combat';
 export { ZSTATE, ZKIND } from './world/zombies';
 export { MAX_AGENT_VIEWS, type AgentView } from './core/snapshot-agents';
 export type { Farm } from './world/farm';

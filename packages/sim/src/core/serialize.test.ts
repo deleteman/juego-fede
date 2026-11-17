@@ -11,7 +11,7 @@ import { emptyMycelium } from '../world/mycelium';
 import { emptyZombies } from '../world/zombies';
 import type { Command } from './commands';
 import { hashWorld } from './hash';
-import { deserialize, serialize } from './serialize';
+import { COMBAT_BYTES, deserialize, serialize } from './serialize';
 
 function roundTrip(world: World): World {
   const result = deserialize(serialize(world));
@@ -137,6 +137,7 @@ describe('serialize', () => {
     Object.assign(expected.zombies, emptyZombies());
     Object.assign(expected.mycelium, emptyMycelium(0, 0, 0));
     Object.assign(expected.fire, emptyFire(0, 0, 0));
+    expected.player.stamina = 0; // sin bloque combat: carga sin aliento y lo recupera en segundos
     expect(result.world).toEqual(expected);
   });
 
@@ -151,8 +152,24 @@ describe('serialize', () => {
     Object.assign(expected.zombies, emptyZombies());
     Object.assign(expected.mycelium, emptyMycelium(0, 0, 0));
     Object.assign(expected.fire, emptyFire(0, 0, 0));
+    expected.player.stamina = 0; // sin bloque combat: carga sin aliento y lo recupera en segundos
     expect(result.world).toEqual(expected);
     expect(result.world.weather).toEqual({ precip: 0, windDir: 0, seasonEvent: NO_EVENT, rainEvent: NO_EVENT });
+  });
+
+  it('migra un guardado v13 sin bloque combat: sin aliento y con el brazo listo', () => {
+    const world = worldWith();
+    world.player.readyTick = 30;
+    const full = new Uint8Array(serialize(world));
+    // Tras el bloque combat solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
+    const at = full.byteLength - 2 - 4 - COMBAT_BYTES;
+    const out = new Uint8Array(full.byteLength - COMBAT_BYTES);
+    out.set(full.subarray(0, at));
+    out.set(full.subarray(at + COMBAT_BYTES), at);
+    new DataView(out.buffer).setUint16(4, 13, true);
+    const result = deserialize(out.buffer);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.world.player).toMatchObject({ stamina: 0, readyTick: 0 });
   });
 
   it('crea la granja y los almacenes de content cuando un guardado antiguo se liga a su contexto', () => {

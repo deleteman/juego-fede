@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TEST_CONTENT, worldWith } from '../../tests/builders';
 import { emptyFarm } from '../world/farm';
 import { createWeather, NO_EVENT } from '../world/world';
-import { deserialize, serialize } from './serialize';
+import { COMBAT_BYTES, deserialize, serialize } from './serialize';
 import { readWater, waterBytes, writeWater } from './serialize-water';
 
 const n = TEST_CONTENT.terrain.width * TEST_CONTENT.terrain.height;
@@ -45,8 +45,8 @@ describe('serialize-water', () => {
     world.farm.puddle[3] = 0.4;
     world.weather.rainEvent = 9;
     const full = serialize(world);
-    const water = waterBytes(world.farm);
-    // Tras el bloque water solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
+    const water = waterBytes(world.farm) + COMBAT_BYTES; // v12 tampoco tenía el bloque combat, que va detrás
+    // Tras ellos solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
     const at = full.byteLength - 2 - 4 - water;
     const src = new Uint8Array(full);
     const out = new Uint8Array(full.byteLength - water);

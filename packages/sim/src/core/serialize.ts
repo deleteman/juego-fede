@@ -1,13 +1,15 @@
 // Guardado binario little-endian con versión (ADR 0002).
-// v13: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
+// v14: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
 //     · player (x, y, intentX, intentY) 4×f64
 //     · weather (precip u8 · windDir u8 · seasonEvent u32)
 //     · farm (ver serialize-farm.ts) · storage (ver serialize-storage.ts)
 //     · processing (ver serialize-processing.ts) · life (coins u32 · sleeping u8)
 //     · fields (ver serialize-fields.ts) · zombies (ver serialize-zombies.ts)
 //     · mycelium (ver serialize-mycelium.ts) · fire (ver serialize-fire.ts) · water (ver serialize-water.ts)
+//     · combat (stamina f64 · readyTick u32)
 //     · rngCount u16 · [nameLen u8 · name ascii · 4×u32]* (ordenado por nombre)
 //     · cmdCount u32 · [opcode u8 · payload]*
+// v13: igual que v14 sin el bloque combat ni el hold de los zombies (carga sin aliento: se recupera en segundos).
 // v12: igual que v13 sin el bloque water (carga sin charcos y sin la lluvia como causa).
 // v11: igual que v12 sin el bloque fire ni la cal del micelio (carga sin fuego ni cal).
 // v10: igual que v11 sin el bloque mycelium (carga 0×0; createCtx lo crea desde el terreno, sin nodos).
@@ -39,8 +41,10 @@ import { readStorage, storageBytes, writeStorage } from './serialize-storage';
 import { readWater, waterBytes, writeWater } from './serialize-water';
 import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 const LIFE_BYTES = 5;
+/** Bloque combat (v14+): stamina f64 · readyTick u32; va justo antes de las secuencias de rng. */
+export const COMBAT_BYTES = 12;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
 const HEADER = 6;
@@ -64,6 +68,7 @@ export function serialize(world: World): ArrayBuffer {
     myceliumBytes(world.mycelium) +
     fireBytes(world.fire) +
     waterBytes(world.farm) +
+    COMBAT_BYTES +
     2 +
     4;
   for (const bytes of encoded) {
@@ -104,6 +109,9 @@ export function serialize(world: World): ArrayBuffer {
   o = writeMycelium(view, o, world.mycelium);
   o = writeFire(view, o, world.fire);
   o = writeWater(view, o, world.farm, world.weather);
+  view.setFloat64(o, p.stamina, true);
+  view.setUint32(o + 8, p.readyTick, true);
+  o += COMBAT_BYTES;
   view.setUint16(o, names.length, true);
   o += 2;
   for (let i = 0; i < names.length; i++) {
@@ -160,6 +168,8 @@ function readPlayer(view: DataView, o: number): Player {
     intentY: view.getFloat64(o + 24, true),
     coins: 0,
     sleeping: 0,
+    stamina: 0,
+    readyTick: 0,
   };
 }
 
@@ -239,6 +249,11 @@ function readBody(view: DataView, version: number): DeserializeResult {
     o = read.next;
   }
   if (version >= 13) o = readWater(view, o, farm, weather);
+  if (version >= 14) {
+    player.stamina = view.getFloat64(o, true);
+    player.readyTick = view.getUint32(o + 8, true);
+    o += COMBAT_BYTES;
+  }
   const rng = readStreams(view, o);
   const commands = readCommands(view, rng.next);
   if (!commands.ok) return commands;
@@ -265,21 +280,9 @@ function readBody(view: DataView, version: number): DeserializeResult {
 }
 
 /** Un lector por versión; todos devuelven el World actual. */
-const READERS: Readonly<Record<number, (view: DataView) => DeserializeResult>> = {
-  1: (view) => readBody(view, 1),
-  2: (view) => readBody(view, 2),
-  3: (view) => readBody(view, 3),
-  4: (view) => readBody(view, 4),
-  5: (view) => readBody(view, 5),
-  6: (view) => readBody(view, 6),
-  7: (view) => readBody(view, 7),
-  8: (view) => readBody(view, 8),
-  9: (view) => readBody(view, 9),
-  10: (view) => readBody(view, 10),
-  11: (view) => readBody(view, 11),
-  12: (view) => readBody(view, 12),
-  13: (view) => readBody(view, 13),
-};
+const READERS: Readonly<Record<number, (view: DataView) => DeserializeResult>> = Object.fromEntries(
+  Array.from({ length: SCHEMA_VERSION }, (_, i) => [i + 1, (view: DataView) => readBody(view, i + 1)]),
+);
 
 export function deserialize(buf: ArrayBuffer): DeserializeResult {
   const view = new DataView(buf);

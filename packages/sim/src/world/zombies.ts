@@ -5,7 +5,8 @@ import { createSpatialHash, type SpatialHash } from '../core/spatial-hash';
 import { createAgentTable, type AgentTable } from './agents';
 
 /** Estados de la máquina del Errante (`AgentTable.state`). */
-export const ZSTATE = { drift: 0, investigate: 1, chase: 2, herd: 3 } as const;
+/** Desde `stunned` en adelante el zombie está inmovilizado hasta `hold` (combat.ts lo levanta). */
+export const ZSTATE = { drift: 0, investigate: 1, chase: 2, herd: 3, stunned: 4, down: 5 } as const;
 export type ZState = (typeof ZSTATE)[keyof typeof ZSTATE];
 
 /** Tipos de zombie (`AgentTable.kind`). */

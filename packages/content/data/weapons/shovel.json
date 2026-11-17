@@ -1,0 +1,11 @@
+{
+  "id": "shovel",
+  "nameKey": "weapon.shovel.name",
+  "delivery": "melee",
+  "damage": "blunt",
+  "noise": 0.4,
+  "reachTiles": 1.5,
+  "pushTiles": 1.5,
+  "staminaCost": 10,
+  "cooldownTicks": 6
+}

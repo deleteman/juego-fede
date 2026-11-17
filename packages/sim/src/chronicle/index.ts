@@ -1,5 +1,6 @@
 // Registro de plantillas: cada sistema aporta las de sus eventos.
 import type { ChronicleTemplate } from './template';
+import { COMBAT_TEMPLATES } from './templates/combat';
 import { FARM_TEMPLATES } from './templates/farm';
 import { FIRE_TEMPLATES } from './templates/fire';
 import { LIFE_TEMPLATES } from './templates/life';
@@ -20,4 +21,5 @@ export const CHRONICLE_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = 
   ...ZOMBIE_TEMPLATES,
   ...MYCELIUM_TEMPLATES,
   ...FIRE_TEMPLATES,
+  ...COMBAT_TEMPLATES,
 };

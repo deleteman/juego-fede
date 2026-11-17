@@ -1,0 +1,22 @@
+{
+  "weapon.shovel.name": "pala",
+  "weapon.shovel.definite": "la pala",
+  "weapon.axe.name": "hacha",
+  "weapon.axe.definite": "el hacha",
+  "weapon.slingshot.name": "tirachinas",
+  "weapon.slingshot.definite": "el tirachinas",
+  "weapon.firecracker.name": "petardo",
+  "weapon.firecracker.definite": "el petardo",
+  "zombie.errante.indefinite": "un errante",
+  "zombie.griton.indefinite": "un gritón",
+  "chronicle.combat.stunned": "Aturdes a {zombie} con {weapon} ({tile}).",
+  "chronicle.combat.downed": "Derribas a {zombie} con {weapon} ({tile}).",
+  "chronicle.combat.killed": "Rematas a {zombie} con {weapon} ({tile}).",
+  "chronicle.combat.rose.one": "Un zombie se levanta del suelo.",
+  "chronicle.combat.rose.other": "{count} zombies se levantan del suelo.",
+  "chronicle.combat.rejected.not-in-kit": "No llevas esa arma.",
+  "chronicle.combat.rejected.not-melee": "Eso no sirve para golpear.",
+  "chronicle.combat.rejected.tired": "Estás sin aliento.",
+  "chronicle.combat.rejected.not-ready": "Aún no has recuperado el brazo.",
+  "chronicle.combat.rejected.no-target": "No hay nada al alcance."
+}

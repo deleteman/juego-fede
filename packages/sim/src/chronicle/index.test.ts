@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { SimEvent } from '../core/events';
 import { FARM_EVENTS, WITHER } from '../systems/farm';
 import { REJECT } from '../systems/farm-commands';
+import { COMBAT_EVENTS, COMBAT_REJECT } from '../systems/combat';
 import { COMMERCE_EVENTS, COMMERCE_REJECT } from '../systems/commerce';
 import { PROCESS_EVENTS } from '../systems/processing';
 import { REST_EVENTS } from '../systems/rest';
@@ -16,12 +17,13 @@ import { FIRE_EVENTS } from '../systems/fire';
 import { CLEARED_BY, MYCELIUM_EVENTS } from '../systems/mycelium';
 import { TOOL_EVENTS, TOOL_REJECT } from '../systems/tool-commands';
 import { FUEL } from '../world/fire';
+import { ZKIND } from '../world/zombies';
 import { CHRONICLE_TEMPLATES } from './index';
 
 const ev = (type: string, actors: number[] = []): SimEvent => ({ id: 1, tick: 0, type, actors, cause: null });
 
 describe('chronicle', () => {
-  it('tiene plantilla para cada evento del clima, la granja, los almacenes, el procesado, los zombies, el micelio y el fuego', () => {
+  it('tiene plantilla para cada evento del clima, la granja, los almacenes, el procesado, los zombies, el micelio, el fuego y el combate', () => {
     for (const type of [
       ...Object.values(WEATHER_EVENTS),
       ...Object.values(FARM_EVENTS),
@@ -34,6 +36,7 @@ describe('chronicle', () => {
       ...Object.values(MYCELIUM_EVENTS),
       ...Object.values(FIRE_EVENTS),
       ...Object.values(TOOL_EVENTS),
+      ...Object.values(COMBAT_EVENTS),
     ]) {
       expect(CHRONICLE_TEMPLATES[type]).toBeDefined();
     }
@@ -62,6 +65,13 @@ describe('chronicle', () => {
     }
     samples.push(ev(FIRE_EVENTS.out, [3]), ev(FIRE_EVENTS.cropBurned, [5, 0]));
     for (const reason of Object.values(TOOL_REJECT)) samples.push(ev(TOOL_EVENTS.rejected, [reason]));
+    for (const reason of Object.values(COMBAT_REJECT)) samples.push(ev(COMBAT_EVENTS.rejected, [reason]));
+    samples.push(ev(COMBAT_EVENTS.rose, [2]));
+    for (const type of [COMBAT_EVENTS.stunned, COMBAT_EVENTS.downed, COMBAT_EVENTS.killed]) {
+      for (let w = 0; w < CONTENT.weaponOrder.length; w++) {
+        for (const kind of Object.values(ZKIND)) samples.push(ev(type, [w, kind, 5]));
+      }
+    }
     for (const e of samples) {
       const line = CHRONICLE_TEMPLATES[e.type]?.(e, CONTENT);
       const key = line?.key ?? '';

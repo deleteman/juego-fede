@@ -18,6 +18,8 @@ export type {
   Store,
   TextTable,
   Vendor,
+  Weapon,
+  CombatConfig,
   WeatherSeason,
   ZombiesConfig,
 } from '../schemas/index.ts';

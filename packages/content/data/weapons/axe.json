@@ -1,0 +1,11 @@
+{
+  "id": "axe",
+  "nameKey": "weapon.axe.name",
+  "delivery": "melee",
+  "damage": "cut",
+  "noise": 0.3,
+  "reachTiles": 1.3,
+  "pushTiles": 0,
+  "staminaCost": 18,
+  "cooldownTicks": 12
+}

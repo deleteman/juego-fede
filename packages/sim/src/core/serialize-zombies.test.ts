@@ -8,7 +8,7 @@ import { fireBytes } from './serialize-fire';
 import { myceliumBytes } from './serialize-mycelium';
 import { waterBytes } from './serialize-water';
 import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
-import { deserialize, SCHEMA_VERSION, serialize } from './serialize';
+import { COMBAT_BYTES, deserialize, SCHEMA_VERSION, serialize } from './serialize';
 
 const coord = fc.double({ min: 0, max: 64, noNaN: true });
 
@@ -22,16 +22,29 @@ function asV8(buf: ArrayBuffer, zombieBytes: number, zombiesAt: number): ArrayBu
   return out.buffer;
 }
 
-/** Bloque v9 de `z`: el actual sin lastHorde en la cabecera ni memC/timer al final de cada fila. */
+/** Bloque v9 de `z`: el actual sin lastHorde en la cabecera ni memC/timer/hold al final de cada fila. */
 function asV9Block(z: Zombies): DataView {
   const v10 = new Uint8Array(zombiesBytes(z));
   writeZombies(new DataView(v10.buffer), 0, z);
-  const out = new Uint8Array(v10.byteLength - 4 - z.agents.count * 8);
+  const out = new Uint8Array(v10.byteLength - 4 - z.agents.count * 12);
   out.set(v10.subarray(0, 13));
   let src = 17;
   let dst = 13;
-  for (let i = 0; i < z.agents.count; i++, src += 42, dst += 34) out.set(v10.subarray(src, src + 34), dst);
+  for (let i = 0; i < z.agents.count; i++, src += 46, dst += 34) out.set(v10.subarray(src, src + 34), dst);
   out.set(v10.subarray(src), dst);
+  return new DataView(out.buffer);
+}
+
+/** Bloque v13 de `z`: el actual sin hold al final de cada fila. */
+function asV13Block(z: Zombies): DataView {
+  const cur = new Uint8Array(zombiesBytes(z));
+  writeZombies(new DataView(cur.buffer), 0, z);
+  const out = new Uint8Array(cur.byteLength - z.agents.count * 4);
+  out.set(cur.subarray(0, 17));
+  let src = 17;
+  let dst = 17;
+  for (let i = 0; i < z.agents.count; i++, src += 46, dst += 42) out.set(cur.subarray(src, src + 42), dst);
+  out.set(cur.subarray(src), dst);
   return new DataView(out.buffer);
 }
 
@@ -89,12 +102,29 @@ describe('serialize-zombies', () => {
     expect(read.zombies).toEqual(z);
   });
 
+  it('migra un bloque v13 con todos libres: sin aturdidos ni derribados', () => {
+    const z = createZombies(TEST_CONTENT);
+    spawnAgent(z.agents, 0, 3, 4);
+    spawnAgent(z.agents, 1, 5, 6);
+    z.agents.timer[1] = 8;
+    z.agents.hold[0] = 40;
+    const view = asV13Block(z);
+    const read = readZombies(view, 0, 13);
+    expect(read.next).toBe(view.byteLength);
+    z.agents.hold[0] = 0;
+    expect(read.zombies).toEqual(z);
+  });
+
   it('migra un guardado v8 sin zombies y siembra la población en el primer tick', () => {
     const world = worldWith();
     const full = serialize(world);
     // Un v8 no tiene ni zombies ni el micelio (v11) ni el fuego (v12) que van detrás; se quitan los tres bloques.
     const zBytes =
-      zombiesBytes(world.zombies) + myceliumBytes(world.mycelium) + fireBytes(world.fire) + waterBytes(world.farm);
+      zombiesBytes(world.zombies) +
+      myceliumBytes(world.mycelium) +
+      fireBytes(world.fire) +
+      waterBytes(world.farm) +
+      COMBAT_BYTES;
     // Las secuencias de rng (vacías: u16) y los comandos (u32) cierran el guardado tras esos bloques.
     const old = asV8(full, zBytes, full.byteLength - 2 - 4 - zBytes);
     const result = deserialize(old);

@@ -1,0 +1,11 @@
+{
+  "id": "firecracker",
+  "nameKey": "weapon.firecracker.name",
+  "delivery": "thrown",
+  "damage": "none",
+  "noise": 3,
+  "reachTiles": 8,
+  "pushTiles": 0,
+  "staminaCost": 2,
+  "cooldownTicks": 10
+}

@@ -35,6 +35,8 @@ export type AgentTable = {
   readonly memC: Int32Array;
   /** Reloj propio de cada tipo (p. ej. el tick del último grito del Gritón). */
   readonly timer: Int32Array;
+  /** Tick en que deja de estar inmovilizado (aturdido, derribado); 0 = libre. */
+  readonly hold: Int32Array;
   /** Fila → id estable. */
   readonly indexToId: Int32Array;
   /** Slot → fila, o -1 si el slot está libre. */
@@ -67,6 +69,7 @@ export function createAgentTable(capacity: number): AgentTable {
     memT: new Int32Array(capacity),
     memC: new Int32Array(capacity),
     timer: new Int32Array(capacity),
+    hold: new Int32Array(capacity),
     indexToId: new Int32Array(capacity).fill(NO_AGENT),
     slotToIndex: new Int32Array(capacity).fill(-1),
     gen: new Uint16Array(capacity),
@@ -106,6 +109,7 @@ export function spawnAgent(t: AgentTable, kind: number, x: number, y: number): n
   t.memT[idx] = 0;
   t.memC[idx] = 0;
   t.timer[idx] = 0;
+  t.hold[idx] = 0;
   return id;
 }
 
@@ -127,6 +131,7 @@ export function removeAgent(t: AgentTable, id: number): boolean {
     t.memT[idx] = t.memT[last] ?? 0;
     t.memC[idx] = t.memC[last] ?? 0;
     t.timer[idx] = t.timer[last] ?? 0;
+    t.hold[idx] = t.hold[last] ?? 0;
     t.indexToId[idx] = moved;
     t.slotToIndex[moved & SLOT_MASK] = idx;
   }
@@ -142,6 +147,7 @@ export function removeAgent(t: AgentTable, id: number): boolean {
   t.memT[last] = 0;
   t.memC[last] = 0;
   t.timer[last] = 0;
+  t.hold[last] = 0;
   t.indexToId[last] = NO_AGENT;
   const slot = id & SLOT_MASK;
   t.slotToIndex[slot] = -1;
