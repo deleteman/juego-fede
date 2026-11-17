@@ -26,6 +26,8 @@ export type App = {
   readonly feed: Feed;
   /** Tile al que apunta el botón contextual (en tiles); lo escribe la UI y lo dibuja World. */
   readonly target: { x: number; y: number; visible: boolean };
+  /** Punto de impacto al apuntar un arma a distancia (en tiles, con decimales); lo escribe la UI y lo dibuja World. */
+  readonly aim: { x: number; y: number; active: boolean };
 };
 
 /** Resolución base (ADR 0001 / reglas de game): no cambiar sin ADR. */

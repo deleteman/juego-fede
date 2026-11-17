@@ -26,12 +26,12 @@ const T = farmTables(TEST_CONTENT).tillable.findIndex((v, i) => v === 1 && i % W
 const TX = T % W;
 const TY = Math.floor(T / W);
 
-function actionAt(world: World, tx = TX, ty = TY): ReturnType<typeof createContextAction> {
+function actionAt(world: World, tx = TX, ty = TY, weapon = ''): ReturnType<typeof createContextAction> {
   const buf = new ArrayBuffer(snapshotBytes(W, H));
   writeSnapshot(world, TEST_CONTENT, buf);
   const frame = createFrame(W, H);
   readSnapshot(buf, frame);
-  return contextAction(frame, TEST_CONTENT, tx, ty, createContextAction());
+  return contextAction(frame, TEST_CONTENT, tx, ty, createContextAction(), weapon);
 }
 
 /** Mediodía: de madrugada, sin nada que hacer, la acción sería refugiarse. */
@@ -120,6 +120,23 @@ describe('contextAction', () => {
     const world = nextTo();
     world.player.sleeping = 1;
     expect(actionAt(world).kind).toBe(CONTEXT.none);
+  });
+
+  it('propone golpear con un arma cuerpo a cuerpo cuando un zombie está a su alcance', () => {
+    const reach = TEST_CONTENT.weapons['shovel']?.reachTiles ?? 0;
+    const world = worldWith({ tick: NOON, player: { x: TX - 1, y: TY }, zombies: [[TX - 1 + reach - 0.1, TY]] });
+    expect(actionAt(world, TX, TY, 'shovel')).toMatchObject({ kind: CONTEXT.attack, x: TX, y: TY });
+    // Sin arma, a distancia o con el zombie fuera de alcance, la labor de siempre.
+    expect(actionAt(world).kind).toBe(CONTEXT.till);
+    expect(actionAt(world, TX, TY, 'slingshot').kind).toBe(CONTEXT.till);
+    world.zombies.agents.x[0] = TX - 1 + reach + 0.5;
+    expect(actionAt(world, TX, TY, 'shovel').kind).toBe(CONTEXT.till);
+  });
+
+  it('propone forcejear ante todo cuando un zombie lo tiene agarrado', () => {
+    const world = worldWith({ tick: NOON, player: { x: TX - 1, y: TY }, zombies: [[TX - 1, TY]] });
+    world.player.grabbedBy = world.zombies.agents.indexToId[0] ?? 0;
+    expect(actionAt(world, TX, TY, 'shovel').kind).toBe(CONTEXT.struggle);
   });
 
   it('da los cultivos de la estación y el precio del vendedor', () => {

@@ -13,6 +13,8 @@
   "ui.action.lime": "Encalar",
   "ui.action.ignite": "Prender",
   "ui.action.choose": "Elegir…",
+  "ui.action.attack": "Golpear",
+  "ui.action.struggle": "¡Suéltate!",
   "ui.action.with-state": "{action} · {state}",
   "ui.crop.state": "{crop}: {stage}",
   "ui.crop.state.need": "{crop}: {stage}, {need}",

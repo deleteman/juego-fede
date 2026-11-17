@@ -1,12 +1,15 @@
+import { PLAYER_FLAG } from '@barbecho/sim';
 import * as Phaser from 'phaser';
 import { BASE_HEIGHT, BASE_WIDTH, SCENES, type App } from '../app';
 import { moveIntent } from '../bridge/commands';
+import { swipeDir } from '../input/gestures';
 import { intentChanged, keysVector, STICK_RADIUS, stickVector, type Vec } from '../input/stick';
 import type { WorkerStats } from '../bridge/protocol';
 import { shareText } from '../platform/share';
 import { createActions, type Actions } from '../ui/actions';
 import { createFrameSummary } from '../ui/frame-stats';
 import { createHud, type Hud } from '../ui/hud';
+import { createWeaponChip, type WeaponChip } from '../ui/weapon-chip';
 import { createNodesSummary, nodesLine, summarizeNodes } from '../ui/nodes-debug';
 import { deviceName } from '../ui/perf-report';
 
@@ -15,7 +18,11 @@ const DEBUG_REFRESH_MS = 500;
 
 type Keys = Record<'w' | 'a' | 's' | 'd' | 'up' | 'down' | 'left' | 'right', Phaser.Input.Keyboard.Key>;
 
-/** Controles táctiles propios y overlay de debug. Solo despacha comandos; no decide nada del juego. */
+/**
+ * Controles táctiles propios y overlay de debug. Solo despacha comandos; no decide nada del juego.
+ * Mitad izquierda: joystick. Mitad derecha: botón contextual, selector de arma y swipe para esquivar.
+ * Agarrado, cualquier toque forcejea.
+ */
 export class UiScene extends Phaser.Scene {
   private readonly intent: Vec = { x: 0, y: 0 };
   private readonly sent: Vec = { x: 0, y: 0 };
@@ -23,6 +30,11 @@ export class UiScene extends Phaser.Scene {
   private readonly nodes = createNodesSummary();
   private stickPointer: number | null = null;
   private stickOrigin: Vec = { x: 0, y: 0 };
+  /** Dedo de un posible swipe en la mitad derecha: dónde y cuándo empezó. */
+  private swipePointer: number | null = null;
+  private readonly swipeStart = { x: 0, y: 0, at: 0 };
+  private readonly dodgeDir: Vec = { x: 0, y: 0 };
+  private chip!: WeaponChip;
   private readonly down = new Set<number>();
   private keys: Keys | null = null;
   private base!: Phaser.GameObjects.Arc;
@@ -47,7 +59,8 @@ export class UiScene extends Phaser.Scene {
     this.hud = createHud(this, this.app);
     this.base = this.add.circle(0, 0, STICK_RADIUS, 0xffffff, 0.12).setVisible(false);
     this.knob = this.add.circle(0, 0, 9, 0xffffff, 0.35).setVisible(false);
-    this.actions = createActions(this, this.app, BUTTON);
+    this.chip = createWeaponChip(this, this.app, BUTTON);
+    this.actions = createActions(this, this.app, BUTTON, this.chip);
     this.debug = this.add
       .text(4, 4, '', { fontFamily: 'monospace', fontSize: '8px', color: '#cfc6b8', backgroundColor: '#00000088' })
       .setVisible(false);
@@ -79,6 +92,9 @@ export class UiScene extends Phaser.Scene {
       kb.addKey(K.F3).on('down', this.toggleDebug);
       kb.addKey(K.E).on('down', () => this.actions.press());
       kb.addKey(K.ESC).on('down', () => this.actions.close());
+      kb.addKey(K.Q).on('down', () => this.chip.next());
+      kb.addKey(K.T).on('down', () => this.actions.throwAhead());
+      kb.addKey(K.SHIFT).on('down', () => this.dodge(this.intent.x, this.intent.y));
     }
   }
 
@@ -89,7 +105,19 @@ export class UiScene extends Phaser.Scene {
       if (!this.app.perf.recording(performance.now())) this.app.perf.start(performance.now());
       return;
     }
-    if (this.actions.down(p.x, p.y)) return;
+    if (this.actions.down(p.x, p.y, p.id)) return;
+    if ((this.app.client.latest().playerFlags & PLAYER_FLAG.grabbed) !== 0) {
+      this.app.client.send({ type: 'struggle' });
+      return;
+    }
+    if (this.chip.down(p.x, p.y)) return;
+    if (p.x >= BASE_WIDTH / 2 && this.swipePointer === null) {
+      this.swipePointer = p.id;
+      this.swipeStart.x = p.x;
+      this.swipeStart.y = p.y;
+      this.swipeStart.at = performance.now();
+      return;
+    }
     if (this.stickPointer === null && p.x < BASE_WIDTH / 2) {
       this.stickPointer = p.id;
       this.stickOrigin = { x: p.x, y: p.y };
@@ -99,6 +127,7 @@ export class UiScene extends Phaser.Scene {
   };
 
   private readonly onMove = (p: Phaser.Input.Pointer): void => {
+    this.actions.move(p.x, p.y, p.id);
     if (p.id !== this.stickPointer) return;
     stickVector(this.stickOrigin.x, this.stickOrigin.y, p.x, p.y, this.intent);
     this.knob.setPosition(
@@ -109,9 +138,21 @@ export class UiScene extends Phaser.Scene {
 
   private readonly onUp = (p: Phaser.Input.Pointer): void => {
     this.down.delete(p.id);
-    this.actions.up();
+    this.actions.up(p.id);
     if (p.id === this.stickPointer) this.releaseStick();
+    if (p.id === this.swipePointer) {
+      this.swipePointer = null;
+      const s = this.swipeStart;
+      if (swipeDir(s.x, s.y, p.x, p.y, performance.now() - s.at, this.dodgeDir)) {
+        this.dodge(this.dodgeDir.x, this.dodgeDir.y);
+      }
+    }
   };
+
+  private dodge(dx: number, dy: number): void {
+    if (dx === 0 && dy === 0) return;
+    this.app.client.send({ type: 'dodge', dx, dy });
+  }
 
   /** Suelta el joystick: al soltar el dedo o al abrirse un menú (con un menú abierto no se camina). */
   private releaseStick(): void {

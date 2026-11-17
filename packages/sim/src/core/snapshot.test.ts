@@ -9,6 +9,7 @@ import {
   FARM_FLAG,
   GROUND_FLAG,
   NODE_CROP,
+  PLAYER_FLAG,
   readSnapshot,
   SNAP_FLAG,
   snapshotBytes,
@@ -47,6 +48,21 @@ describe('snapshot', () => {
     const f = roundTrip(world);
     expect([f.tick, f.playerX, f.playerY, f.coins, f.windDir]).toEqual([50, 1.5, -2.25, 42, 5]);
     expect(f.flags).toBe(SNAP_FLAG.sleeping | SNAP_FLAG.raining);
+  });
+
+  it('lleva agarrón, herida, esquive, resistencia, exposición y toques del jugador', () => {
+    const world = worldWith({ tick: 50 });
+    const p = world.player;
+    expect(roundTrip(world).playerFlags).toBe(0);
+    p.grabbedBy = 3;
+    p.wound = 1;
+    p.dodgeUntil = 51;
+    p.stamina = TEST_CONTENT.combat.stamina.max / 2;
+    p.exposure = 1;
+    p.grabTaps = 4;
+    const f = roundTrip(world);
+    expect(f.playerFlags).toBe(PLAYER_FLAG.grabbed | PLAYER_FLAG.wounded | PLAYER_FLAG.dodging);
+    expect([f.stamina, f.exposure, f.grabTaps]).toEqual([128, 255, 4]);
   });
 
   it('lleva por tile el cultivo, su fase, si está labrado, si tiene sed y si hay una pila', () => {

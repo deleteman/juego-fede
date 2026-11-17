@@ -1,8 +1,9 @@
 // Snapshot de lo visible para el render, en un ArrayBuffer transferible (ADR 0003).
-// v7 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×5 · mochila · trabajos · almacenes · agentes.
+// v8 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×5 · mochila · trabajos · almacenes · agentes.
 //   0 version u16 · 2 flags u16 (bit0 dormido, bit1 lluvia, bit2 noche) · 4 tick u32 · 8 x f32 · 12 y f32
 //  16 coins u32 · 20 windDir u8 · 21 backpackCount u8 · 22 jobCount u8 · 23 storedCount u8
-//  24 width u16 · 26 height u16 · 28 —
+//  24 width u16 · 26 height u16 · 28 playerFlags u8 (PLAYER_FLAG) · 29 stamina u8 (/ max × 255)
+//  30 exposure u8 (× 255) · 31 grabTaps u8 (toques dados en el agarrón en curso)
 //  granja, por tile: crop u8 (índice + 1 en cropOrder; 0 = nada; NODE_CROP = nodo) · flags u8 (FARM_FLAG) · ground u8 (GROUND_FLAG)
 //    · moisture u8 (humedad del suelo × 255) · puddle u8 (0 = sin charco; si no, profundidad / maxDepth × 255, ≥ 1)
 //  mochila, MAX_BACKPACK × entrada (store 0 · item u8 = índice + 1 en itemOrder · fresh u8 0–255 · — · qty u16)
@@ -12,6 +13,8 @@
 import type { Content } from '@barbecho/content';
 import { isNightAt, ticksPerHour } from './calendar';
 import { aggregate, ENTRY } from './snapshot-entries';
+import { FARM_FLAG, FARM_TILE_BYTES as TILE, readFarm, writeFarm } from './snapshot-farm';
+import { readPlayer, writePlayer } from './snapshot-player';
 import {
   AGENTS_BYTES,
   copyAgentView,
@@ -20,38 +23,20 @@ import {
   writeAgents,
   type AgentView,
 } from './snapshot-agents';
-import { farmTables } from '../systems/farm-tables';
 import { processingTables } from '../systems/processing-tables';
 import { storageTables } from '../systems/storage-tables';
 import type { World } from '../world/world';
 
-export const SNAPSHOT_VERSION = 7;
-/** Valor de crop en el snapshot para un nodo de micelio (un nodo nunca tiene cultivo: content admite ≤ 254). */
-export const NODE_CROP = 0xff;
+export const SNAPSHOT_VERSION = 8;
 export const MAX_BACKPACK = 32;
 export const MAX_JOB_VIEWS = 8;
 /** Entradas (almacén, objeto) de los almacenes fijos: silo y bodega, agregadas por objeto. */
 export const MAX_STORED = 32;
 const HEADER = 32;
-/** Bytes por tile en la tabla de granja. */
-const TILE = 5;
 
-/**
- * Bits de flags por tile. stage: 0–2 creciendo por tercios, 3 = listo. thirsty/soggy: humedad bajo/sobre su banda.
- * withered: restos de un cultivo marchito. overripe: listo con la frescura en la planta bajo farm.overripeAt.
- */
-export const FARM_FLAG = {
-  stageMask: 0b11,
-  tilled: 1 << 2,
-  thirsty: 1 << 3,
-  pile: 1 << 4,
-  soggy: 1 << 5,
-  withered: 1 << 6,
-  overripe: 1 << 7,
-} as const;
-/** Bits del byte de suelo por tile: lo que el fuego y la cal dejan en la casilla. */
-export const GROUND_FLAG = { burning: 1 << 0, ash: 1 << 1, limed: 1 << 2 } as const;
 export const SNAP_FLAG = { sleeping: 1 << 0, raining: 1 << 1, night: 1 << 2 } as const;
+export { PLAYER_FLAG } from './snapshot-player';
+export { FARM_FLAG, GROUND_FLAG, NODE_CROP } from './snapshot-farm';
 
 export function snapshotBytes(width: number, height: number): number {
   return HEADER + width * height * TILE + (MAX_BACKPACK + MAX_STORED) * ENTRY + MAX_JOB_VIEWS * 4 + AGENTS_BYTES;
@@ -65,6 +50,14 @@ export type SnapshotFrame = {
   coins: number;
   flags: number;
   windDir: number;
+  /** PLAYER_FLAG. */
+  playerFlags: number;
+  /** Resistencia, 0–255 sobre combat.stamina.max. */
+  stamina: number;
+  /** Exposición, 0–255. */
+  exposure: number;
+  /** Toques dados en el agarrón en curso. */
+  grabTaps: number;
   readonly width: number;
   readonly height: number;
   readonly farmCrop: Uint8Array;
@@ -101,6 +94,10 @@ export function createFrame(width: number, height: number): SnapshotFrame {
     coins: 0,
     flags: 0,
     windDir: 0,
+    playerFlags: 0,
+    stamina: 0,
+    exposure: 0,
+    grabTaps: 0,
     width,
     height,
     farmCrop: new Uint8Array(width * height),
@@ -132,6 +129,10 @@ export function copyFrame(from: SnapshotFrame, to: SnapshotFrame): void {
   to.coins = from.coins;
   to.flags = from.flags;
   to.windDir = from.windDir;
+  to.playerFlags = from.playerFlags;
+  to.stamina = from.stamina;
+  to.exposure = from.exposure;
+  to.grabTaps = from.grabTaps;
   to.farmCrop.set(from.farmCrop);
   to.farmFlags.set(from.farmFlags);
   to.ground.set(from.ground);
@@ -153,11 +154,8 @@ export function copyFrame(from: SnapshotFrame, to: SnapshotFrame): void {
   copyAgentView(from.agents, to.agents);
 }
 
-/** Índice + 1 en content.cropOrder / itemOrder por slot de los registros del World; se rellenan en cada escritura. */
-const cropOrderOfSlot = new Uint8Array(256);
+/** Índice + 1 en itemOrder / storeOrder por slot de los registros del World; se rellenan en cada escritura. */
 const itemOrderOfSlot = new Uint8Array(256);
-const bandLoOfSlot = new Float32Array(256);
-const bandHiOfSlot = new Float32Array(256);
 const storeOrderOfSlot = new Uint8Array(256);
 
 /** Escribe el snapshot en `out` sin reservar memoria. */
@@ -180,43 +178,8 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
   view.setUint8(20, world.weather.windDir);
   view.setUint16(24, f.width, true);
   view.setUint16(26, f.height, true);
-
-  const ft = farmTables(content);
-  for (let s = 0; s < f.cropIds.length; s++) {
-    const crop = ft.crops.get(f.cropIds[s] ?? '');
-    cropOrderOfSlot[s + 1] = crop === undefined ? 0 : crop.order + 1;
-    bandLoOfSlot[s + 1] = crop?.bandLo ?? 0;
-    bandHiOfSlot[s + 1] = crop?.bandHi ?? 1;
-  }
-  const fire = world.fire;
-  const lime = world.mycelium.lime;
-  const { minDepth, maxDepth } = content.farm.puddle;
-  let o = HEADER;
-  for (let i = 0; i < n; i++, o += TILE) {
-    const slot = f.crop[i] ?? 0;
-    const growth = f.growth[i] ?? 0;
-    const tilled = f.tilled[i] ?? 0;
-    let tileFlags = tilled === 1 ? FARM_FLAG.tilled : tilled === 2 ? FARM_FLAG.withered : 0;
-    if (slot !== 0) {
-      tileFlags |= growth >= 1 ? 3 : Math.min(2, Math.floor(growth * 3));
-      const m = f.moisture[i] ?? 0;
-      if (growth < 1 && m < (bandLoOfSlot[slot] ?? 0)) tileFlags |= FARM_FLAG.thirsty;
-      if (growth < 1 && m > (bandHiOfSlot[slot] ?? 1)) tileFlags |= FARM_FLAG.soggy;
-      if (2 - growth < content.farm.overripeAt) tileFlags |= FARM_FLAG.overripe;
-    }
-    view.setUint8(o, slot === 0 ? 0 : (cropOrderOfSlot[slot] ?? 0));
-    view.setUint8(o + 1, tileFlags);
-    const burning = (fire.left[i] ?? 0) !== 0 ? GROUND_FLAG.burning : 0;
-    view.setUint8(o + 2, burning | (fire.ash[i] ? GROUND_FLAG.ash : 0) | (lime[i] ? GROUND_FLAG.limed : 0));
-    view.setUint8(o + 3, Math.round((f.moisture[i] ?? 0) * 255));
-    const depth = f.puddle[i] ?? 0;
-    view.setUint8(o + 4, depth >= minDepth ? Math.max(1, Math.min(255, Math.round((depth / maxDepth) * 255))) : 0);
-  }
-  const my = world.mycelium;
-  for (let k = 0; k < my.nodeCount; k++) {
-    const t = my.nodeTile[k] ?? 0;
-    if (t < n) view.setUint8(HEADER + t * TILE, NODE_CROP);
-  }
+  writePlayer(view, world, content);
+  writeFarm(view, HEADER, world, content);
 
   const s = world.storage;
   const st = storageTables(content);
@@ -277,13 +240,8 @@ export function readSnapshot(buf: ArrayBuffer, out: SnapshotFrame): boolean {
   out.playerY = view.getFloat32(12, true);
   out.coins = view.getUint32(16, true);
   out.windDir = view.getUint8(20);
-  for (let i = 0, o = HEADER; i < n; i++, o += TILE) {
-    out.farmCrop[i] = view.getUint8(o);
-    out.farmFlags[i] = view.getUint8(o + 1);
-    out.ground[i] = view.getUint8(o + 2);
-    out.moisture[i] = view.getUint8(o + 3);
-    out.puddle[i] = view.getUint8(o + 4);
-  }
+  readPlayer(view, out);
+  readFarm(view, HEADER, n, out);
   const bpStart = HEADER + n * TILE;
   out.backpackCount = view.getUint8(21);
   for (let j = 0; j < out.backpackCount; j++) {

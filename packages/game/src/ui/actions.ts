@@ -1,14 +1,17 @@
 // Botón contextual (y tecla E) y menús: mira el tile delante del jugador, pregunta a la sim qué toca y
-// despacha el comando o abre el menú. Al caer la noche abre el menú del atardecer. Sin reglas de juego.
+// despacha el comando o abre el menú. Al caer la noche abre el menú del atardecer. Con un arma a distancia,
+// mantener el botón y arrastrar apunta (`app.aim`) y soltar lanza. Sin reglas de juego.
 import { CONTENT } from '@barbecho/content';
 import { CONTEXT, contextAction, createContextAction, SNAP_FLAG, type ContextAction } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
 import type { App } from '../app';
 import { targetTile, updateFacing } from '../input/facing';
+import { aimPoint } from '../input/gestures';
 import type { Vec } from '../input/stick';
 import { cropState, cropStateSig } from './crop-state';
 import { buildMenu, type OpenMenu } from './menu-model';
 import { createMenuView } from './menu-view';
+import type { WeaponChip } from './weapon-chip';
 
 /** Distancia mínima en px base entre la etiqueta del botón y el borde de la pantalla. */
 const LABEL_MARGIN = 4;
@@ -26,21 +29,26 @@ const LABEL_KEY: Partial<Record<ContextAction['kind'], string>> = {
   [CONTEXT.lime]: 'ui.action.lime',
   [CONTEXT.ignite]: 'ui.action.ignite',
   [CONTEXT.choose]: 'ui.action.choose',
+  [CONTEXT.attack]: 'ui.action.attack',
+  [CONTEXT.struggle]: 'ui.action.struggle',
 };
 
 export type Actions = {
   /** true si hay un menú abierto: el joystick no mueve y los toques van al menú. */
   readonly blocking: boolean;
-  /** Toque en pantalla base; true si lo consumió el botón o un menú. */
-  down(x: number, y: number): boolean;
-  up(): void;
+  /** Toque `id` en pantalla base; true si lo consumió el botón o un menú. */
+  down(x: number, y: number, id: number): boolean;
+  move(x: number, y: number, id: number): void;
+  up(id: number): void;
   /** Tecla E: lo mismo que el botón; con un menú abierto, lo cierra. */
   press(): void;
   close(): void;
+  /** Tecla T: lanza el arma a distancia elegida hacia delante, a todo su alcance. */
+  throwAhead(): void;
   update(intent: Readonly<Vec>): void;
 };
 
-export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot): Actions {
+export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, chip: WeaponChip): Actions {
   const button = scene.add.circle(spot.x, spot.y, spot.r, 0xffffff, 0.15);
   const label = scene.add
     .text(spot.x, spot.y - spot.r - 3, '', {
@@ -61,6 +69,8 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot): 
   let shownKind = -1;
   let shownPlace = '';
   let shownSig = -1;
+  /** Dedo que mantiene el botón con un arma a distancia: al soltar, lanza si apuntó o actúa si no. */
+  let held: number | null = null;
 
   const refresh = (): void => {
     if (open === null) return;
@@ -106,6 +116,10 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot): 
         return show({ kind: 'dusk' });
       case CONTEXT.whistle:
         return app.client.send({ type: 'whistle' });
+      case CONTEXT.attack:
+        return app.client.send({ type: 'attack', weapon: chip.weapon, x, y });
+      case CONTEXT.struggle:
+        return app.client.send({ type: 'struggle' });
       case CONTEXT.open:
         if (place !== null) show({ kind: 'place', place });
         return;
@@ -122,11 +136,20 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot): 
     if (row.close) close();
   };
 
+  /** Alcance del arma elegida si se lanza o se dispara; 0 si es cuerpo a cuerpo. */
+  const throwReach = (): number => {
+    const w = CONTENT.weapons[chip.weapon];
+    return w === undefined || w.delivery === 'melee' ? 0 : w.reachTiles;
+  };
+  const throwAt = (x: number, y: number): void => {
+    app.client.send({ type: 'throw', weapon: chip.weapon, x, y });
+  };
+
   return {
     get blocking() {
       return open !== null;
     },
-    down(x, y) {
+    down(x, y, id) {
       if (open !== null) {
         const hit = menu.hit(x, y);
         if (hit.kind === 'row') pick(hit.index);
@@ -135,25 +158,47 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot): 
       }
       if (Math.hypot(x - spot.x, y - spot.y) > spot.r) return false;
       button.setFillStyle(0xffffff, 0.35);
-      act();
+      if (throwReach() > 0 && action.kind !== CONTEXT.struggle) held = id;
+      else act();
       return true;
     },
-    up() {
+    move(x, y, id) {
+      if (id !== held) return;
+      const frame = app.client.latest();
+      app.aim.active = aimPoint(frame.playerX, frame.playerY, x - spot.x, y - spot.y, throwReach(), app.aim);
+    },
+    up(id) {
       button.setFillStyle(0xffffff, 0.15);
+      if (id !== held) return;
+      held = null;
+      if (app.aim.active) throwAt(app.aim.x, app.aim.y);
+      else act();
+      app.aim.active = false;
     },
     press() {
       if (open !== null) close();
       else act();
     },
     close,
+    throwAhead() {
+      const reach = throwReach();
+      if (reach === 0 || open !== null) return;
+      const frame = app.client.latest();
+      const len = Math.hypot(facing.x, facing.y) || 1;
+      throwAt(frame.playerX + (facing.x / len) * reach, frame.playerY + (facing.y / len) * reach);
+    },
     update(intent) {
       const frame = app.client.latest();
       if (open === null) updateFacing(intent, facing);
       targetTile(frame.playerX, frame.playerY, facing, tile);
-      contextAction(frame, CONTENT, tile.x, tile.y, action);
+      contextAction(frame, CONTENT, tile.x, tile.y, action, chip.weapon);
 
       const target = app.target;
-      const anywhere = action.kind === CONTEXT.none || action.kind === CONTEXT.sleep || action.kind === CONTEXT.whistle;
+      const anywhere =
+        action.kind === CONTEXT.none ||
+        action.kind === CONTEXT.sleep ||
+        action.kind === CONTEXT.whistle ||
+        action.kind === CONTEXT.struggle;
       target.visible = !anywhere;
       target.x = action.x;
       target.y = action.y;

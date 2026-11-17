@@ -2,7 +2,7 @@
 // corre en el hilo principal sobre el snapshot, pero las reglas viven aquí (la sim igualmente valida el comando).
 import type { Content } from '@barbecho/content';
 import { calendarAt, createCalendar } from './calendar';
-import { FARM_FLAG, GROUND_FLAG, NODE_CROP, SNAP_FLAG, type SnapshotFrame } from './snapshot';
+import { FARM_FLAG, GROUND_FLAG, NODE_CROP, PLAYER_FLAG, SNAP_FLAG, type SnapshotFrame } from './snapshot';
 import { farmTables } from '../systems/farm-tables';
 import { fireTables } from '../systems/fire-tables';
 import { storageTables } from '../systems/storage-tables';
@@ -21,6 +21,10 @@ export const CONTEXT = {
   ignite: 10,
   /** Caben varias de CHOICE en el tile: el botón abre un menú para elegir. */
   choose: 11,
+  /** Hay un zombie al alcance del arma cuerpo a cuerpo elegida: golpear hacia (x, y). */
+  attack: 12,
+  /** Un zombie tiene agarrado al jugador: forcejear. */
+  struggle: 13,
 } as const;
 export type ContextKind = (typeof CONTEXT)[keyof typeof CONTEXT];
 
@@ -98,6 +102,18 @@ function carries(frame: Readonly<SnapshotFrame>, item: number): boolean {
   return false;
 }
 
+/** true si algún zombie del frame está a `reach` tiles o menos del jugador. */
+function zombieWithin(frame: Readonly<SnapshotFrame>, reach: number): boolean {
+  const a = frame.agents;
+  const r2 = reach * reach;
+  for (let i = 0; i < a.count; i++) {
+    const dx = (a.x[i] ?? 0) - frame.playerX;
+    const dy = (a.y[i] ?? 0) - frame.playerY;
+    if (dx * dx + dy * dy <= r2) return true;
+  }
+  return false;
+}
+
 const KIND_OF_CHOICE: readonly ContextKind[] = [
   CONTEXT.none,
   CONTEXT.till,
@@ -120,6 +136,7 @@ function set(out: ContextAction, kind: ContextKind, x: number, y: number, place:
  * (recoger, cosechar, regar, sembrar) o, en suelo vacío o un nodo, lo que quepa entre labrar, encalar (con cal)
  * y prender (con cerillas, si arde): una sola se hace, varias se eligen; si no hay ninguna, el lugar más cercano al alcance;
  * y sin nada de eso, de noche refugiarse y de día silbar (cualquier cosa que suene es una herramienta).
+ * Antes que todo eso: agarrado, forcejear; con un arma cuerpo a cuerpo (`weapon`) y un zombie a su alcance, golpear.
  */
 export function contextAction(
   frame: Readonly<SnapshotFrame>,
@@ -127,8 +144,12 @@ export function contextAction(
   tx: number,
   ty: number,
   out: ContextAction,
+  weapon = '',
 ): ContextAction {
   if ((frame.flags & SNAP_FLAG.sleeping) !== 0) return set(out, CONTEXT.none, -1, -1, null);
+  if ((frame.playerFlags & PLAYER_FLAG.grabbed) !== 0) return set(out, CONTEXT.struggle, -1, -1, null);
+  const w = content.weapons[weapon];
+  if (w?.delivery === 'melee' && zombieWithin(frame, w.reachTiles)) return set(out, CONTEXT.attack, tx, ty, null);
   const { places } = tables(content);
   for (const p of places) if (p.x === tx && p.y === ty) return set(out, CONTEXT.open, tx, ty, p);
 
