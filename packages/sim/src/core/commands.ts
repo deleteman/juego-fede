@@ -1,7 +1,15 @@
 // Comandos del jugador: se encolan desde fuera y se aplican al inicio del tick.
 
-/** Acción sobre un tile (x, y) del mapa; la sim comprueba el alcance desde el jugador. */
-type TileCommand<T extends string> = { readonly type: T; readonly x: number; readonly y: number };
+/**
+ * Labor sobre un tile (x, y) del mapa con la herramienta `tool` en mano ('hands' o un arma de content);
+ * la sim comprueba que la herramienta admite el verbo (content farm.tools) y el alcance desde el jugador.
+ */
+type TileCommand<T extends string> = {
+  readonly type: T;
+  readonly x: number;
+  readonly y: number;
+  readonly tool: string;
+};
 
 export type Command =
   | { readonly type: 'noop' }
@@ -111,7 +119,7 @@ export function commandPayloadSize(command: Command): number {
     case 'setMoveIntent':
       return 16;
     case 'plant':
-      return 4 + strSize(command.crop);
+      return 4 + strSize(command.crop) + strSize(command.tool);
     case 'move':
       return strSize(command.from) + strSize(command.to) + strSize(command.item) + 2 + 4;
     case 'process':
@@ -134,7 +142,7 @@ export function commandPayloadSize(command: Command): number {
     case 'pickup':
     case 'lime':
     case 'ignite':
-      return 4;
+      return 4 + strSize(command.tool);
   }
 }
 
@@ -158,7 +166,8 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
       view.setUint16(o, coordOut(command.x), true);
       view.setUint16(o + 2, coordOut(command.y), true);
       o += 4;
-      return command.type === 'plant' ? writeStr(view, o, command.crop) : o;
+      if (command.type === 'plant') o = writeStr(view, o, command.crop);
+      return writeStr(view, o, command.tool);
     case 'move':
       o = writeStr(view, o, command.from);
       o = writeStr(view, o, command.to);
@@ -190,8 +199,26 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
   }
 }
 
-/** Lee un comando en `o`; devuelve null si el opcode es desconocido. */
-export function readCommand(view: DataView, o: number): { command: Command; next: number } | null {
+/** Guardado desde el que las labores de tile llevan la herramienta en mano. */
+const TOOL_SINCE = 18;
+
+/**
+ * Herramienta de una labor leída de un guardado anterior a TOOL_SINCE, cuando aún no viajaba:
+ * la que la hacía entonces (la pala labraba; lo demás, a mano).
+ */
+const legacyTool = (type: string): string => (type === 'till' ? 'shovel' : 'hands');
+
+/** Lee la herramienta tras el payload de una labor de tile (o la deduce en guardados viejos). */
+function readTool(view: DataView, o: number, type: string, version: number): { value: string; next: number } {
+  return version >= TOOL_SINCE ? readStr(view, o) : { value: legacyTool(type), next: o };
+}
+
+/** Lee un comando en `o` de un guardado `version`; devuelve null si el opcode es desconocido. */
+export function readCommand(
+  view: DataView,
+  o: number,
+  version: number = TOOL_SINCE,
+): { command: Command; next: number } | null {
   const op = view.getUint8(o++);
   switch (op) {
     case 0:
@@ -208,9 +235,13 @@ export function readCommand(view: DataView, o: number): { command: Command; next
       const x = coordIn(view.getUint16(o, true));
       const y = coordIn(view.getUint16(o + 2, true));
       const type = TILE_TYPES[op - 2] ?? 'till';
-      if (type !== 'plant') return { command: { type, x, y }, next: o + 4 };
+      if (type !== 'plant') {
+        const tool = readTool(view, o + 4, type, version);
+        return { command: { type, x, y, tool: tool.value }, next: tool.next };
+      }
       const crop = readStr(view, o + 4);
-      return { command: { type, x, y, crop: crop.value }, next: crop.next };
+      const tool = readTool(view, crop.next, type, version);
+      return { command: { type, x, y, crop: crop.value, tool: tool.value }, next: tool.next };
     }
     case 6: {
       const from = readStr(view, o);
@@ -242,17 +273,20 @@ export function readCommand(view: DataView, o: number): { command: Command; next
     case 14: {
       const x = coordIn(view.getUint16(o, true));
       const y = coordIn(view.getUint16(o + 2, true));
-      return { command: { type: op === 13 ? 'lime' : 'ignite', x, y }, next: o + 4 };
+      const type = op === 13 ? 'lime' : 'ignite';
+      const tool = readTool(view, o + 4, type, version);
+      return { command: { type, x, y, tool: tool.value }, next: tool.next };
     }
     case 9:
       return { command: { type: 'sleep' }, next: o };
     case 11:
       return { command: { type: 'whistle' }, next: o };
-    case 10:
-      return {
-        command: { type: 'pickup', x: coordIn(view.getUint16(o, true)), y: coordIn(view.getUint16(o + 2, true)) },
-        next: o + 4,
-      };
+    case 10: {
+      const tool = readTool(view, o + 4, 'pickup', version);
+      const x = coordIn(view.getUint16(o, true));
+      const y = coordIn(view.getUint16(o + 2, true));
+      return { command: { type: 'pickup', x, y, tool: tool.value }, next: tool.next };
+    }
     case 15:
     case 16: {
       const weapon = readStr(view, o + 8);

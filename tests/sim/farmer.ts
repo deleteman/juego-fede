@@ -49,19 +49,19 @@ function tileTask(world: Readonly<World>, content: SimContent, i: number, ground
   const f = world.farm;
   const x = i % f.width;
   const y = Math.floor(i / f.width);
-  if (stacksIn(world, groundId, i).size > 0) return { type: 'pickup', x, y };
+  if (stacksIn(world, groundId, i).size > 0) return { type: 'pickup', x, y, tool: 'hands' };
   const slot = f.crop[i] ?? 0;
   if (slot !== 0) {
-    if ((f.growth[i] ?? 0) >= 1) return { type: 'harvest', x, y };
+    if ((f.growth[i] ?? 0) >= 1) return { type: 'harvest', x, y, tool: 'hands' };
     const crop = content.crops[f.cropIds[slot - 1] ?? ''];
     const low = crop === undefined ? 0 : content.farm.waterBands[crop.water][0];
     // Riega con margen: una ronda más tarde todavía estará dentro de la banda.
-    return (f.moisture[i] ?? 0) < low + content.farm.waterAmount / 2 ? { type: 'water', x, y } : null;
+    return (f.moisture[i] ?? 0) < low + content.farm.waterAmount / 2 ? { type: 'water', x, y, tool: 'hands' } : null;
   }
-  if (f.tilled[i] !== TILLED_YES) return { type: 'till', x, y };
+  if (f.tilled[i] !== TILLED_YES) return { type: 'till', x, y, tool: 'shovel' };
   const crops = cropsInSeason(content, world.tick);
   if (crops.length === 0) return null; // invierno: nada que sembrar
-  return { type: 'plant', x, y, crop: crops[(x + y) % crops.length] ?? crops[0] ?? '' };
+  return { type: 'plant', x, y, crop: crops[(x + y) % crops.length] ?? crops[0] ?? '', tool: 'hands' };
 }
 
 /** Intención de joystick hacia `t`, sin pasarse: cerca del destino frena en proporción. */

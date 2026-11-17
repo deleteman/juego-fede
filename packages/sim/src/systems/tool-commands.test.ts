@@ -47,7 +47,7 @@ describe('tool-commands', () => {
     m.nodeTile[1] = 0;
     m.nodeEvent[1] = 8;
     m.nodeCount = 2;
-    run.step({ type: 'lime', x: 3, y: 3 });
+    run.step({ type: 'lime', x: 3, y: 3, tool: 'hands' });
     const limed = run.events.find((e) => e.type === MYCELIUM_EVENTS.limed);
     expect(limed?.actors).toEqual([3 * 7 + 3]);
     const cleared = run.events.filter((e) => e.type === MYCELIUM_EVENTS.cleared);
@@ -64,7 +64,7 @@ describe('tool-commands', () => {
 
   it('no deja subir el hongo mientras dura la cal y la cal se gasta con las horas', () => {
     const run = setup();
-    run.step({ type: 'lime', x: 3, y: 3 });
+    run.step({ type: 'lime', x: 3, y: 3, tool: 'hands' });
     const limed = 3 * 7 + 3;
     const far = 0;
     const before = run.world.mycelium.spore[far] ?? 0;
@@ -77,9 +77,9 @@ describe('tool-commands', () => {
 
   it('rechaza encalar sin cal o lejos', () => {
     const run = setup(0);
-    run.step({ type: 'lime', x: 3, y: 3 });
-    run.step({ type: 'lime', x: 6, y: 6 });
-    run.step({ type: 'lime', x: -1, y: 0 });
+    run.step({ type: 'lime', x: 3, y: 3, tool: 'hands' });
+    run.step({ type: 'lime', x: 6, y: 6, tool: 'hands' });
+    run.step({ type: 'lime', x: -1, y: 0, tool: 'hands' });
     expect(run.events.filter((e) => e.type === TOOL_EVENTS.rejected).map((e) => e.actors[0])).toEqual([
       TOOL_REJECT.noItem,
       TOOL_REJECT.outOfReach,

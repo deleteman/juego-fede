@@ -40,6 +40,7 @@
     "peddler": "tiny-town:57"
   },
   "weaponIcons": {
+    "hands": "custom:hands",
     "shovel": "custom:shovel",
     "axe": "custom:axe",
     "slingshot": "custom:slingshot",

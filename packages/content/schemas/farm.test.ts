@@ -14,6 +14,16 @@ describe('farm', () => {
     expect(farmSchema.safeParse(bad).error?.issues[0]?.path).toEqual(['waterBands', 'low']);
   });
 
+  it('falla en tools cuando un verbo no existe', () => {
+    const result = farmSchema.safeParse({ ...(example as object), tools: { hands: ['dig'] } });
+    expect(result.error?.issues[0]?.path).toEqual(['tools', 'hands', 0]);
+  });
+
+  it('falla en tools cuando faltan las manos', () => {
+    const result = farmSchema.safeParse({ ...(example as object), tools: { shovel: ['till'] } });
+    expect(result.error?.issues[0]?.path).toEqual(['tools']);
+  });
+
   it('falla en droughtHours cuando no es entero', () => {
     const result = farmSchema.safeParse({ ...(example as object), droughtHours: 1.5 });
     expect(result.error?.issues[0]?.path).toEqual(['droughtHours']);

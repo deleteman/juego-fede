@@ -1,6 +1,8 @@
 // Crónica del fuego y las herramientas: quién lo prendió, por dónde pasó de una clase de combustible a otra y qué quemó.
 import { FIRE_EVENTS } from '../../systems/fire';
+import { FARM_VERBS } from '@barbecho/content';
 import { TOOL_EVENTS, TOOL_REJECT } from '../../systems/tool-commands';
+import { TOOL_CODE } from '../../systems/tool-verbs';
 import { FUEL } from '../../world/fire';
 import type { ChronicleParam, ChronicleTemplate } from '../template';
 
@@ -28,8 +30,14 @@ export const FIRE_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
       tile: tile(e.actors[0], c.terrain.width),
     },
   }),
-  [TOOL_EVENTS.rejected]: (e) => ({
-    key: `chronicle.tool.rejected.${REJECT_KEYS[e.actors[0] ?? -1] ?? 'out-of-bounds'}`,
-    params: {},
-  }),
+  [TOOL_EVENTS.rejected]: (e, c) => {
+    if (e.actors[0] !== TOOL_REJECT.wrongTool) {
+      return { key: `chronicle.tool.rejected.${REJECT_KEYS[e.actors[0] ?? -1] ?? 'out-of-bounds'}`, params: {} };
+    }
+    // «Con la pala no se cosecha»: el verbo y la herramienta en mano que no lo hace.
+    const verb = FARM_VERBS[e.actors[1] ?? -1] ?? 'till';
+    const code = e.actors[2] ?? TOOL_CODE.hands;
+    const tool = code === TOOL_CODE.hands ? 'hands' : (c.weaponOrder[code] ?? 'hands');
+    return { key: `chronicle.tool.rejected.wrong-tool.${verb}`, params: { tool: { key: `weapon.${tool}.definite` } } };
+  },
 };

@@ -14,7 +14,17 @@ import { storageTables } from './storage-tables';
 export const TOOL_EVENTS = { rejected: 'tool.rejected' } as const;
 
 /** Motivo de `tool.rejected` (actors[0]). */
-export const TOOL_REJECT = { outOfBounds: 0, outOfReach: 1, noItem: 2, notFlammable: 3, burning: 4 } as const;
+export const TOOL_REJECT = {
+  outOfBounds: 0,
+  outOfReach: 1,
+  noItem: 2,
+  notFlammable: 3,
+  burning: 4,
+  /** La herramienta en mano no hace ese verbo (actors: [motivo, verbo en FARM_VERBS, toolCode]). */
+  wrongTool: 5,
+  /** La herramienta del comando no existe en content. */
+  unknownTool: 6,
+} as const;
 
 type ToolCommand = Extract<Command, { type: 'ignite' | 'lime' }>;
 

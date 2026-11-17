@@ -2,6 +2,11 @@
   "defaultSoil": "meadow",
   "shadeRadius": 1,
   "reach": 1.5,
+  "tools": {
+    "hands": ["plant", "water", "harvest", "pickup", "lime", "ignite"],
+    "shovel": ["till"],
+    "axe": []
+  },
   "rainPerHour": 0.04,
   "evaporation": {
     "spring": 0.012,

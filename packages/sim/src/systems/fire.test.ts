@@ -19,7 +19,7 @@ import { putUnits } from './storage-ops';
 import { TOOL_EVENTS, TOOL_REJECT } from './tool-commands';
 import { updateWeather } from './weather';
 
-const GOLDEN_FIRE = 1802785397;
+const GOLDEN_FIRE = 920718402;
 const MEADOW = TEST_CONTENT.soilOrder.indexOf('meadow');
 const GRAVEL = TEST_CONTENT.soilOrder.indexOf('gravel');
 const WIND_FROM_WEST = 6; // sopla hacia +x
@@ -80,7 +80,7 @@ describe('fire', () => {
         f.growth[i] = 0.5;
       }
     }
-    run.step({ type: 'ignite', x: 1, y: 1 });
+    run.step({ type: 'ignite', x: 1, y: 1, tool: 'hands' });
     run.steps(600);
 
     const burned = run.events.filter((e) => e.type === FIRE_EVENTS.cropBurned);
@@ -100,7 +100,7 @@ describe('fire', () => {
     let upwind = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const run = setup(field(21, 1), 10, 0, seed);
-      run.step({ type: 'ignite', x: 10, y: 0 });
+      run.step({ type: 'ignite', x: 10, y: 0, tool: 'hands' });
       run.steps(400);
       for (let x = 0; x < 21; x++) {
         if ((run.world.fire.ash[x] ?? 0) === 0) continue;
@@ -117,7 +117,7 @@ describe('fire', () => {
     for (let seed = 1; seed <= 5; seed++) {
       const run = setup(field(9, 3), 1, 1, seed);
       for (let y = 0; y < 3; y++) run.world.farm.tilled[y * 9 + 4] = TILLED.yes;
-      run.step({ type: 'ignite', x: 1, y: 1 });
+      run.step({ type: 'ignite', x: 1, y: 1, tool: 'hands' });
       run.steps(600);
       for (let y = 0; y < 3; y++) for (let x = 4; x < 9; x++) expect(run.world.fire.ash[y * 9 + x]).toBe(0);
     }
@@ -127,7 +127,7 @@ describe('fire', () => {
     const ticksToOut = (precip: number): number => {
       const run = setup(field(1, 1), 0, 0);
       run.world.weather.precip = precip;
-      run.step({ type: 'ignite', x: 0, y: 0 });
+      run.step({ type: 'ignite', x: 0, y: 0, tool: 'hands' });
       let t = 1;
       while (run.world.fire.count > 0 && t < 1000) {
         run.step();
@@ -140,10 +140,10 @@ describe('fire', () => {
 
   it('deja ceniza que no arde hasta pasadas ashHours horas', () => {
     const run = setup(field(1, 1), 0, 0);
-    run.step({ type: 'ignite', x: 0, y: 0 });
+    run.step({ type: 'ignite', x: 0, y: 0, tool: 'hands' });
     while (run.world.fire.count > 0) run.step();
     expect(run.world.fire.ash[0]).toBeGreaterThan(0);
-    run.step({ type: 'ignite', x: 0, y: 0 });
+    run.step({ type: 'ignite', x: 0, y: 0, tool: 'hands' });
     expect(run.events.at(-1)?.actors[0]).toBe(TOOL_REJECT.notFlammable);
     run.steps(P.ashHours * TPH + TPH);
     expect(run.world.fire.ash[0]).toBe(0);
@@ -158,7 +158,7 @@ describe('fire', () => {
     m.nodeCount = 1;
     m.spore[5] = 100;
     run.world.fields.spores[0] = 10;
-    run.step({ type: 'ignite', x: 1, y: 1 });
+    run.step({ type: 'ignite', x: 1, y: 1, tool: 'hands' });
     expect(m.nodeCount).toBe(0);
     expect(m.spore[5]).toBe(0);
     expect(run.world.fields.spores[0]).toBeLessThanOrEqual(10 * P.airSporeKeep + 1e-6); // cada casilla que prende en la celda las vuelve a quemar
@@ -169,7 +169,7 @@ describe('fire', () => {
 
   it('suena al prender, alumbra mientras arde y quita la luz al apagarse', () => {
     const run = setup(field(1, 1), 0, 0);
-    run.step({ type: 'ignite', x: 0, y: 0 });
+    run.step({ type: 'ignite', x: 0, y: 0, tool: 'hands' });
     expect(run.world.fields.soundCount).toBe(1);
     run.steps(P.stepTicks);
     expect(run.world.fields.lightCount).toBe(1);
@@ -183,13 +183,13 @@ describe('fire', () => {
       1,
       0,
     );
-    run.step({ type: 'ignite', x: 2, y: 0 });
-    run.step({ type: 'ignite', x: 1, y: 0 });
-    run.step({ type: 'ignite', x: 1, y: 0 });
+    run.step({ type: 'ignite', x: 2, y: 0, tool: 'hands' });
+    run.step({ type: 'ignite', x: 1, y: 0, tool: 'hands' });
+    run.step({ type: 'ignite', x: 1, y: 0, tool: 'hands' });
     run.world.player.x = 0;
     run.world.player.y = 0;
-    run.step({ type: 'ignite', x: 2, y: 0 });
-    run.step({ type: 'ignite', x: 9, y: 0 });
+    run.step({ type: 'ignite', x: 2, y: 0, tool: 'hands' });
+    run.step({ type: 'ignite', x: 9, y: 0, tool: 'hands' });
     const rejects = run.events.filter((e) => e.type === TOOL_EVENTS.rejected).map((e) => e.actors[0]);
     expect(rejects).toEqual([
       TOOL_REJECT.notFlammable,
@@ -199,7 +199,7 @@ describe('fire', () => {
     ]);
     const empty = setup(field(1, 1), 0, 0);
     empty.world.storage.count = 0;
-    empty.step({ type: 'ignite', x: 0, y: 0 });
+    empty.step({ type: 'ignite', x: 0, y: 0, tool: 'hands' });
     expect(empty.events.at(-1)?.actors[0]).toBe(TOOL_REJECT.noItem);
   });
 
@@ -217,7 +217,7 @@ describe('fire', () => {
       return hashWorld(
         runTicks(world, 1000, {
           systems: [updateWeather, updateFarm, updateFire, updateMycelium, updateFields],
-          script: (t) => (t === 0 ? { type: 'ignite', x, y } : null),
+          script: (t) => (t === 0 ? { type: 'ignite', x, y, tool: 'hands' } : null),
         }),
       );
     };

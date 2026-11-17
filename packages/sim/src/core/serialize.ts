@@ -1,4 +1,6 @@
 // Guardado binario little-endian con versión (ADR 0002).
+// v18: igual que v17, pero las labores de tile (till…ignite) de la cola llevan la herramienta al final (str).
+// v17: v16 con el bloque projectiles tras body (ver serialize-projectiles.ts).
 // v16: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
 //     · player (x, y, intentX, intentY) 4×f64
 //     · weather (precip u8 · windDir u8 · seasonEvent u32)
@@ -58,7 +60,7 @@ import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
 export { BODY_BYTES, COMBAT_BYTES };
 
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 const LIFE_BYTES = 5;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
@@ -159,13 +161,13 @@ function readStreams(view: DataView, start: number): { value: RngStates; next: n
   return { value: rng, next: o };
 }
 
-function readCommands(view: DataView, start: number): Read<Command[]> {
+function readCommands(view: DataView, start: number, version: number): Read<Command[]> {
   let o = start;
   const count = view.getUint32(o, true);
   o += 4;
   const commands: Command[] = [];
   for (let i = 0; i < count; i++) {
-    const read = readCommand(view, o);
+    const read = readCommand(view, o, version);
     if (read === null) return { ok: false, reason: `opcode de comando desconocido: ${view.getUint8(o)}` };
     commands.push(read.command);
     o = read.next;
@@ -258,7 +260,7 @@ function readBody(view: DataView, version: number): DeserializeResult {
     o = read.next;
   }
   const rng = readStreams(view, o);
-  const commands = readCommands(view, rng.next);
+  const commands = readCommands(view, rng.next, version);
   if (!commands.ok) return commands;
   if (commands.next !== view.byteLength) return { ok: false, reason: 'bytes sobrantes tras el guardado' };
   return {

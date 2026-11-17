@@ -20,10 +20,11 @@ export type {
   Vendor,
   Weapon,
   CombatConfig,
+  FarmVerb,
   WeatherSeason,
   ZombiesConfig,
 } from '../schemas/index.ts';
-export { SEASONS, WIND_DIRS } from '../schemas/index.ts';
+export { FARM_VERBS, HANDS, SEASONS, WIND_DIRS } from '../schemas/index.ts';
 export { createTranslator, resolveLocale, type TextParams, type Translate } from './i18n.ts';
 export type { CropId } from '../generated/bundle.ts';
 

@@ -98,23 +98,24 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
 
   const act = (): void => {
     const { kind, x, y, place } = action;
+    const tool = chip.weapon;
     switch (kind) {
       case CONTEXT.till:
-        return app.client.send({ type: 'till', x, y });
+        return app.client.send({ type: 'till', x, y, tool });
       case CONTEXT.water:
-        return app.client.send({ type: 'water', x, y });
+        return app.client.send({ type: 'water', x, y, tool });
       case CONTEXT.harvest:
-        return app.client.send({ type: 'harvest', x, y });
+        return app.client.send({ type: 'harvest', x, y, tool });
       case CONTEXT.pickup:
-        return app.client.send({ type: 'pickup', x, y });
+        return app.client.send({ type: 'pickup', x, y, tool });
       case CONTEXT.lime:
-        return app.client.send({ type: 'lime', x, y });
+        return app.client.send({ type: 'lime', x, y, tool });
       case CONTEXT.ignite:
-        return app.client.send({ type: 'ignite', x, y });
+        return app.client.send({ type: 'ignite', x, y, tool });
       case CONTEXT.choose:
-        return show({ kind: 'choose', x, y, choices: action.choices });
+        return show({ kind: 'choose', x, y, choices: action.choices, tool });
       case CONTEXT.plant:
-        return show({ kind: 'plant', x, y });
+        return show({ kind: 'plant', x, y, tool });
       case CONTEXT.sleep:
         return show({ kind: 'dusk' });
       case CONTEXT.whistle:

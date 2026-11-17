@@ -1,4 +1,4 @@
-import { CONTENT } from '@barbecho/content';
+import { CONTENT, FARM_VERBS } from '@barbecho/content';
 import { describe, expect, it } from 'vitest';
 import type { SimEvent } from '../core/events';
 import { FARM_EVENTS, WITHER } from '../systems/farm';
@@ -65,6 +65,11 @@ describe('chronicle', () => {
     }
     samples.push(ev(FIRE_EVENTS.out, [3]), ev(FIRE_EVENTS.cropBurned, [5, 0]));
     for (const reason of Object.values(TOOL_REJECT)) samples.push(ev(TOOL_EVENTS.rejected, [reason]));
+    for (let v = 0; v < FARM_VERBS.length; v++) {
+      for (let code = -1; code < CONTENT.weaponOrder.length; code++) {
+        samples.push(ev(TOOL_EVENTS.rejected, [TOOL_REJECT.wrongTool, v, code]));
+      }
+    }
     for (const reason of Object.values(COMBAT_REJECT)) samples.push(ev(COMBAT_EVENTS.rejected, [reason]));
     samples.push(ev(COMBAT_EVENTS.rose, [2]));
     for (const type of [COMBAT_EVENTS.stunned, COMBAT_EVENTS.downed, COMBAT_EVENTS.killed]) {

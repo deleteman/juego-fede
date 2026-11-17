@@ -4,6 +4,7 @@ import {
   cropSchema,
   farmSchema,
   fieldsSchema,
+  HANDS,
   i18nSchema,
   itemSchema,
   mapSchema,
@@ -103,6 +104,10 @@ export function loadContent(root: string): LoadResult {
         issues.push({ file: 'data/config/combat.json', path: `kit.${k}`, message: 'arma que no existe' });
     });
   }
+  for (const id of Object.keys(farm?.tools ?? {})) {
+    if (id !== HANDS && !(id in weapons))
+      issues.push({ file: 'data/config/farm.json', path: `tools.${id}`, message: 'herramienta que no existe' });
+  }
   const weaponOrder = Object.keys(weapons).sort();
   if (weaponOrder.length > 255) issues.push({ file: 'data/weapons/', path: '', message: 'más de 255 armas' });
   for (const v of Object.values(vendors)) {
@@ -112,7 +117,7 @@ export function loadContent(root: string): LoadResult {
     }
   }
   if (render !== null) {
-    for (const id of combat?.kit ?? []) {
+    for (const id of [HANDS, ...(combat?.kit ?? [])]) {
       if (!(id in render.weaponIcons))
         issues.push({ file: 'data/config/render.json', path: `weaponIcons.${id}`, message: 'arma del kit sin icono' });
     }

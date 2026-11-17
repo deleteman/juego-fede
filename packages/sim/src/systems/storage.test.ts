@@ -13,7 +13,7 @@ import { STORAGE_REJECT } from './storage-commands';
 import { depositOutput, putUnits, STORAGE_EVENTS } from './storage-ops';
 import { shelfLifeDays, storageTables } from './storage-tables';
 
-const GOLDEN_STORAGE = 522568944;
+const GOLDEN_STORAGE = 135340925;
 
 const noRain = (w: WeatherSeason): WeatherSeason => ({ ...w, rainStart: 0, rainStop: 1, windShift: 0 });
 const DRY: SimContent = {
@@ -150,7 +150,7 @@ describe('storage', () => {
     const tile = 2 * DRY.terrain.width + 2;
     putUnits(run.world, run.ctx, 'tomato', 3, 'ground', tile, 1, 1);
     putUnits(run.world, run.ctx, 'wheat', 2, 'ground', tile, 2, 1);
-    run.step(1, { type: 'pickup', x: 2, y: 2 });
+    run.step(1, { type: 'pickup', x: 2, y: 2, tool: 'hands' });
     expect([units(run.world, 'tomato', 'backpack'), units(run.world, 'wheat', 'backpack')]).toEqual([3, 2]);
     expect(units(run.world, 'tomato', 'ground') + units(run.world, 'wheat', 'ground')).toBe(0);
     expect(ofType(run.events, STORAGE_EVENTS.moved)).toHaveLength(2);
@@ -158,7 +158,7 @@ describe('storage', () => {
 
   it('rechaza pickup cuando no hay nada en el suelo del tile', () => {
     const run = setup({ x: 2, y: 2 });
-    run.step(1, { type: 'pickup', x: 2, y: 2 });
+    run.step(1, { type: 'pickup', x: 2, y: 2, tool: 'hands' });
     expect(ofType(run.events, STORAGE_EVENTS.rejected)[0]?.actors[0]).toBe(STORAGE_REJECT.notEnough);
   });
 

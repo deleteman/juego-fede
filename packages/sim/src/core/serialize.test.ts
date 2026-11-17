@@ -26,11 +26,21 @@ const commandArb: fc.Arbitrary<Command> = fc.oneof(
   fc.constant<Command>({ type: 'whistle' }),
   fc.record({ dx: fc.double(), dy: fc.double() }).map(({ dx, dy }): Command => ({ type: 'setMoveIntent', dx, dy })),
   fc
-    .record({ x: fc.integer({ min: -1, max: 0xfffe }), y: fc.integer({ min: -1, max: 0xfffe }) })
-    .map(({ x, y }): Command => ({ type: 'pickup', x, y })),
+    .record({
+      x: fc.integer({ min: -1, max: 0xfffe }),
+      y: fc.integer({ min: -1, max: 0xfffe }),
+      type: fc.constantFrom('till', 'water', 'harvest', 'pickup', 'lime', 'ignite'),
+      tool: fc.stringMatching(/^[a-z-]{0,12}$/),
+    })
+    .map(({ x, y, type, tool }): Command => ({ type, x, y, tool })),
   fc
-    .record({ x: fc.integer({ min: -1, max: 0xfffe }), y: fc.integer({ min: -1, max: 0xfffe }), lime: fc.boolean() })
-    .map(({ x, y, lime }): Command => ({ type: lime ? 'lime' : 'ignite', x, y })),
+    .record({
+      x: fc.integer({ min: 0, max: 0xfffe }),
+      y: fc.integer({ min: 0, max: 0xfffe }),
+      crop: fc.stringMatching(/^[a-z-]{1,12}$/),
+      tool: fc.stringMatching(/^[a-z-]{0,12}$/),
+    })
+    .map(({ x, y, crop, tool }): Command => ({ type: 'plant', x, y, crop, tool })),
   fc
     .record({
       vendor: fc.stringMatching(/^[a-z-]{1,12}$/),

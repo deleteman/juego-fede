@@ -1,7 +1,8 @@
-// Selector del arma del kit, junto al botón contextual: el icono del arma (content render.weaponIcons) sobre
-// un cuadro de inventario, con su nombre pequeño debajo. Rota por `combat.kit` al tocarlo (o con la tecla Q)
-// y da un saltito al cambiar. El arma elegida es estado de la UI y viaja en el comando; la sim decide si sirve.
-import { CONTENT } from '@barbecho/content';
+// Selector de lo que se lleva en la mano, junto al botón contextual: las manos y luego las armas del kit, con su
+// icono (content render.weaponIcons) sobre un cuadro de inventario y el nombre pequeño debajo. Rota al tocarlo
+// (o con la tecla Q) y da un saltito al cambiar. Empieza en las manos. Lo elegido es estado de la UI y viaja en
+// el comando; la sim decide qué verbo admite (farm.tools) y si el arma sirve.
+import { CONTENT, HANDS } from '@barbecho/content';
 import type * as Phaser from 'phaser';
 import type { App } from '../app';
 import { frameOf, SHEET_KEY } from '../render/sheet';
@@ -15,7 +16,7 @@ const SIZE = 40;
 const SLICE = 4;
 
 export type WeaponChip = {
-  /** Id de content del arma elegida. */
+  /** Lo que lleva en la mano: 'hands' o el id de content de un arma del kit. */
   readonly weapon: string;
   /** Frame de la hoja con el icono del arma elegida (para el botón al golpear). */
   readonly icon: number;
@@ -24,14 +25,17 @@ export type WeaponChip = {
   next(): void;
 };
 
-/** Frame del icono de un arma, o -1 si content no le da ninguno. */
+/** Lo que se puede llevar en la mano, en el orden del selector: primero las manos, luego el kit. */
+export const HELD: readonly string[] = [HANDS, ...CONTENT.combat.kit];
+
+/** Frame del icono de un arma (o de las manos), o -1 si content no le da ninguno. */
 export function weaponIcon(id: string): number {
   const ref = CONTENT.render.weaponIcons[id];
   return ref === undefined ? -1 : frameOf(ref);
 }
 
 export function createWeaponChip(scene: Phaser.Scene, app: App, spot: ButtonSpot): WeaponChip {
-  const kit = CONTENT.combat.kit;
+  const kit = HELD;
   const icons = kit.map(weaponIcon);
   let index = 0;
   const cx = spot.x - spot.r - GAP - SIZE / 2;
@@ -62,7 +66,8 @@ export function createWeaponChip(scene: Phaser.Scene, app: App, spot: ButtonSpot
     const frame = icons[index] ?? -1;
     icon.setVisible(frame >= 0);
     if (frame >= 0) icon.setFrame(frame);
-    const key = CONTENT.weapons[kit[index] ?? '']?.nameKey;
+    const id = kit[index] ?? HANDS;
+    const key = id === HANDS ? `weapon.${HANDS}.name` : CONTENT.weapons[id]?.nameKey;
     name.setText(key === undefined ? '' : app.t(key));
   };
   show();

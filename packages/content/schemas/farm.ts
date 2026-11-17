@@ -10,6 +10,12 @@ const perSeason = z.strictObject({ spring: unit, summer: unit, autumn: unit, win
 const factor = z.number().positive().max(10);
 const perLevel = <T extends z.ZodType>(t: T) => z.strictObject({ low: t, medium: t, high: t });
 
+/** Verbos de granja; el orden es estable (la sim y la Crónica los guardan por índice). Solo se añade al final. */
+export const FARM_VERBS = ['till', 'plant', 'water', 'harvest', 'pickup', 'lime', 'ignite'] as const;
+export type FarmVerb = (typeof FARM_VERBS)[number];
+/** Herramienta sin arma: lo que se hace a mano. */
+export const HANDS = 'hands';
+
 export const farmSchema = z
   .strictObject({
     defaultSoil: entityId.describe('Suelo de los tiles de ground vacíos o sin suelo asignado'),
@@ -19,6 +25,13 @@ export const farmSchema = z
       .max(4)
       .describe('Tiles alrededor de la base de un árbol (data/structures, kind tree) que reciben sombra'),
     reach: z.number().positive().max(4).describe('Distancia máxima en tiles del jugador al tile sobre el que actúa'),
+    tools: z
+      .record(entityId, z.array(z.enum(FARM_VERBS)))
+      .refine((t) => HANDS in t, `falta "${HANDS}"`)
+      .describe(
+        'Verbos de granja que admite cada herramienta: "hands" (las manos) o un arma de data/weapons. ' +
+          'Una herramienta que no aparece no hace ninguno',
+      ),
     rainPerHour: unit.describe('Humedad que suma una hora de lluvia'),
     evaporation: perSeason.describe('Humedad que pierde por hora un tile a pleno sol, por estación'),
     shadeEvaporation: unit.describe('Fracción de la evaporación que quita la sombra total (1 = no evapora)'),

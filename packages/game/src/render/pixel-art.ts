@@ -19,6 +19,8 @@ export const PALETTE: Readonly<Record<string, string>> = {
   h: '#fff2b0', // corazón de la llama
   s: '#aab4bc', // acero
   n: '#66707a', // acero en sombra
+  p: '#e3ac80', // piel
+  q: '#b97a52', // piel en sombra
 };
 
 export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
@@ -133,6 +135,25 @@ export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
     'eoyyhhhhhhhhyyoe',
     '.eooyyyyyyyyooe.',
     '..eeeoooooooee..',
+  ],
+  // Manos: palma abierta de frente, cuatro dedos arriba y el pulgar a la izquierda.
+  hands: [
+    '................',
+    '.....d.d.d......',
+    '....dpdpdpd.....',
+    '....dpdpdpdd....',
+    '....dpdpdpdpd...',
+    '....dpdpdpdpd...',
+    '.d..dpppppppd...',
+    'dpd.dpppppppd...',
+    'dppddppppppqd...',
+    '.dpppppppppqd...',
+    '..dpppppppqqd...',
+    '...dpppppqqd....',
+    '....dppppqqd....',
+    '....dppppqd.....',
+    '.....ddddd......',
+    '................',
   ],
   // Hacha: hoja de acero a la izquierda de un mango vertical.
   axe: [

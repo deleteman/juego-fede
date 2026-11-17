@@ -50,15 +50,15 @@ function summerHarvest(toSilo: boolean): { world: World; events: SimEvent[] } {
   const events: SimEvent[] = [];
   const [lo, hi] = CONTENT.farm.waterBands[CONTENT.crops['sunflower']?.water ?? 'low'];
   const queue: Command[] = [
-    { type: 'till', ...plot },
-    { type: 'plant', ...plot, crop: 'sunflower' },
+    { type: 'till', ...plot, tool: 'shovel' },
+    { type: 'plant', ...plot, crop: 'sunflower', tool: 'hands' },
   ];
   let harvested = false;
   while (world.tick < WINTER) {
     const next = queue.shift();
     if (next !== undefined) applyCommand(world, next);
     else if (!harvested && (world.farm.growth[i] ?? 0) >= 1) {
-      applyCommand(world, { type: 'harvest', ...plot });
+      applyCommand(world, { type: 'harvest', ...plot, tool: 'hands' });
       harvested = true;
       if (toSilo)
         queue.push({
@@ -71,7 +71,7 @@ function summerHarvest(toSilo: boolean): { world: World; events: SimEvent[] } {
           y: -1,
         });
     } else if (!harvested && world.tick % HOUR === 0 && (world.farm.moisture[i] ?? 0) < lo + (hi - lo) * 0.2) {
-      applyCommand(world, { type: 'water', ...plot });
+      applyCommand(world, { type: 'water', ...plot, tool: 'hands' });
     }
     tick(world, ctx);
     events.push(...ctx.events);

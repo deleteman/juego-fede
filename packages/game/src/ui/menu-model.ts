@@ -12,12 +12,21 @@ import {
   type SnapshotFrame,
 } from '@barbecho/sim';
 
-/** Menú abierto: un lugar, el selector de cultivo para el tile (x, y) o el del atardecer. */
+/**
+ * Menú abierto: un lugar, el selector de cultivo para el tile (x, y) o el del atardecer.
+ * `tool` es la herramienta en mano al abrirlo: viaja en el comando de la labor elegida.
+ */
 export type OpenMenu =
   | { readonly kind: 'place'; readonly place: Place }
-  | { readonly kind: 'plant'; readonly x: number; readonly y: number }
+  | { readonly kind: 'plant'; readonly x: number; readonly y: number; readonly tool: string }
   /** Varias labores caben en el tile (bits de CHOICE): el jugador elige. */
-  | { readonly kind: 'choose'; readonly x: number; readonly y: number; readonly choices: number }
+  | {
+      readonly kind: 'choose';
+      readonly x: number;
+      readonly y: number;
+      readonly choices: number;
+      readonly tool: string;
+    }
   | { readonly kind: 'dusk' };
 
 /** `command` null y `close` false = fila informativa (no se pulsa). */
@@ -46,7 +55,7 @@ export function buildMenu(open: OpenMenu, frame: Readonly<SnapshotFrame>, conten
 
   if (open.kind === 'plant') {
     for (const crop of cropsInSeason(content, frame.tick)) {
-      row(t(`crop.${crop}.name`), { type: 'plant', x: open.x, y: open.y, crop }, 0, true);
+      row(t(`crop.${crop}.name`), { type: 'plant', x: open.x, y: open.y, crop, tool: open.tool }, 0, true);
     }
     if (rows.length === 0) {
       calendarAt(frame.tick, content.config, cal);
@@ -56,10 +65,10 @@ export function buildMenu(open: OpenMenu, frame: Readonly<SnapshotFrame>, conten
   }
 
   if (open.kind === 'choose') {
-    const { x, y, choices } = open;
-    if ((choices & CHOICE.till) !== 0) row(t('ui.action.till'), { type: 'till', x, y }, 0, true);
-    if ((choices & CHOICE.lime) !== 0) row(t('ui.action.lime'), { type: 'lime', x, y }, 0, true);
-    if ((choices & CHOICE.ignite) !== 0) row(t('ui.action.ignite'), { type: 'ignite', x, y }, 0, true);
+    const { x, y, choices, tool } = open;
+    if ((choices & CHOICE.till) !== 0) row(t('ui.action.till'), { type: 'till', x, y, tool }, 0, true);
+    if ((choices & CHOICE.lime) !== 0) row(t('ui.action.lime'), { type: 'lime', x, y, tool }, 0, true);
+    if ((choices & CHOICE.ignite) !== 0) row(t('ui.action.ignite'), { type: 'ignite', x, y, tool }, 0, true);
     return { title: t('ui.menu.choose'), columns: null, rows };
   }
 

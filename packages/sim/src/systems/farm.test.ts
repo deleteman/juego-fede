@@ -11,7 +11,7 @@ import { FARM_EVENTS, WITHER } from './farm';
 import { REJECT } from './farm-commands';
 import { farmTables } from './farm-tables';
 
-const GOLDEN_FARM = 281182477; // 2.5c1: el agua que no cabe en el suelo queda en charcos
+const GOLDEN_FARM = 855743486; // 2.5c1: el agua que no cabe en el suelo queda en charcos
 
 /** TEST_CONTENT sin lluvia ni viento: la humedad solo depende del suelo, el sol y el riego. */
 const dry = (w: WeatherSeason): WeatherSeason => ({ ...w, rainStart: 0, rainStop: 1, windShift: 0 });
@@ -72,16 +72,16 @@ describe('farm', () => {
       const i = tile.y * CONTENT.terrain.width + tile.x;
       const run = farmAt(tile, season);
       const [lo, hi] = CONTENT.farm.waterBands[crop.water];
-      run.step(1, () => ({ type: 'till', ...tile }));
-      run.step(1, () => ({ type: 'plant', ...tile, crop: id }));
+      run.step(1, () => ({ type: 'till', ...tile, tool: 'shovel' }));
+      run.step(1, () => ({ type: 'plant', ...tile, crop: id, tool: 'hands' }));
       // Riega al empezar cada hora si la humedad baja a la parte baja de su banda; cosecha en cuanto está listo.
       run.step((crop.growthDays + 2) * TPD, (w) =>
         (w.farm.crop[i] ?? 0) === 0
           ? null
           : (w.farm.growth[i] ?? 0) >= 1
-            ? { type: 'harvest', ...tile }
+            ? { type: 'harvest', ...tile, tool: 'hands' }
             : w.tick % HOUR === 0 && (w.farm.moisture[i] ?? 0) < lo + (hi - lo) * 0.2
-              ? { type: 'water', ...tile }
+              ? { type: 'water', ...tile, tool: 'hands' }
               : null,
       );
       const [ready] = ofType(run.events, FARM_EVENTS.ready);
@@ -98,8 +98,8 @@ describe('farm', () => {
     it(`${id}: se seca cuando nadie lo riega y no llueve`, () => {
       const tile = sunnyTile();
       const run = farmAt(tile, season);
-      run.step(1, () => ({ type: 'till', ...tile }));
-      run.step(1, () => ({ type: 'plant', ...tile, crop: id }));
+      run.step(1, () => ({ type: 'till', ...tile, tool: 'shovel' }));
+      run.step(1, () => ({ type: 'plant', ...tile, crop: id, tool: 'hands' }));
       run.step(Math.min(DPS - 1, 8) * TPD);
       const [withered] = ofType(run.events, FARM_EVENTS.withered);
       expect(withered?.actors[2]).toBe(WITHER.drought);
@@ -112,8 +112,8 @@ describe('farm', () => {
     const tile = sunnyTile();
     const run = farmAt(tile, SEASON_INDEX.summer);
     run.step((DPS - 1) * TPD); // último día del verano
-    run.step(1, () => ({ type: 'till', ...tile }));
-    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato' }));
+    run.step(1, () => ({ type: 'till', ...tile, tool: 'shovel' }));
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato', tool: 'hands' }));
     run.step(TPD);
     const [withered] = ofType(run.events, FARM_EVENTS.withered);
     const seasons = ofType(run.events, 'season.start');
@@ -127,8 +127,8 @@ describe('farm', () => {
     const ripeDays = CONTENT.crops['sunflower']?.ripeDays ?? 0;
     const hoursFor = (season: number): number => {
       const run = farmAt(tile, season);
-      run.step(1, () => ({ type: 'till', ...tile }));
-      run.step(1, () => ({ type: 'plant', ...tile, crop: 'sunflower' }));
+      run.step(1, () => ({ type: 'till', ...tile, tool: 'shovel' }));
+      run.step(1, () => ({ type: 'plant', ...tile, crop: 'sunflower', tool: 'hands' }));
       run.world.farm.growth[i] = 1; // ya listo
       run.step(Math.ceil(ripeDays * 4) * TPD);
       const [rot] = ofType(run.events, FARM_EVENTS.withered);
@@ -146,10 +146,10 @@ describe('farm', () => {
     const tile = sunnyTile();
     const i = tile.y * CONTENT.terrain.width + tile.x;
     const run = farmAt(tile, SEASON_INDEX.summer);
-    run.step(1, () => ({ type: 'till', ...tile }));
-    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato' }));
+    run.step(1, () => ({ type: 'till', ...tile, tool: 'shovel' }));
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato', tool: 'hands' }));
     run.world.farm.growth[i] = 1.4; // le queda 0,6
-    run.step(1, () => ({ type: 'harvest', ...tile }));
+    run.step(1, () => ({ type: 'harvest', ...tile, tool: 'hands' }));
     const s = run.world.storage;
     expect(s.count).toBe(1);
     expect(s.freshness[0]).toBeCloseTo(0.6, 2);
@@ -160,15 +160,15 @@ describe('farm', () => {
     const i = tile.y * CONTENT.terrain.width + tile.x;
     const run = farmAt(tile, SEASON_INDEX.summer);
     run.step((DPS - 1) * TPD);
-    run.step(1, () => ({ type: 'till', ...tile }));
-    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato' }));
+    run.step(1, () => ({ type: 'till', ...tile, tool: 'shovel' }));
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato', tool: 'hands' }));
     run.step(TPD);
     expect(run.world.farm.tilled[i]).toBe(2);
-    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato' }));
-    run.step(1, () => ({ type: 'water', ...tile }));
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato', tool: 'hands' }));
+    run.step(1, () => ({ type: 'water', ...tile, tool: 'hands' }));
     const rejected = ofType(run.events, FARM_EVENTS.rejected).map((e) => e.actors[0]);
     expect(rejected).toEqual([REJECT.notTilled, REJECT.notTilled]);
-    run.step(1, () => ({ type: 'till', ...tile }));
+    run.step(1, () => ({ type: 'till', ...tile, tool: 'shovel' }));
     expect(run.world.farm.tilled[i]).toBe(1);
     expect(ofType(run.events, FARM_EVENTS.tilled).map((e) => e.actors[1])).toEqual([0, 1]);
   });
@@ -177,14 +177,14 @@ describe('farm', () => {
     const tile = sunnyTile();
     const run = farmAt(tile, SEASON_INDEX.spring);
     const reasons = (): number[] => ofType(run.events, FARM_EVENTS.rejected).map((e) => e.actors[0] ?? -1);
-    run.step(1, () => ({ type: 'plant', ...tile, crop: 'wheat' }));
-    run.step(1, () => ({ type: 'till', x: tile.x + 3, y: tile.y }));
-    run.step(1, () => ({ type: 'till', x: -1, y: 0 }));
-    run.step(1, () => ({ type: 'till', ...tile }));
-    run.step(1, () => ({ type: 'till', ...tile }));
-    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato' }));
-    run.step(1, () => ({ type: 'plant', ...tile, crop: 'banana' }));
-    run.step(1, () => ({ type: 'harvest', ...tile }));
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'wheat', tool: 'hands' }));
+    run.step(1, () => ({ type: 'till', x: tile.x + 3, y: tile.y, tool: 'shovel' }));
+    run.step(1, () => ({ type: 'till', x: -1, y: 0, tool: 'shovel' }));
+    run.step(1, () => ({ type: 'till', ...tile, tool: 'shovel' }));
+    run.step(1, () => ({ type: 'till', ...tile, tool: 'shovel' }));
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato', tool: 'hands' }));
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'banana', tool: 'hands' }));
+    run.step(1, () => ({ type: 'harvest', ...tile, tool: 'hands' }));
     expect(reasons()).toEqual([
       REJECT.notTilled,
       REJECT.outOfReach,
@@ -201,7 +201,7 @@ describe('farm', () => {
     const run = farmAt(tile, SEASON_INDEX.spring);
     const m = run.world.mycelium;
     m.nodeTile[m.nodeCount++] = tile.y * run.world.farm.width + tile.x;
-    run.step(1, () => ({ type: 'till', ...tile }));
+    run.step(1, () => ({ type: 'till', ...tile, tool: 'shovel' }));
     expect(ofType(run.events, FARM_EVENTS.rejected).map((e) => e.actors[0])).toEqual([REJECT.node]);
   });
 
@@ -224,17 +224,17 @@ describe('farm', () => {
     expect(i).toBeGreaterThanOrEqual(0);
     const tile = { x: i % width, y: Math.floor(i / width) };
     const run = farmAt(tile, SEASON_INDEX.summer);
-    run.step(1, () => ({ type: 'till', ...tile }));
-    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato' }));
-    run.step(2 * TPD, (w) => (w.tick % HOUR === 0 ? { type: 'water', ...tile } : null));
+    run.step(1, () => ({ type: 'till', ...tile, tool: 'shovel' }));
+    run.step(1, () => ({ type: 'plant', ...tile, crop: 'tomato', tool: 'hands' }));
+    run.step(2 * TPD, (w) => (w.tick % HOUR === 0 ? { type: 'water', ...tile, tool: 'hands' } : null));
     expect(run.world.farm.growth[i]).toBe(0);
   });
 
   it('mantiene la humedad en [0, 1] cuando llueve y se riega sin parar', () => {
     const tile = sunnyTile();
     const run = farmAt(tile);
-    run.step(1, () => ({ type: 'till', ...tile }));
-    run.step(3 * TPD, () => ({ type: 'water', ...tile }));
+    run.step(1, () => ({ type: 'till', ...tile, tool: 'shovel' }));
+    run.step(3 * TPD, () => ({ type: 'water', ...tile, tool: 'hands' }));
     for (const m of run.world.farm.moisture) expect(m >= 0 && m <= 1).toBe(true);
   });
 
@@ -242,9 +242,9 @@ describe('farm', () => {
     const once = (): number => {
       const tile = sunnyTile();
       const run = farmAt(tile);
-      run.step(1, () => ({ type: 'till', ...tile }));
-      run.step(1, () => ({ type: 'plant', ...tile, crop: 'wheat' }));
-      run.step(998, (w) => (w.tick % 50 === 0 ? { type: 'water', ...tile } : null));
+      run.step(1, () => ({ type: 'till', ...tile, tool: 'shovel' }));
+      run.step(1, () => ({ type: 'plant', ...tile, crop: 'wheat', tool: 'hands' }));
+      run.step(998, (w) => (w.tick % 50 === 0 ? { type: 'water', ...tile, tool: 'hands' } : null));
       return hashWorld(run.world);
     };
     expect(once()).toBe(once());

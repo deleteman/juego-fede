@@ -1,11 +1,12 @@
 // Acción contextual: qué haría el botón grande sobre el tile al que mira el jugador. Pura y sin asignaciones;
 // corre en el hilo principal sobre el snapshot, pero las reglas viven aquí (la sim igualmente valida el comando).
-import type { Content } from '@barbecho/content';
+import { HANDS, type Content } from '@barbecho/content';
 import { calendarAt, createCalendar } from './calendar';
 import { FARM_FLAG, GROUND_FLAG, NODE_CROP, PLAYER_FLAG, SNAP_FLAG, type SnapshotFrame } from './snapshot';
 import { farmTables } from '../systems/farm-tables';
 import { fireTables } from '../systems/fire-tables';
 import { storageTables } from '../systems/storage-tables';
+import { verbBit, verbMask } from '../systems/tool-verbs';
 
 export const CONTEXT = {
   none: 0,
@@ -21,7 +22,7 @@ export const CONTEXT = {
   ignite: 10,
   /** Caben varias de CHOICE en el tile: el botón abre un menú para elegir. */
   choose: 11,
-  /** Hay un zombie al alcance del arma cuerpo a cuerpo elegida: golpear hacia (x, y). */
+  /** Hay un zombie al alcance del arma cuerpo a cuerpo en mano: golpear hacia (x, y). */
   attack: 12,
   /** Un zombie tiene agarrado al jugador: forcejear. */
   struggle: 13,
@@ -114,6 +115,14 @@ function zombieWithin(frame: Readonly<SnapshotFrame>, reach: number): boolean {
   return false;
 }
 
+const PICKUP = verbBit('pickup');
+const HARVEST = verbBit('harvest');
+const WATER = verbBit('water');
+const PLANT = verbBit('plant');
+const TILL = verbBit('till');
+const LIME = verbBit('lime');
+const IGNITE = verbBit('ignite');
+
 const KIND_OF_CHOICE: readonly ContextKind[] = [
   CONTEXT.none,
   CONTEXT.till,
@@ -136,7 +145,9 @@ function set(out: ContextAction, kind: ContextKind, x: number, y: number, place:
  * (recoger, cosechar, regar, sembrar) o, en suelo vacío o un nodo, lo que quepa entre labrar, encalar (con cal)
  * y prender (con cerillas, si arde): una sola se hace, varias se eligen; si no hay ninguna, el lugar más cercano al alcance;
  * y sin nada de eso, de noche refugiarse y de día silbar (cualquier cosa que suene es una herramienta).
- * Antes que todo eso: agarrado, forcejear; con un arma cuerpo a cuerpo (`weapon`) y un zombie a su alcance, golpear.
+ * Antes que todo eso: agarrado, forcejear; con un arma cuerpo a cuerpo en mano y un zombie a su alcance, golpear.
+ * Solo se ofrecen las labores que admite la herramienta en mano (`tool`, content farm.tools); si el estado del tile
+ * pide una que no admite, ese tile no ofrece nada y se pasa al lugar cercano, a dormir o a silbar.
  */
 export function contextAction(
   frame: Readonly<SnapshotFrame>,
@@ -144,11 +155,11 @@ export function contextAction(
   tx: number,
   ty: number,
   out: ContextAction,
-  weapon = '',
+  tool: string = HANDS,
 ): ContextAction {
   if ((frame.flags & SNAP_FLAG.sleeping) !== 0) return set(out, CONTEXT.none, -1, -1, null);
   if ((frame.playerFlags & PLAYER_FLAG.grabbed) !== 0) return set(out, CONTEXT.struggle, -1, -1, null);
-  const w = content.weapons[weapon];
+  const w = content.weapons[tool];
   if (w?.delivery === 'melee' && zombieWithin(frame, w.reachTiles)) return set(out, CONTEXT.attack, tx, ty, null);
   const { places } = tables(content);
   for (const p of places) if (p.x === tx && p.y === ty) return set(out, CONTEXT.open, tx, ty, p);
@@ -157,26 +168,35 @@ export function contextAction(
   const px = frame.playerX;
   const py = frame.playerY;
   const inside = tx >= 0 && ty >= 0 && tx < frame.width && ty < frame.height;
-  if (inside && Math.hypot(px - tx, py - ty) <= reach) {
+  const verbs = verbMask(content, tool);
+  if (inside && verbs !== 0 && Math.hypot(px - tx, py - ty) <= reach) {
     const i = ty * frame.width + tx;
     const flags = frame.farmFlags[i] ?? 0;
     const crop = frame.farmCrop[i] ?? 0;
-    if ((flags & FARM_FLAG.pile) !== 0) return set(out, CONTEXT.pickup, tx, ty, null);
     const node = crop === NODE_CROP;
-    if (!node) {
-      if (crop !== 0 && (flags & FARM_FLAG.stageMask) === 3) return set(out, CONTEXT.harvest, tx, ty, null);
-      if (crop !== 0) return set(out, CONTEXT.water, tx, ty, null);
-      if ((flags & FARM_FLAG.tilled) !== 0) return set(out, CONTEXT.plant, tx, ty, null);
+    // Lo que pide el tile por su estado; si la herramienta no lo admite, el tile no ofrece nada (ni lo de debajo).
+    let busy = false;
+    if ((flags & FARM_FLAG.pile) !== 0) {
+      if ((verbs & PICKUP) !== 0) return set(out, CONTEXT.pickup, tx, ty, null);
+      busy = true;
+    } else if (!node && crop !== 0) {
+      const ripe = (flags & FARM_FLAG.stageMask) === 3;
+      if (ripe && (verbs & HARVEST) !== 0) return set(out, CONTEXT.harvest, tx, ty, null);
+      if (!ripe && (verbs & WATER) !== 0) return set(out, CONTEXT.water, tx, ty, null);
+      busy = true;
+    } else if (!node && (flags & FARM_FLAG.tilled) !== 0) {
+      if ((verbs & PLANT) !== 0) return set(out, CONTEXT.plant, tx, ty, null);
+      busy = true;
     }
     // Suelo sin labrar (o los restos marchitos) o un nodo: un nodo no se labra, pero se encala o se quema.
     const t = tables(content);
     const ground = frame.ground[i] ?? 0;
     let choices = 0;
-    if (!node && farmTables(content).tillable[i] === 1) choices |= CHOICE.till;
-    if (carries(frame, t.limeItem)) choices |= CHOICE.lime;
+    if (!busy && !node && (verbs & TILL) !== 0 && farmTables(content).tillable[i] === 1) choices |= CHOICE.till;
+    if (!busy && (verbs & LIME) !== 0 && carries(frame, t.limeItem)) choices |= CHOICE.lime;
     const burnable = (flags & FARM_FLAG.withered) !== 0 || (fireTables(content).staticFuel[i] ?? 0) > 0;
-    if (burnable && (ground & (GROUND_FLAG.burning | GROUND_FLAG.ash)) === 0 && carries(frame, t.fireItem))
-      choices |= CHOICE.ignite;
+    const lit = (ground & (GROUND_FLAG.burning | GROUND_FLAG.ash)) !== 0;
+    if (!busy && (verbs & IGNITE) !== 0 && burnable && !lit && carries(frame, t.fireItem)) choices |= CHOICE.ignite;
     if (choices !== 0) {
       set(out, KIND_OF_CHOICE[choices] ?? CONTEXT.choose, tx, ty, null);
       out.choices = choices;

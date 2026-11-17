@@ -26,12 +26,13 @@ const T = farmTables(TEST_CONTENT).tillable.findIndex((v, i) => v === 1 && i % W
 const TX = T % W;
 const TY = Math.floor(T / W);
 
-function actionAt(world: World, tx = TX, ty = TY, weapon = ''): ReturnType<typeof createContextAction> {
+/** `tool` es lo que lleva en la mano: por defecto, las manos. */
+function actionAt(world: World, tx = TX, ty = TY, tool = 'hands'): ReturnType<typeof createContextAction> {
   const buf = new ArrayBuffer(snapshotBytes(W, H));
   writeSnapshot(world, TEST_CONTENT, buf);
   const frame = createFrame(W, H);
   readSnapshot(buf, frame);
-  return contextAction(frame, TEST_CONTENT, tx, ty, createContextAction(), weapon);
+  return contextAction(frame, TEST_CONTENT, tx, ty, createContextAction(), tool);
 }
 
 /** Mediodía: de madrugada, sin nada que hacer, la acción sería refugiarse. */
@@ -39,9 +40,14 @@ const NOON = TEST_CONTENT.config.ticksPerDay / 2;
 const nextTo = (): World => worldWith({ tick: NOON, player: { x: TX - 1, y: TY } });
 
 describe('contextAction', () => {
-  it('propone labrar un tile labrable al alcance', () => {
+  it('propone labrar un tile labrable al alcance cuando lleva la pala', () => {
     expect(T).toBeGreaterThan(0);
-    expect(actionAt(nextTo())).toMatchObject({ kind: CONTEXT.till, x: TX, y: TY });
+    expect(actionAt(nextTo(), TX, TY, 'shovel')).toMatchObject({ kind: CONTEXT.till, x: TX, y: TY });
+  });
+
+  it('no propone labrar cuando lleva las manos, el hacha o un arma a distancia', () => {
+    for (const tool of ['hands', 'axe', 'slingshot', 'firecracker', 'nada'])
+      expect(actionAt(nextTo(), TX, TY, tool).kind, tool).toBe(CONTEXT.whistle);
   });
 
   it('propone silbar de día cuando el tile queda fuera del alcance y no hay lugares cerca', () => {
@@ -59,19 +65,32 @@ describe('contextAction', () => {
     expect(actionAt(world).kind).toBe(CONTEXT.harvest);
   });
 
+  it('no propone sembrar, regar ni cosechar cuando lleva la pala, y tampoco labrar lo ya labrado', () => {
+    const world = nextTo();
+    world.farm.tilled[T] = 1;
+    expect(actionAt(world, TX, TY, 'shovel').kind).toBe(CONTEXT.whistle);
+    world.farm.crop[T] = cropSlot(world.farm, 'wheat');
+    world.farm.growth[T] = 0.4;
+    expect(actionAt(world, TX, TY, 'shovel').kind).toBe(CONTEXT.whistle);
+    world.farm.growth[T] = 1;
+    expect(actionAt(world, TX, TY, 'axe').kind).toBe(CONTEXT.whistle);
+  });
+
   it('no propone labor sobre un nodo de micelio', () => {
     const world = nextTo();
     world.mycelium.nodeTile[world.mycelium.nodeCount++] = T;
     expect(actionAt(world).kind).toBe(CONTEXT.whistle);
   });
 
-  it('labra directamente sin herramientas y ofrece elegir cuando además lleva cal o cerillas', () => {
+  it('con la pala solo labra aunque lleve cal o cerillas; a mano encala, prende o elige entre las dos', () => {
     const world = nextTo();
     const ctx = createCtx(world, TEST_CONTENT);
     putUnits(world, ctx, 'lime', 1, 'backpack', NO_TILE, 1, 1);
-    expect(actionAt(world)).toMatchObject({ kind: CONTEXT.choose, choices: CHOICE.till | CHOICE.lime });
+    expect(actionAt(world, TX, TY, 'shovel')).toMatchObject({ kind: CONTEXT.till, choices: CHOICE.till });
+    expect(actionAt(world)).toMatchObject({ kind: CONTEXT.lime, choices: CHOICE.lime });
     putUnits(world, ctx, 'matches', 1, 'backpack', NO_TILE, 1, 1);
-    expect(actionAt(world).choices).toBe(CHOICE.till | CHOICE.lime | CHOICE.ignite);
+    expect(actionAt(world)).toMatchObject({ kind: CONTEXT.choose, choices: CHOICE.lime | CHOICE.ignite });
+    expect(actionAt(world, TX, TY, 'shovel').choices).toBe(CHOICE.till);
   });
 
   it('en un nodo encala o prende directamente con una sola herramienta y elige con las dos', () => {
@@ -99,6 +118,8 @@ describe('contextAction', () => {
     const world = nextTo();
     putUnits(world, createCtx(world, TEST_CONTENT), 'wheat', 2, 'ground', T, 1, 1);
     expect(actionAt(world).kind).toBe(CONTEXT.pickup);
+    // Con la pala no se recoge, y el montón tapa el labrado.
+    expect(actionAt(world, TX, TY, 'shovel').kind).toBe(CONTEXT.whistle);
   });
 
   it('abre el lugar cuando se apunta a su tile o, sin labor posible, el más cercano al alcance', () => {
@@ -113,7 +134,8 @@ describe('contextAction', () => {
     const { ticksPerDay, duskHour } = TEST_CONTENT.config;
     const world = worldWith({ tick: Math.round((duskHour / 24) * ticksPerDay), player: { x: TX - 1, y: TY } });
     expect(actionAt(world, TX + 3, TY).kind).toBe(CONTEXT.sleep);
-    expect(actionAt(world).kind).toBe(CONTEXT.till);
+    expect(actionAt(world, TX, TY, 'shovel').kind).toBe(CONTEXT.till);
+    expect(actionAt(world).kind).toBe(CONTEXT.sleep);
   });
 
   it('no propone nada mientras el jugador duerme', () => {
@@ -126,9 +148,9 @@ describe('contextAction', () => {
     const reach = TEST_CONTENT.weapons['shovel']?.reachTiles ?? 0;
     const world = worldWith({ tick: NOON, player: { x: TX - 1, y: TY }, zombies: [[TX - 1 + reach - 0.1, TY]] });
     expect(actionAt(world, TX, TY, 'shovel')).toMatchObject({ kind: CONTEXT.attack, x: TX, y: TY });
-    // Sin arma, a distancia o con el zombie fuera de alcance, la labor de siempre.
-    expect(actionAt(world).kind).toBe(CONTEXT.till);
-    expect(actionAt(world, TX, TY, 'slingshot').kind).toBe(CONTEXT.till);
+    // A mano o con un arma a distancia no se golpea: lo que admita la herramienta (aquí, nada) o silbar.
+    expect(actionAt(world).kind).toBe(CONTEXT.whistle);
+    expect(actionAt(world, TX, TY, 'slingshot').kind).toBe(CONTEXT.whistle);
     world.zombies.agents.x[0] = TX - 1 + reach + 0.5;
     expect(actionAt(world, TX, TY, 'shovel').kind).toBe(CONTEXT.till);
   });

@@ -64,14 +64,14 @@ describe('menu-model', () => {
 
   it('ofrece solo las labores que caben en el tile y cierra al elegir', () => {
     const m = buildMenu(
-      { kind: 'choose', x: 2, y: 5, choices: CHOICE.lime | CHOICE.ignite },
+      { kind: 'choose', x: 2, y: 5, choices: CHOICE.lime | CHOICE.ignite, tool: 'hands' },
       frameWith([]),
       CONTENT,
       t,
     );
     expect(m.rows.map((r) => r.command)).toEqual([
-      { type: 'lime', x: 2, y: 5 },
-      { type: 'ignite', x: 2, y: 5 },
+      { type: 'lime', x: 2, y: 5, tool: 'hands' },
+      { type: 'ignite', x: 2, y: 5, tool: 'hands' },
     ]);
     expect(m.rows.every((r) => r.close)).toBe(true);
   });
@@ -83,11 +83,11 @@ describe('menu-model', () => {
   });
 
   it('ofrece sembrar solo lo de la estación y cierra al elegir', () => {
-    const m = buildMenu({ kind: 'plant', x: 3, y: 4 }, frameWith([]), CONTENT, t);
+    const m = buildMenu({ kind: 'plant', x: 3, y: 4, tool: 'hands' }, frameWith([]), CONTENT, t);
     expect(m.rows.length).toBeGreaterThan(0);
     for (const r of m.rows) {
       expect(r.close).toBe(true);
-      expect(r.command).toMatchObject({ type: 'plant', x: 3, y: 4 });
+      expect(r.command).toMatchObject({ type: 'plant', x: 3, y: 4, tool: 'hands' });
     }
   });
 

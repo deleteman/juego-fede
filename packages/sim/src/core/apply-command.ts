@@ -7,6 +7,7 @@ import { applyDodge } from '../systems/combat-dodge';
 import { applyThrow } from '../systems/combat-throw';
 import { applyStruggle } from '../systems/grab';
 import { applyIgnite, applyLime } from '../systems/tool-commands';
+import { checkTool } from '../systems/tool-verbs';
 import { applySleep } from '../systems/rest';
 import { applyMove, applyPickup } from '../systems/storage-commands';
 import { applyWhistle } from '../systems/whistle';
@@ -15,6 +16,8 @@ import type { World } from '../world/world';
 import type { Command } from './commands';
 
 export function applyQueued(world: World, command: Command, ctx: TickCtx): void {
+  // La herramienta en mano decide el verbo: lo que no admite se rechaza antes de mirar el tile.
+  if ('tool' in command && !checkTool(ctx, command.tool, command.type)) return;
   switch (command.type) {
     case 'noop':
       return;

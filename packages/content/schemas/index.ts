@@ -24,7 +24,7 @@ import type { TextTable } from './text.ts';
 import type { WeatherSeason } from './weather.ts';
 
 export { cropSchema, type Crop } from './crop.ts';
-export { farmSchema, type FarmConfig } from './farm.ts';
+export { farmSchema, FARM_VERBS, HANDS, type FarmConfig, type FarmVerb } from './farm.ts';
 export { mapSchema, isTileLayer, type TiledMap, type TiledTileLayer } from './map.ts';
 export { soilSchema, type Soil } from './soil.ts';
 export { itemSchema, ITEM_KINDS, type Item } from './item.ts';
