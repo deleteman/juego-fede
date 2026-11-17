@@ -8,6 +8,7 @@ import { createFields, type Fields } from './fields';
 import { createFire, type Fire } from './fire';
 import { createMycelium, type Mycelium } from './mycelium';
 import { createProcessing, type Processing } from './processing';
+import { createProjectiles, type Projectiles } from './projectiles';
 import { createStorage, type Storage } from './storage';
 import { createZombies, type Zombies } from './zombies';
 
@@ -80,6 +81,8 @@ export type World = {
   readonly mycelium: Mycelium;
   /** Casillas ardiendo y ceniza. */
   readonly fire: Fire;
+  /** Piedras y petardos en vuelo (projectiles.ts). */
+  readonly projectiles: Projectiles;
   readonly rng: RngStates;
   /** Comandos pendientes; se vacía al inicio de cada tick. */
   readonly commands: Command[];
@@ -136,6 +139,7 @@ export function createWorld(
     zombies: createZombies(content),
     mycelium: createMycelium(content),
     fire: createFire(content),
+    projectiles: createProjectiles(content),
     rng: new Map(),
     commands: [],
   };

@@ -1,5 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { projectilesBytes } from './serialize-projectiles';
 import { TEST_CONTENT, worldWith } from '../../tests/builders';
 import { createCtx } from '../tick';
 import { createMycelium, emptyMycelium } from '../world/mycelium';
@@ -60,7 +61,12 @@ describe('serialize-mycelium', () => {
     const full = serialize(world);
     // v10 tampoco tenía el bloque fire: se quitan los dos, que van seguidos.
     const bytes =
-      myceliumBytes(world.mycelium) + fireBytes(world.fire) + waterBytes(world.farm) + COMBAT_BYTES + BODY_BYTES;
+      myceliumBytes(world.mycelium) +
+      fireBytes(world.fire) +
+      waterBytes(world.farm) +
+      COMBAT_BYTES +
+      BODY_BYTES +
+      projectilesBytes(world.projectiles);
     // Tras el bloque fire solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
     const at = full.byteLength - 2 - 4 - bytes;
     const src = new Uint8Array(full);

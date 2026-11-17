@@ -4,6 +4,7 @@ import { createEmitter, type Emit, type SimEvent } from './core/events';
 import { createRng, type Rng } from './core/rng';
 import { updateCombat } from './systems/combat';
 import { updateMovement } from './systems/movement';
+import { updateProjectiles } from './systems/projectiles';
 import { updateProcessing } from './systems/processing';
 import { updateRest } from './systems/rest';
 import { updateFarm } from './systems/farm';
@@ -21,6 +22,7 @@ import type { Content } from '@barbecho/content';
 import { ensureFarm } from './world/farm';
 import { ensureFields } from './world/fields';
 import { ensureFire } from './world/fire';
+import { ensureProjectiles } from './world/projectiles';
 import { ensureMycelium } from './world/mycelium';
 import { ensureStorage } from './world/storage';
 import { ensureZombies } from './world/zombies';
@@ -45,6 +47,7 @@ export type System = (world: World, ctx: TickCtx) => void;
 export const SYSTEMS: readonly System[] = [
   updateMovement, // primero: el resto lee la posición ya actualizada
   updateCombat, // tras movement: el que se levanta va a donde está el jugador ya movido; antes de zombies, que lo mueven
+  updateProjectiles, // tras combat: lo que cae aturde sin que el levantarse de este tick lo deshaga; antes de fields, que propaga su ruido
   updateWeather, // antes que farm/fields/zombies (cuando lleguen): leen la lluvia y el viento de este tick
   updateRest, // tras weather: despierta en el tick del amanecer, el mismo en que se emite day.dawn
   updateFarm, // tras weather: la lluvia de esta hora moja antes de evaluar el crecimiento
@@ -73,6 +76,7 @@ export function createCtx(world: World, content: SimContent, options: CtxOptions
   ensureZombies(world.zombies, content); // y a los zombies (v < 9)
   ensureMycelium(world.mycelium, content); // y al micelio (v < 11)
   ensureFire(world.fire, content); // y al fuego (v < 12)
+  ensureProjectiles(world.projectiles, content); // y a los proyectiles (v < 17)
   return {
     world,
     rng: createRng(world.seed, world.rng),

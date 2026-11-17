@@ -3,7 +3,16 @@
 // (arma, tile); qué pasó lo decidió la sim.
 import { COMBAT_EVENTS, GRAB_EVENTS, type SimEvent } from '@barbecho/sim';
 
-export const CFX = { stunned: 0, downed: 1, killed: 2, dodged: 3, grabbed: 4, released: 5, bitten: 6 } as const;
+export const CFX = {
+  stunned: 0,
+  downed: 1,
+  killed: 2,
+  dodged: 3,
+  grabbed: 4,
+  released: 5,
+  bitten: 6,
+  landed: 7,
+} as const;
 export type CombatFxKind = (typeof CFX)[keyof typeof CFX];
 
 /** Sin tile en el evento (soltarse): el efecto va donde esté el jugador. */
@@ -24,6 +33,11 @@ export function decodeCombat(e: Readonly<SimEvent>, out: CombatEntry): boolean {
         e.type === COMBAT_EVENTS.stunned ? CFX.stunned : e.type === COMBAT_EVENTS.downed ? CFX.downed : CFX.killed;
       out.weapon = a[0] ?? NO_WEAPON;
       out.tile = a[2] ?? AT_PLAYER;
+      return true;
+    case COMBAT_EVENTS.landed:
+      out.kind = CFX.landed;
+      out.weapon = a[0] ?? NO_WEAPON;
+      out.tile = a[1] ?? AT_PLAYER;
       return true;
     case COMBAT_EVENTS.dodged:
       out.kind = CFX.dodged;

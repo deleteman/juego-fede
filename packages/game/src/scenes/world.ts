@@ -7,6 +7,7 @@ import { createFarmView, type FarmView } from '../render/farm-view';
 import { createCombatFx, type CombatFx } from '../render/fx/combat-fx';
 import { createGroundFx, type GroundFx } from '../render/fx/ground-fx';
 import { createPlayerFx, type PlayerFx } from '../render/fx/player-fx';
+import { createProjectileFx, type ProjectileFx } from '../render/fx/projectile-fx';
 import { createWaterFx, type WaterFx } from '../render/fx/water-fx';
 import { createShadows, createSpriteShadow, type ShadowCaster } from '../render/shadows';
 import { frameOf, SHEET_KEY } from '../render/sheet';
@@ -23,6 +24,8 @@ const DEPTH = {
   crops: 0.5,
   /** Ondas y huellas en el agua: sobre los charcos (crops + 0.04), bajo los cultivos y los muebles. */
   water: 0.545,
+  /** Marcas chamuscadas en el suelo: sobre el agua, bajo las sombras. */
+  scorch: 0.55,
   /** Sombras proyectadas (objetos y jugador): sobre el suelo y los cultivos, bajo los objetos. */
   shadows: 0.9,
   objects: 1,
@@ -54,6 +57,7 @@ export class WorldScene extends Phaser.Scene {
   private water!: WaterFx;
   private combat!: CombatFx;
   private playerFx!: PlayerFx;
+  private projectiles!: ProjectileFx;
   /** Posición del jugador sin efectos (px); playerFx le suma temblor, empujón y cojera. */
   private playerX = TILE / 2;
   private playerY = TILE / 2;
@@ -78,7 +82,8 @@ export class WorldScene extends Phaser.Scene {
     this.agents = createAgentsView(this, DEPTH.agents);
     this.weather = createWeatherView(this, CONTENT, DEPTH.sky);
     this.fx = createGroundFx(this, CONTENT.terrain.width, CONTENT.terrain.height, DEPTH.fx);
-    this.combat = createCombatFx(this, DEPTH.fx);
+    this.combat = createCombatFx(this, DEPTH.fx, DEPTH.scorch);
+    this.projectiles = createProjectileFx(this, DEPTH.fx, DEPTH.shadows);
     this.playerFx = createPlayerFx(this, DEPTH.fx);
     createShadows(this, map, pack, this.placeBuildings(), DEPTH.shadows);
     this.playerShadow = createSpriteShadow(this, frameOf(CONTENT.render.player), DEPTH.shadows);
@@ -159,9 +164,10 @@ export class WorldScene extends Phaser.Scene {
       this.water.onSnapshot(latest);
       this.playerFx.onSnapshot(latest);
     }
-    this.combat.drain(this.app.combat, this.playerX, this.playerY, this.playerFx);
+    this.combat.drain(this.app.combat, this.playerX, this.playerY, this.playerFx, this.projectiles);
     this.playerFx.apply(this.player, this.playerX, this.playerY, delta);
-    this.combat.update(delta);
+    this.combat.update(delta, this.frame.tick);
+    this.projectiles.draw(latest.projectiles, this.frame.tick);
     this.fx.update(delta);
     this.water.update(delta, this.frame.playerX, this.frame.playerY);
     this.drawTarget();

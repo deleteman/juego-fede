@@ -8,10 +8,11 @@ import { applyCommand, type World } from '../world/world';
 import { ZSTATE } from '../world/zombies';
 import { COMBAT_EVENTS, COMBAT_REJECT, updateCombat } from './combat';
 import { loudestAt } from './fields-query';
+import { updateProjectiles } from './projectiles';
 import { updateFields } from './fields';
 import { updateZombies } from './zombies';
 
-const GOLDEN_THROW = 4243415198;
+const GOLDEN_THROW = 2375782768;
 const HEARING = TEST_CONTENT.zombies.errante.hearing;
 const weapon = (id: string) => TEST_CONTENT.weapons[id];
 
@@ -25,7 +26,7 @@ function setup(zombies: readonly (readonly [number, number])[]): Run {
 function step(
   run: Run,
   command: Command | null = null,
-  systems: readonly System[] = [updateCombat, updateFields],
+  systems: readonly System[] = [updateCombat, updateProjectiles, updateFields],
 ): void {
   if (command !== null) applyCommand(run.world, command);
   tick(run.world, run.ctx, systems);
@@ -58,17 +59,19 @@ describe('combat-throw', () => {
     expect(weapon('firecracker')?.noise).toBeGreaterThan(weapon('shovel')?.noise ?? Infinity);
   });
 
-  it('aturde con la piedra al zombie más cercano a donde cae y el ruido del impacto atrae a otro', () => {
+  it('aturde con la piedra al caer al zombie más cercano y el ruido del impacto atrae a otro', () => {
     const run = setup([
       [17.5, 10],
       [17.5, 12],
     ]);
-    const systems = [updateFields, updateZombies, updateCombat];
+    const systems = [updateCombat, updateProjectiles, updateFields, updateZombies];
     step(run, toss('slingshot', 17.5, 10), systems);
     for (let i = 0; i < 4; i++) step(run, null, systems);
     const t = run.world.zombies.agents;
     const thrown = of(run, COMBAT_EVENTS.thrown)[0];
-    expect(of(run, COMBAT_EVENTS.stunned)[0]?.cause).toBe(thrown?.id);
+    const landed = of(run, COMBAT_EVENTS.landed)[0];
+    expect(landed?.cause).toBe(thrown?.id);
+    expect(of(run, COMBAT_EVENTS.stunned)[0]?.cause).toBe(landed?.id);
     expect(t.state[0]).toBe(ZSTATE.stunned);
     expect(t.state[1]).toBe(ZSTATE.investigate);
     expect(t.memX[1]).toBeCloseTo(17.5);
@@ -80,6 +83,8 @@ describe('combat-throw', () => {
     run.world.zombies.agents.state[0] = ZSTATE.down;
     run.world.zombies.agents.hold[0] = 1000;
     step(run, toss('slingshot', 17.5, 10));
+    for (let i = 0; i < 4; i++) step(run);
+    expect(of(run, COMBAT_EVENTS.landed)).toHaveLength(1);
     expect(run.world.zombies.agents.count).toBe(1);
     expect(run.world.zombies.agents.state[0]).toBe(ZSTATE.down);
     expect(of(run, COMBAT_EVENTS.stunned)).toHaveLength(0);
@@ -105,23 +110,26 @@ describe('combat-throw', () => {
     expect(loudestAfter(cracker, toss('firecracker', 11, 10), 21, 10)).toBeGreaterThanOrEqual(HEARING);
   });
 
-  it('desvía hacia el petardo a un zombie lejano y la causa es el lanzamiento', () => {
+  it('desvía hacia el petardo a un zombie lejano y la causa es la caída del lanzamiento', () => {
     const run = setup([[25, 10]]);
-    const systems = [updateFields, updateZombies, updateCombat];
+    const systems = [updateCombat, updateProjectiles, updateFields, updateZombies];
     step(run, toss('firecracker', 18, 10), systems);
-    for (let i = 0; i < 4; i++) step(run, null, systems);
+    for (let i = 0; i < 10; i++) step(run, null, systems);
     const t = run.world.zombies.agents;
     expect(t.state[0]).toBe(ZSTATE.investigate);
     expect(t.memX[0]).toBeCloseTo(18);
-    expect((t.memC[0] ?? 0) - 1).toBe(of(run, COMBAT_EVENTS.thrown)[0]?.id);
+    const landed = of(run, COMBAT_EVENTS.landed)[0];
+    expect(landed?.cause).toBe(of(run, COMBAT_EVENTS.thrown)[0]?.id);
+    expect((t.memC[0] ?? 0) - 1).toBe(landed?.id);
   });
 
-  it('rechaza el lanzamiento cuando el arma, el aliento o el brazo no acompañan', () => {
+  it('rechaza el lanzamiento cuando el arma, el aliento, el brazo o el aire lleno no acompañan', () => {
     const cases: [string, number, (r: Run) => void][] = [
       ['rake', COMBAT_REJECT.notInKit, () => {}],
       ['axe', COMBAT_REJECT.notThrowable, () => {}],
       ['firecracker', COMBAT_REJECT.notReady, (r) => (r.world.player.readyTick = 5)],
       ['firecracker', COMBAT_REJECT.tired, (r) => (r.world.player.stamina = 0)],
+      ['slingshot', COMBAT_REJECT.notReady, (r) => (r.world.projectiles.count = r.world.projectiles.weapon.length)],
     ];
     for (const [id, reason, arrange] of cases) {
       const run = setup([]);

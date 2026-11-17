@@ -56,6 +56,7 @@ export { GRAB_EVENTS } from './systems/grab';
 export { EXPOSURE_EVENTS, EXPOSURE_SOURCE } from './systems/exposure';
 export { ZSTATE, ZKIND } from './world/zombies';
 export { MAX_AGENT_VIEWS, type AgentView } from './core/snapshot-agents';
+export { createProjectileView, MAX_PROJECTILE_VIEWS, type ProjectileView } from './core/snapshot-projectiles';
 export type { Farm } from './world/farm';
 export {
   CHRONICLE_TEMPLATES,

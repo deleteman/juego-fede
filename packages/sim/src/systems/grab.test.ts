@@ -13,7 +13,7 @@ import { EXPOSURE_EVENTS } from './exposure';
 import { GRAB_EVENTS, healOvernight, updateGrab } from './grab';
 import { updateMovement } from './movement';
 
-const GOLDEN_GRAB = 3748790838;
+const GOLDEN_GRAB = 170580467;
 const GRAB = TEST_CONTENT.combat.grab;
 const STRUGGLE: Command = { type: 'struggle' };
 

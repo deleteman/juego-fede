@@ -1,5 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { projectilesBytes } from './serialize-projectiles';
 import { TEST_CONTENT, worldWith } from '../../tests/builders';
 import { createCtx, tick } from '../tick';
 import { removeAgent, spawnAgent } from '../world/agents';
@@ -138,7 +139,8 @@ describe('serialize-zombies', () => {
       fireBytes(world.fire) +
       waterBytes(world.farm) +
       COMBAT_BYTES +
-      BODY_BYTES;
+      BODY_BYTES +
+      projectilesBytes(world.projectiles);
     // Las secuencias de rng (vacías: u16) y los comandos (u32) cierran el guardado tras esos bloques.
     const old = asV8(full, zBytes, full.byteLength - 2 - 4 - zBytes);
     const result = deserialize(old);

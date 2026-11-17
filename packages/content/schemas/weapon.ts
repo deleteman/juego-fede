@@ -25,7 +25,17 @@ export const weaponSchema = z
     reachTiles: z.number().positive().describe('Distancia máxima del jugador al objetivo, en tiles'),
     pushTiles: z.number().min(0).describe('Tiles que el golpe aparta al zombie del jugador'),
     staminaCost: z.number().min(0).describe('Resistencia que gasta cada uso'),
+    flightTicks: z
+      .int()
+      .min(0)
+      .describe(
+        'Ticks de vuelo hasta caer a alcance máximo (más cerca, proporcionalmente menos; mínimo 1); 0 en cuerpo a cuerpo',
+      ),
     cooldownTicks: z.int().min(0).describe('Ticks hasta poder volver a usar un arma tras usar esta (lenta = más)'),
+  })
+  .refine((w) => (w.delivery === 'melee') === (w.flightTicks === 0), {
+    path: ['flightTicks'],
+    message: 'flightTicks es 0 solo en las armas cuerpo a cuerpo',
   })
   .describe('Arma o herramienta usada como arma (data/weapons/<id>.json): se define por propiedades, no por daño');
 

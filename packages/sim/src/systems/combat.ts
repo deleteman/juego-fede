@@ -1,5 +1,5 @@
 // Combate: la resistencia del jugador se recupera y los zombies aturdidos o derribados se levantan.
-// Los golpes llegan por los comandos `attack` (combat-commands.ts), `throw` (combat-throw.ts) y `dodge`
+// Los golpes llegan por los comandos `attack` (combat-commands.ts), `throw` (combat-throw.ts, cae en projectiles.ts) y `dodge`
 // (combat-dodge.ts); el agarrón, por grab.ts. Toca: zombies (los inmoviliza y los devuelve a investigar donde estaba el jugador),
 // fields (cada golpe o cada cosa que cae suena) y la Crónica.
 import type { TickCtx } from '../tick';
@@ -14,8 +14,10 @@ export const COMBAT_EVENTS = {
   killed: 'combat.killed',
   /** actors: [cuántos]; cause: el derribo del último que se levanta. */
   rose: 'combat.rose',
-  /** actors: [arma (índice en weaponOrder), tile donde cae]; cause: null. Causa del ruido y del impacto. */
+  /** actors: [arma (índice en weaponOrder), tile donde caerá]; cause: null. Causa de la caída. */
   thrown: 'combat.thrown',
+  /** actors: [arma (índice en weaponOrder), tile donde cae]; cause: el lanzamiento. Causa del ruido y del impacto. */
+  landed: 'combat.landed',
   /** actors: [tile desde el que esquiva]; cause: null. */
   dodged: 'combat.dodged',
   /** actors: [motivo (COMBAT_REJECT)]. */

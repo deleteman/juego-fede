@@ -19,6 +19,10 @@ export const combatSchema = z
       .number()
       .positive()
       .describe('Radio alrededor de donde cae un proyectil en el que acierta al zombie más cercano, en tiles'),
+    maxProjectiles: z
+      .int()
+      .positive()
+      .describe('Proyectiles en vuelo a la vez como mucho; con la tabla llena no se puede disparar ni lanzar'),
     dodge: z
       .strictObject({
         tiles: z.number().positive().describe('Distancia que recorre el impulso, en tiles'),

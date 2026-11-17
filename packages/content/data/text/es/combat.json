@@ -15,6 +15,7 @@
   "chronicle.combat.rose.one": "Un zombie se levanta del suelo.",
   "chronicle.combat.rose.other": "{count} zombies se levantan del suelo.",
   "chronicle.combat.thrown": "Lanzas {weapon} hacia {tile}.",
+  "chronicle.combat.landed": "Lo que lanzaste cae en {tile}.",
   "chronicle.combat.dodged": "Esquivas de un salto ({tile}).",
   "chronicle.combat.rejected.not-in-kit": "No llevas esa arma.",
   "chronicle.combat.rejected.not-melee": "Eso no sirve para golpear.",

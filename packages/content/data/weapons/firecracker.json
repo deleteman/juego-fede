@@ -7,5 +7,6 @@
   "reachTiles": 8,
   "pushTiles": 0,
   "staminaCost": 2,
+  "flightTicks": 6,
   "cooldownTicks": 10
 }

@@ -13,7 +13,7 @@ import { STORAGE_REJECT } from './storage-commands';
 import { depositOutput, putUnits, STORAGE_EVENTS } from './storage-ops';
 import { shelfLifeDays, storageTables } from './storage-tables';
 
-const GOLDEN_STORAGE = 1065182551;
+const GOLDEN_STORAGE = 522568944;
 
 const noRain = (w: WeatherSeason): WeatherSeason => ({ ...w, rainStart: 0, rainStop: 1, windShift: 0 });
 const DRY: SimContent = {

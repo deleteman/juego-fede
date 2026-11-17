@@ -20,7 +20,14 @@ describe('decodeCombat', () => {
     expect(o).toEqual({ kind: CFX.released, weapon: NO_WEAPON, tile: AT_PLAYER });
   });
 
+  it('lo que cae trae arma y tile de caída; el lanzamiento no tiene efecto propio', () => {
+    const o = out();
+    expect(decodeCombat(ev(COMBAT_EVENTS.landed, [3, 250]), o)).toBe(true);
+    expect(o).toEqual({ kind: CFX.landed, weapon: 3, tile: 250 });
+  });
+
   it('ignora lo que no tiene efecto de combate', () => {
+    expect(decodeCombat(ev(COMBAT_EVENTS.thrown, [3, 250]), out())).toBe(false);
     expect(decodeCombat(ev(COMBAT_EVENTS.rejected, [2]), out())).toBe(false);
     expect(decodeCombat(ev(GRAB_EVENTS.wounded, []), out())).toBe(false);
     expect(decodeCombat(ev('farm.tilled', [3]), out())).toBe(false);

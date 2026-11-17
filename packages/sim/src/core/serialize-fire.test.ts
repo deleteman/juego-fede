@@ -1,5 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { projectilesBytes } from './serialize-projectiles';
 import { TEST_CONTENT, worldWith } from '../../tests/builders';
 import { createCtx } from '../tick';
 import { createFire, emptyFire } from '../world/fire';
@@ -59,7 +60,8 @@ describe('serialize-fire', () => {
     const full = serialize(world);
     const cells = world.mycelium.width * world.mycelium.height;
     // v11 tampoco tenía los bloques water y combat, que van detrás
-    const fire = fireBytes(world.fire) + waterBytes(world.farm) + COMBAT_BYTES + BODY_BYTES;
+    const fire =
+      fireBytes(world.fire) + waterBytes(world.farm) + COMBAT_BYTES + BODY_BYTES + projectilesBytes(world.projectiles);
     const lime = cells * 2; // la cal va al final del bloque mycelium, justo antes del bloque fire
     const at = full.byteLength - 2 - 4 - fire - lime;
     const src = new Uint8Array(full);

@@ -1,22 +1,40 @@
 // Efectos de combate en el sitio, con texturas del Kenney Particle Pack (docs/particulas.md): el arco del
 // arma al golpear y encima chispa (aturde), polvo (derriba) o arañazo (remata); polvo al esquivar y al
-// soltarse de un agarrón; destello al morder. Los dispara la cola de eventos `combat.*` (combat-queue.ts).
-// Pool fijo de imágenes creado al arrancar; al llenarse se reutiliza la más antigua.
+// soltarse de un agarrón; destello al morder. Al caer lo lanzado: la piedra levanta polvo; el petardo, onda,
+// destello y humo, y deja en el suelo una marca chamuscada que se borra en un día de juego.
+// Los dispara la cola de eventos `combat.*` (combat-queue.ts); el vuelo, projectile-fx.ts.
+// Pools fijos de imágenes creados al arrancar; al llenarse se reutiliza la más antigua.
 import { CONTENT } from '@barbecho/content';
 import type * as Phaser from 'phaser';
 import { TILE } from '../../app';
 import { AT_PLAYER, CFX, type CombatEntry, type CombatQueue } from './combat-queue';
 import { createParticles, PARTICLE, type Particles } from './particles';
 import type { PlayerFx } from './player-fx';
+import type { ProjectileFx } from './projectile-fx';
 
 export const fxKey = (name: string): string => `fx:${name}`;
 
 /** Texturas que usan los efectos de combate; Preload las carga con `fxKey`. */
 export const COMBAT_TEXTURES: readonly string[] = [
-  ...new Set([...Object.values(CONTENT.render.weaponArcs), 'star_07', 'star_09', 'smoke_03', 'smoke_07', 'scratch_01']),
+  ...new Set([
+    ...Object.values(CONTENT.render.weaponArcs),
+    'star_07',
+    'star_09',
+    'smoke_03',
+    'smoke_07',
+    'smoke_10',
+    'scratch_01',
+    'circle_03',
+    'scorch_01',
+    'trace_01_rotated',
+  ]),
 ];
 
 const POOL = 24;
+/** Marcas chamuscadas a la vez; la más vieja deja sitio a la nueva. */
+const SCORCHES = 8;
+/** Ticks que dura una marca: un día de juego; se desvanece en la segunda mitad. */
+const SCORCH_TICKS = CONTENT.config.ticksPerDay;
 const PARTICLES = 48;
 /** Las texturas son de 64 px y la forma ocupa del 50 al 80 %: escala = px deseados / ~45. */
 const PX = 1 / 45;
@@ -43,7 +61,14 @@ const LOOK = {
   pushDust: { tex: 'smoke_07', tint: 0xb0a088, from: 14, to: 28, alpha: 0.75, ttl: 0.6, add: false, vy: -5 },
   bite: { tex: 'star_09', tint: 0xe04030, from: 10, to: 20, alpha: 1, ttl: 0.25, add: true, vy: 0 },
   grab: { tex: 'smoke_03', tint: 0x7d8a6e, from: 8, to: 14, alpha: 0.6, ttl: 0.35, add: false, vy: 0 },
+  stoneDust: { tex: 'smoke_03', tint: 0xb0a088, from: 5, to: 10, alpha: 0.7, ttl: 0.35, add: false, vy: -3 },
+  blast: { tex: 'circle_03', tint: 0xffe6b0, from: 6, to: 40, alpha: 0.9, ttl: 0.35, add: true, vy: 0 },
+  flash: { tex: 'star_09', tint: 0xffffff, from: 34, to: 16, alpha: 1, ttl: 0.4, add: true, vy: 0 },
+  smoke: { tex: 'smoke_10', tint: 0xa8a49c, from: 12, to: 30, alpha: 0.8, ttl: 1.2, add: false, vy: -8 },
 } as const satisfies Record<string, Look>;
+
+/** Armas que se lanzan enteras (el petardo): al caer revientan y chamuscan. */
+const BURSTS: readonly boolean[] = CONTENT.weaponOrder.map((id) => CONTENT.weapons[id]?.delivery === 'thrown');
 
 /** Arco de un arma: la medialuna mira desde el jugador hacia lo golpeado. */
 const arcLook = (tex: string): Look => ({
@@ -63,11 +88,15 @@ const ARCS: readonly (Look | null)[] = CONTENT.weaponOrder.map((id) => {
 
 export type CombatFx = {
   /** Vacía la cola: un efecto por evento, en px de mundo; `px`,`py` es el jugador, que también reacciona. */
-  drain(queue: CombatQueue, px: number, py: number, player: PlayerFx): void;
-  update(deltaMs: number): void;
+  drain(queue: CombatQueue, px: number, py: number, player: PlayerFx, flights: ProjectileFx): void;
+  /** `tick` (fraccionario) envejece las marcas del suelo. */
+  update(deltaMs: number, tick: number): void;
 };
 
-export function createCombatFx(scene: Phaser.Scene, depth: number): CombatFx {
+/** Hash estable de un tile para girar cada marca a su manera. */
+const tileTurn = (tile: number): number => (((tile * 2654435761) >>> 0) % 628) / 100;
+
+export function createCombatFx(scene: Phaser.Scene, depth: number, groundDepth: number): CombatFx {
   const imgs: Phaser.GameObjects.Image[] = [];
   for (let i = 0; i < POOL; i++) imgs.push(scene.add.image(0, 0, fxKey('star_07')).setDepth(depth).setVisible(false));
   const looks: (Look | null)[] = new Array<Look | null>(POOL).fill(null);
@@ -76,6 +105,20 @@ export function createCombatFx(scene: Phaser.Scene, depth: number): CombatFx {
   let live = 0;
   const particles: Particles = createParticles(scene, PARTICLES, depth);
   const entry: CombatEntry = { kind: CFX.stunned, weapon: 0, tile: AT_PLAYER };
+  const scorches: Phaser.GameObjects.Image[] = [];
+  for (let i = 0; i < SCORCHES; i++)
+    scorches.push(
+      scene.add
+        .image(0, 0, fxKey('scorch_01'))
+        .setDepth(groundDepth)
+        .setTint(0x2a2218)
+        .setScale(20 * PX)
+        .setVisible(false),
+    );
+  const born = new Float64Array(SCORCHES).fill(-1);
+  let nextScorch = 0;
+  let nowTick = 0;
+  const spot = { x: 0, y: 0 };
 
   const show = (look: Look, x: number, y: number, rotation: number): void => {
     const img = imgs[next];
@@ -99,12 +142,12 @@ export function createCombatFx(scene: Phaser.Scene, depth: number): CombatFx {
   };
 
   return {
-    drain(queue, px, py, player) {
+    drain(queue, px, py, player, flights) {
       while (queue.pop(entry)) {
         const w = CONTENT.terrain.width;
         const tx = entry.tile % w;
-        const x = entry.tile === AT_PLAYER ? px : tx * TILE + TILE / 2;
-        const y = entry.tile === AT_PLAYER ? py : ((entry.tile - tx) / w) * TILE + TILE / 2;
+        let x = entry.tile === AT_PLAYER ? px : tx * TILE + TILE / 2;
+        let y = entry.tile === AT_PLAYER ? py : ((entry.tile - tx) / w) * TILE + TILE / 2;
         switch (entry.kind) {
           case CFX.stunned:
           case CFX.downed:
@@ -133,6 +176,26 @@ export function createCombatFx(scene: Phaser.Scene, depth: number): CombatFx {
             show(LOOK.pushDust, x, y + 4, 0);
             dust(x, y + 2, 8);
             break;
+          case CFX.landed:
+            if (flights.landing(entry.tile, spot)) {
+              x = spot.x;
+              y = spot.y;
+            }
+            if (BURSTS[entry.weapon] ?? false) {
+              show(LOOK.blast, x, y, 0);
+              show(LOOK.flash, x, y - 2, 0);
+              show(LOOK.smoke, x, y - 4, 0);
+              dust(x, y, 6);
+              const mark = scorches[nextScorch];
+              if (mark !== undefined)
+                mark.setPosition(x, y).setRotation(tileTurn(entry.tile)).setAlpha(0.7).setVisible(true);
+              born[nextScorch] = nowTick;
+              nextScorch = (nextScorch + 1) % SCORCHES;
+            } else {
+              show(LOOK.stoneDust, x, y + 2, 0);
+              dust(x, y, 2);
+            }
+            break;
           case CFX.bitten:
             player.react(entry.kind);
             show(LOOK.bite, px, py - 3, 0);
@@ -140,7 +203,17 @@ export function createCombatFx(scene: Phaser.Scene, depth: number): CombatFx {
         }
       }
     },
-    update(deltaMs) {
+    update(deltaMs, tick) {
+      nowTick = tick;
+      for (let i = 0; i < SCORCHES; i++) {
+        const b = born[i] ?? -1;
+        if (b < 0) continue;
+        const age = (tick - b) / SCORCH_TICKS;
+        if (age >= 1) {
+          born[i] = -1;
+          scorches[i]?.setVisible(false);
+        } else if (age > 0.5) scorches[i]?.setAlpha(0.7 * (1 - age) * 2);
+      }
       particles.update(deltaMs);
       if (live === 0) return;
       const dt = deltaMs / 1000;

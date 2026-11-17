@@ -4,6 +4,7 @@
   "stunTicks": 15,
   "downTicks": 60,
   "aimTiles": 1.2,
+  "maxProjectiles": 4,
   "dodge": {
     "tiles": 2.5,
     "ticks": 3,

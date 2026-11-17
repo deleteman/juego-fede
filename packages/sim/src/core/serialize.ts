@@ -29,6 +29,7 @@ import { emptyFields } from '../world/fields';
 import { emptyFire } from '../world/fire';
 import { emptyMycelium } from '../world/mycelium';
 import { createProcessing } from '../world/processing';
+import { emptyProjectiles } from '../world/projectiles';
 import { emptyStorage } from '../world/storage';
 import { emptyZombies } from '../world/zombies';
 import { createPlayer, createWeather, NO_EVENT, type Weather, type World } from '../world/world';
@@ -39,6 +40,7 @@ import { fieldsBytes, readFields, writeFields } from './serialize-fields';
 import { fireBytes, readFire, writeFire } from './serialize-fire';
 import { myceliumBytes, readMycelium, writeMycelium } from './serialize-mycelium';
 import { processingBytes, readProcessing, writeProcessing } from './serialize-processing';
+import { projectilesBytes, readProjectiles, writeProjectiles } from './serialize-projectiles';
 import { readStorage, storageBytes, writeStorage } from './serialize-storage';
 import { readWater, waterBytes, writeWater } from './serialize-water';
 import {
@@ -56,7 +58,7 @@ import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
 export { BODY_BYTES, COMBAT_BYTES };
 
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 const LIFE_BYTES = 5;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
@@ -83,6 +85,7 @@ export function serialize(world: World): ArrayBuffer {
     waterBytes(world.farm) +
     COMBAT_BYTES +
     BODY_BYTES +
+    projectilesBytes(world.projectiles) +
     2 +
     4;
   for (const bytes of encoded) {
@@ -121,6 +124,7 @@ export function serialize(world: World): ArrayBuffer {
   o = writeWater(view, o, world.farm, world.weather);
   o = writeCombat(view, o, p);
   o = writeBody(view, o, p);
+  o = writeProjectiles(view, o, world.projectiles);
   view.setUint16(o, names.length, true);
   o += 2;
   for (let i = 0; i < names.length; i++) {
@@ -247,6 +251,12 @@ function readBody(view: DataView, version: number): DeserializeResult {
   if (version >= 13) o = readWater(view, o, farm, weather);
   if (version >= 14) o = readCombat(view, o, player, version);
   if (version >= 16) o = readBodyBlock(view, o, player);
+  let projectiles = emptyProjectiles(0);
+  if (version >= 17) {
+    const read = readProjectiles(view, o);
+    projectiles = read.projectiles;
+    o = read.next;
+  }
   const rng = readStreams(view, o);
   const commands = readCommands(view, rng.next);
   if (!commands.ok) return commands;
@@ -266,6 +276,7 @@ function readBody(view: DataView, version: number): DeserializeResult {
       zombies,
       mycelium,
       fire,
+      projectiles,
       rng: rng.value,
       commands: commands.value,
     },

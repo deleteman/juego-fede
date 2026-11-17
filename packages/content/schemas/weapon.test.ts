@@ -18,4 +18,12 @@ describe('weapon', () => {
     const result = weaponSchema.safeParse({ ...(example as object), cooldownTicks: 1.5 });
     expect(result.error?.issues[0]?.path).toEqual(['cooldownTicks']);
   });
+
+  it('falla en flightTicks cuando un arma a distancia no vuela', () => {
+    const slingshot: unknown = JSON.parse(
+      readFileSync(new URL('../data/weapons/slingshot.json', import.meta.url), 'utf8'),
+    );
+    const result = weaponSchema.safeParse({ ...(slingshot as object), flightTicks: 0 });
+    expect(result.error?.issues[0]?.path).toEqual(['flightTicks']);
+  });
 });

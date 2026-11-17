@@ -42,6 +42,10 @@ export const COMBAT_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
       tile: tileText(e.actors[1] ?? 0, c.terrain.width),
     },
   }),
+  [COMBAT_EVENTS.landed]: (e, c) => ({
+    key: 'chronicle.combat.landed',
+    params: { tile: tileText(e.actors[1] ?? 0, c.terrain.width) },
+  }),
   [COMBAT_EVENTS.dodged]: (e, c) => ({
     key: 'chronicle.combat.dodged',
     params: { tile: tileText(e.actors[0] ?? 0, c.terrain.width) },
