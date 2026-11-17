@@ -2,25 +2,26 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 2.6b Lanzar y esquivar (58a4edc). `throw {weapon, x, y}` en `systems/combat-throw.ts`: cae como mucho al alcance y suena allí. La piedra aturde al zombie en pie más cercano dentro de `combat.aimTiles`; el petardo es un señuelo sin daño. `dodge {dx, dy}` en `systems/combat-dodge.ts`: el impulso lo aplica `movement.ts`. Campos `dodgeX/Y`, `dodgeUntil` e `invulnUntil` en `Player`. Guardado v15; el jugador sale a `core/serialize-player.ts`. Antes, 2.6a (f121d07): melee, aturdir, derribar y rematar.
+**Hecho:** 2.6c Agarrón, exposición y heridas (8eb33bb). `systems/grab.ts`: quien persigue llega al contacto (`combat.grab.contactTiles`) y agarra; `struggle` (toque rápido) suelta y derriba al zombie; si no, muerde a `biteTicks`. Tras soltarse o morder, el zombie queda calmado (`agents.calm`, `calmTicks` = 1 día): ni ve, ni oye, ni huele al jugador y se levanta merodeando. `systems/exposure.ts`: 0–1, sube con esporas, agarrón y mordisco, baja durmiendo. Herida = pierna, cojea, se cura en `body.wound.nightsToHeal` noches (rest.ts). Guardado v16. Antes: 2.6b (58a4edc) lanzar y esquivar; 2.6a (f121d07) melee.
 
-**Siguiente:** 2.6c, agarrón: un zombie en contacto agarra (salvo `tick < invulnUntil`), se suelta con toques rápidos (comando nuevo) y cada agarrón sube la exposición. Heridas simples. Empezar con su plan corto. Luego 2.6d (input: swipe para esquivar, apuntar para lanzar, y efectos en game), que cierra la casilla 2.6 del plan.
+**Siguiente:** 2.6d, input y efectos en game: swipe para esquivar, apuntar para lanzar, ráfaga de toques para `struggle` mientras `grabbedBy` ≠ −1, y efectos diegéticos de aturdido/derribado/agarrón/cojera. Cierra la casilla 2.6 del plan. Empezar con su plan corto.
 
-**Plan de 2.6 acordado:** entregas a–d; kit fijo sin inventario (el arma va en el comando, como `crop` en `plant`); el petardo ya está en el kit.
+**Plan de 2.6 acordado:** entregas a–d; kit fijo sin inventario (el arma va en el comando); el petardo ya está en el kit.
 
 **Decisiones vigentes:**
-- `noise` de un arma = ruido donde golpea o cae; quien dispara o lanza no suena. Tirachinas 0,3: la oye un zombie a ~2 tiles del impacto.
-- La piedra (`light`) nunca remata ni derriba: a distancia todo golpe solo aturde, y no apunta a los derribados.
-- El esquive comparte la resistencia con las armas, pero tiene su propio cooldown (tras acabar el impulso), no `readyTick`.
-- Contundente aturde y empuja; a un aturdido lo derriba. Cortante derriba. Un golpe cuerpo a cuerpo a un derribado lo remata.
-- El remate y `combat.rose` llevan como causa el derribo (`memC`). `combat.thrown` es la causa del ruido y del aturdimiento a distancia.
-- Fallar (sin objetivo, sin aliento, cooldown) se rechaza sin gastar nada. Durabilidad fuera hasta que haya reparación.
-- Antes de un efecto diegético, buscar la textura en `docs/particulas.md`. Sombras atadas a cada objeto; `spreadChance` 0,08 pendiente del OK de Fernando.
+- `noise` de un arma = ruido donde golpea o cae; quien dispara o lanza no suena.
+- La piedra (`light`) nunca remata ni derriba; a distancia todo golpe solo aturde.
+- El esquive comparte la resistencia con las armas, pero tiene su propio cooldown.
+- Contundente aturde y empuja (a un aturdido lo derriba); cortante derriba; golpe a un derribado lo remata.
+- Soltarse de un agarrón = derribo con causa `combat.released` (en `memC`): el remate apunta al forcejeo.
+- Agarrado se rechaza todo menos `struggle` (motivo `grabbed`, también en `sleep`). `struggle` sin agarrón no hace nada ni emite.
+- Exposición sin umbrales aún (tos, fiebre, giro llegan con la medicina); el sol todavía no la baja.
+- El farmer scripteado forcejea pero nunca pelea: si pelea, extermina la población y no hay hordas.
+- Antes de un efecto diegético, buscar la textura en `docs/particulas.md`.
 
 **Pendientes conocidos:**
-- Game aún no conoce `stunned`/`down` ni `throw`/`dodge`: no hay input ni efectos (2.6d).
-- El petardo explota al caer, sin mecha; si al jugar pide retardo, es estado nuevo en la sim.
-- El movimiento (y el esquive) no recorta al mapa ni choca con muros.
-- La baseline de `tick.bench.ts` sigue vieja (+3600 %): regrabarla. `bench:alloc` no tiene escenarios de combate, incendio ni charcos.
-- Riesgo de estación sin hordas por sporeLure; chapoteo sin audio; ondas de zombies asociadas por fila; smoke `boot` ruidoso con la máquina cargada.
-- Siguen de antes: 0 monedas al empezar; árboles que no se queman del todo; iconos provisionales; nodo sin sprite; niebla, sal y nieve; silbar de noche sin botón.
+- El snapshot aún no lleva `grabbedBy`, `wound`, `exposure` ni `calm`: hace falta para 2.6d.
+- La granja es un imán: con el farmer quieto, ~65 agarrones/día (seed 7) y `zombies.herded` ×45. Balance de atracción por revisar al jugar.
+- El petardo explota al caer, sin mecha. El movimiento (y el esquive) no recorta al mapa ni choca con muros.
+- La baseline de `tick.bench.ts` sigue vieja: regrabarla. `bench:alloc` sin escenarios de combate, incendio ni charcos.
+- Siguen de antes: riesgo de estación sin hordas por sporeLure; chapoteo sin audio; 0 monedas al empezar; iconos provisionales; silbar de noche sin botón.
