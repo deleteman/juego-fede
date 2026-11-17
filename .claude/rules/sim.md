@@ -20,3 +20,4 @@ paths:
 - En pasadas por casilla: copia typed arrays a mano (no `TypedArray.prototype.set`), recorta con `Math.min/max` (no ternarios entre un double y un número de content), lee `terrain.*` desde typed arrays precalculados y tira de `rng.nextU32()` una vez por decisión, no por casilla; los cuatro encajan doubles. (micelio 2.5a)
 - Hot paths (`fields`, `zombies`, `spatial-hash`, `traps`) llevan `*.bench.ts` con presupuesto de `docs/PERF-BUDGETS.md`.
 - La API pública es `src/index.ts`: `createWorld`, `tick`, `applyCommand`, `snapshot`, `serialize`, `deserialize`. `game` y `tools` no importan nada más.
+- Decide los umbrales comparando con el valor ya guardado en el `Float32Array`, no con el double recién calculado: así sim, snapshot y chapoteo coinciden. (charco en minDepth 2.5c1)

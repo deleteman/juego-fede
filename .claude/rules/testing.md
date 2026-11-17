@@ -19,3 +19,5 @@ paths:
 - Tests lentos (> 2 s) se marcan y van a `pnpm test:sim`, no a `pnpm test`.
 - Benchmarks con la API de Vitest 5: `test('x', async ({ bench }) => { await bench('y', fn).run(); })`; `bench` ya no se importa.
 - Fija las tolerancias estadísticas midiendo la dispersión con muchos seeds y deja el margen en ≈3σ; nunca a ojo.
+- Al añadir un bloque al final del guardado, actualiza los tests de migración que recortan los bloques finales (`serialize-*.test.ts`).
+- Compara con `toBeCloseTo` cualquier valor leído de un `Float32Array`.

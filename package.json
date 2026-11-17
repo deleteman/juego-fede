@@ -20,6 +20,7 @@
     "bench:alloc": "node --import tsx packages/tools/src/alloc-check.ts",
     "days": "tsx packages/tools/src/run-days.ts",
     "chronicle": "tsx packages/tools/src/dump-chronicle.ts",
+    "probe": "tsx packages/tools/src/probe.ts",
     "balance": "tsx packages/tools/src/balance-report.ts",
     "map:gen": "node packages/tools/src/gen-map.mjs",
     "content:check": "pnpm --filter @barbecho/content check",
