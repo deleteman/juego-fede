@@ -1,4 +1,4 @@
-// Cómo se lee el suelo: cuánto oscurecen la sombra y la humedad, y de qué tamaño se pinta un charco.
+// Cómo se lee el suelo: cuánto oscurece la humedad y de qué tamaño se pinta un charco.
 // Puro y cuantizado, para repintar solo cuando cambia el nivel. No decide qué es un charco: eso viene del snapshot.
 
 /** Niveles de humedad pintados: el byte del snapshot cambia a cada tick; el nivel, pocas veces al día. */
@@ -6,8 +6,6 @@ export const MOISTURE_LEVELS = 8;
 /** Niveles de tamaño de charco (además del 0, que es «no hay»). */
 export const PUDDLE_LEVELS = 6;
 
-/** Opacidad máxima de la sombra de los árboles (sombra = 1). */
-const SHADE_MAX = 0.32;
 /**
  * La humedad empieza a oscurecer por encima de esta fracción: la pradera a su humedad de base (≈0,45, nivel 3) no
  * cambia. Tras una lluvia sube solo a los niveles 4–5 (seed 7), así que la curva es una raíz: los primeros
@@ -15,10 +13,6 @@ const SHADE_MAX = 0.32;
  */
 const MOISTURE_FROM = 0.45;
 const MOISTURE_MAX = 0.36;
-
-export function shadeAlpha(shade: number): number {
-  return Math.min(1, Math.max(0, shade)) * SHADE_MAX;
-}
 
 /** Byte de humedad (0–255) → nivel 0…MOISTURE_LEVELS−1. */
 export function moistureLevel(byte: number): number {

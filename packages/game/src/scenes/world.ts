@@ -6,6 +6,7 @@ import { createAgentsView, type AgentsView } from '../render/agents-view';
 import { createFarmView, type FarmView } from '../render/farm-view';
 import { createGroundFx, type GroundFx } from '../render/fx/ground-fx';
 import { createWaterFx, type WaterFx } from '../render/fx/water-fx';
+import { createShadows, createSpriteShadow, type ShadowCaster } from '../render/shadows';
 import { frameOf, SHEET_KEY } from '../render/sheet';
 import { createSoilView, type SoilView } from '../render/soil-view';
 import { createWeatherView, type WeatherView } from '../render/weather-view';
@@ -17,6 +18,8 @@ const DEPTH = {
   crops: 0.5,
   /** Ondas y huellas en el agua: sobre los charcos (crops + 0.04), bajo los cultivos y los muebles. */
   water: 0.545,
+  /** Sombras proyectadas (objetos y jugador): sobre el suelo y los cultivos, bajo los objetos. */
+  shadows: 0.9,
   objects: 1,
   places: 1.5,
   target: 1.8,
@@ -32,6 +35,7 @@ const DEPTH = {
 export class WorldScene extends Phaser.Scene {
   private readonly frame = createRenderFrame();
   private player!: Phaser.GameObjects.Sprite;
+  private playerShadow!: Phaser.GameObjects.Image;
   private target!: Phaser.GameObjects.Sprite;
   private day = -1;
   private farm!: FarmView;
@@ -61,7 +65,8 @@ export class WorldScene extends Phaser.Scene {
     this.agents = createAgentsView(this, DEPTH.agents);
     this.weather = createWeatherView(this, CONTENT, DEPTH.sky);
     this.fx = createGroundFx(this, CONTENT.terrain.width, CONTENT.terrain.height, DEPTH.fx);
-    this.placeBuildings();
+    createShadows(this, map, pack, this.placeBuildings(), DEPTH.shadows);
+    this.playerShadow = createSpriteShadow(this, frameOf(CONTENT.render.player), DEPTH.shadows);
     this.target = this.add.sprite(0, 0, SHEET_KEY, frameOf(CONTENT.render.ui.target)).setDepth(DEPTH.target);
 
     this.player = this.add.sprite(TILE / 2, TILE / 2, SHEET_KEY, frameOf(CONTENT.render.player)).setDepth(DEPTH.player);
@@ -70,8 +75,9 @@ export class WorldScene extends Phaser.Scene {
     cam.startFollow(this.player, true);
   }
 
-  /** Almacenes fijos, estaciones y vendedores: sprites estáticos en su tile. */
-  private placeBuildings(): void {
+  /** Almacenes fijos, estaciones y vendedores: sprites estáticos en su tile. Devuelve lo colocado, para su sombra. */
+  private placeBuildings(): ShadowCaster[] {
+    const placed: ShadowCaster[] = [];
     const places: { id: string; position: readonly [number, number] }[] = [
       ...Object.values(CONTENT.stores).flatMap((s) => (s.role === 'placed' ? [s] : [])),
       ...Object.values(CONTENT.stations),
@@ -82,7 +88,9 @@ export class WorldScene extends Phaser.Scene {
       if (ref === undefined) continue;
       const [x, y] = p.position;
       this.add.sprite(x * TILE + TILE / 2, y * TILE + TILE / 2, SHEET_KEY, frameOf(ref)).setDepth(DEPTH.places);
+      placed.push({ frame: frameOf(ref), x, y });
     }
+    return placed;
   }
 
   /** Día de juego en `<body data-day>` para el smoke; solo escribe en el DOM cuando cambia. */
@@ -101,6 +109,7 @@ export class WorldScene extends Phaser.Scene {
       this.markDay(this.frame.tick);
       // Posición en tiles → píxeles; el sprite está centrado en su tile.
       this.player.setPosition(this.frame.playerX * TILE + TILE / 2, this.frame.playerY * TILE + TILE / 2);
+      this.playerShadow.setPosition(this.player.x, this.player.y + TILE / 2);
     }
     const latest = this.app.client.latest();
     if (latest.tick !== this.drawnTick) {

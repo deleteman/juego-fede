@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  MOISTURE_LEVELS,
-  moistureAlpha,
-  moistureLevel,
-  PUDDLE_LEVELS,
-  puddleLevel,
-  puddleWidth,
-  shadeAlpha,
-} from './soil-read';
+import { MOISTURE_LEVELS, moistureAlpha, moistureLevel, PUDDLE_LEVELS, puddleLevel, puddleWidth } from './soil-read';
 
 describe('soil-read', () => {
   it('cuantiza la humedad en niveles y no oscurece la pradera a su humedad de base', () => {
@@ -28,10 +20,5 @@ describe('soil-read', () => {
     expect(puddleLevel(1)).toBe(1);
     expect(puddleLevel(255)).toBe(PUDDLE_LEVELS);
     expect(puddleWidth(PUDDLE_LEVELS)).toBeGreaterThan(16);
-  });
-
-  it('acota la sombra entre 0 y su máximo', () => {
-    expect(shadeAlpha(-1)).toBe(0);
-    expect(shadeAlpha(2)).toBe(shadeAlpha(1));
   });
 });
