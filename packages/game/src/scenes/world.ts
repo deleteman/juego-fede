@@ -5,7 +5,9 @@ import { createRenderFrame } from '../bridge/client';
 import { createAgentsView, type AgentsView } from '../render/agents-view';
 import { createFarmView, type FarmView } from '../render/farm-view';
 import { createGroundFx, type GroundFx } from '../render/fx/ground-fx';
+import { createWaterFx, type WaterFx } from '../render/fx/water-fx';
 import { frameOf, SHEET_KEY } from '../render/sheet';
+import { createSoilView, type SoilView } from '../render/soil-view';
 import { createWeatherView, type WeatherView } from '../render/weather-view';
 import { ASSETS } from './preload';
 
@@ -13,6 +15,8 @@ import { ASSETS } from './preload';
 const DEPTH = {
   ground: 0,
   crops: 0.5,
+  /** Ondas y huellas en el agua: sobre los charcos (crops + 0.04), bajo los cultivos y los muebles. */
+  water: 0.545,
   objects: 1,
   places: 1.5,
   target: 1.8,
@@ -34,6 +38,8 @@ export class WorldScene extends Phaser.Scene {
   private agents!: AgentsView;
   private weather!: WeatherView;
   private fx!: GroundFx;
+  private soil!: SoilView;
+  private water!: WaterFx;
   private drawnTick = -1;
 
   constructor(private readonly app: App) {
@@ -50,6 +56,8 @@ export class WorldScene extends Phaser.Scene {
     map.createLayer('objects', tileset)?.setDepth(DEPTH.objects);
     map.createLayer('occlusion', tileset)?.setDepth(DEPTH.occlusion);
     this.farm = createFarmView(this, CONTENT, DEPTH.crops);
+    this.soil = createSoilView(this, CONTENT, DEPTH.crops);
+    this.water = createWaterFx(this, DEPTH.water, DEPTH.fx);
     this.agents = createAgentsView(this, DEPTH.agents);
     this.weather = createWeatherView(this, CONTENT, DEPTH.sky);
     this.fx = createGroundFx(this, CONTENT.terrain.width, CONTENT.terrain.height, DEPTH.fx);
@@ -98,10 +106,13 @@ export class WorldScene extends Phaser.Scene {
     if (latest.tick !== this.drawnTick) {
       this.drawnTick = latest.tick;
       this.farm.update(latest);
+      this.soil.update(latest);
       this.agents.update(latest);
       this.fx.onSnapshot(latest);
+      this.water.onSnapshot(latest);
     }
     this.fx.update(delta);
+    this.water.update(delta, this.frame.playerX, this.frame.playerY);
     const t = this.app.target;
     this.target.setVisible(t.visible).setPosition(t.x * TILE + TILE / 2, t.y * TILE + TILE / 2);
     this.weather.update(latest, delta);
