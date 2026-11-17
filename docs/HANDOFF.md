@@ -2,22 +2,21 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 2.6d3 proyectiles con vuelo (b3d26fe); cierra 2.6. `throw` mete un proyectil en `world.projectiles` (`world/projectiles.ts`, SoA de `combat.maxProjectiles`). Vuela ceil(`flightTicks` × distancia/alcance) ticks, mínimo 1. `systems/projectiles.ts` lo hace caer: emite `combat.landed` (cause = thrown), suena y aturde a quien esté allí en ese tick. Guardado v17, snapshot v9 (`snapshot-projectiles.ts`). En game, `render/fx/projectile-fx.ts` dibuja la piedra recta con estela y el petardo en parábola con sombra. `combat-fx` pinta la caída en el punto exacto (`flights.landing`): polvo para la piedra; onda, destello, humo y `scorch_01` durante un día para el petardo.
+**Hecho:** 2.6e1 herramientas con verbo (89db479). `content farm.tools` dice qué verbos de granja (`FARM_VERBS`, exportado de content) admite cada herramienta: `hands` siembra, riega, cosecha, recoge, encala y prende; `shovel` labra; `axe` está vacío. Las labores de tile llevan `tool`. `applyQueued` las filtra con `checkTool` (`systems/tool-verbs.ts`) y, si no encaja, emite `tool.rejected [wrongTool|unknownTool, verbo, toolCode]`; la Crónica dice «Con la pala no se cosecha.». `contextAction(…, tool)` ofrece solo lo que admite la herramienta en mano; si el estado del tile pide otra cosa, no ofrece nada en ese tile. Guardado v18: la cola guarda la herramienta, y en los v17 se lee pala para labrar y manos para el resto. En game, el selector (`HELD` en `weapon-chip.ts`) empieza en las manos (`custom:hands`) y luego recorre el kit.
 
-**Siguiente:** 2.6e Herramientas con verbo (en el plan, aprobada por Fernando): la herramienta en mano decide el verbo de granja y la sim lo valida; empezar mirando `contextAction` (ya recibe `chip.weapon`) y los comandos de farm. Después, 2.7.
+**Siguiente:** 2.6e2 Hacha y leña. Añadir la marca `tree` al terreno al compilar el contenido (`scripts/terrain.ts` ya conoce los `baseTiles` de los árboles) y el verbo `chop` en `FARM_VERBS` (al final) y en `farm.tools.axe`. Con el hacha junto a un árbol se tala. Lo que pidió Fernando: el árbol desaparece con un *puff* y en su sitio queda un montón de leña, sin animación de caída. Hace falta estado mutable de árboles talados (que se guarda) y que se actualicen la sombra, `blocked` y el combustible del fuego. Después, cerrar 2.6e en el plan y pasar a 2.7.
 
 **Decisiones vigentes:**
-- Un zombie al alcance del arma cuerpo a cuerpo gana al trabajo de granja en el botón («Golpear»); con tirachinas o petardo, el botón sigue haciendo la labor si no se arrastra.
-- `noise` de un arma = ruido donde cae; quien lanza no suena. El ruido y el impacto llegan al caer, no al lanzar.
-- Agarrado se rechaza todo menos `struggle`. El farmer scripteado forcejea pero nunca pelea.
-- Los efectos de combate salen de eventos (cola) o del snapshot; game nunca deduce qué pasó.
-- Parábola o línea y reventar o no se leen de `delivery` (`thrown` = parábola y revienta).
+- La herramienta viaja en el comando; la sim no guarda qué se lleva en la mano. Cada herramienta hace solo sus verbos.
+- Con el tirachinas, el petardo o el hacha no se hace ninguna labor: el botón abre, duerme o silba, y si se arrastra, lanza.
+- Un zombie al alcance del arma cuerpo a cuerpo en mano gana a la labor («Golpear»). Con las manos no se golpea.
+- `noise` de un arma = ruido donde cae; quien lanza no suena. Agarrado se rechaza todo menos `struggle`.
+- Los efectos de combate salen de eventos o del snapshot; game nunca deduce qué pasó.
 
 **Pendientes conocidos:**
-- Efectos revisados solo en capturas headless. Colocación, sombras, onda, humo y marca leen bien. La estela de la piedra, la mecha amarilla y el destello del petardo se veían flojos; tras el último ajuste (blanco aditivo) no se volvió a capturar. Toca ajustarlo a ojo en el teléfono.
-- El render dibuja con el tick interpolado, que va ~1 tick detrás: el vuelo puede acabar un pelo antes del efecto.
-- La resistencia sigue sin efecto visible. La cámara queda pegada al borde de arriba al empezar en el tile (0,0) del seed 7.
-- La granja es un imán (~13 agarrones en 5 días en el seed 7): no calibrar hasta tener trampas, muros y población real.
-- El petardo explota al caer, sin mecha. El movimiento, el esquive y los proyectiles no chocan con muros.
-- La baseline de bench está vieja (avisos de +134 % a +3.472 % sin cambios reales): regrabarla. `bench:alloc` no tiene escenarios de combate.
-- Siguen de antes: riesgo de estación sin hordas por sporeLure; chapoteo sin audio; 0 monedas al empezar; silbar de noche sin botón.
+- No hay aviso diegético cuando se rechaza un verbo por la herramienta: el botón nunca lo ofrece, así que solo llega con comandos de fuera de la UI. La Crónica sí lo cuenta.
+- El labrado recién hecho se ve como una mancha marrón suave, más pequeña y clara que las parcelas del mapa; no se leen surcos.
+- Efectos de proyectiles revisados solo en capturas headless; toca ajustarlos a ojo en el teléfono.
+- La baseline de bench está vieja (avisos de +44 % a +3.756 % sin cambios reales): regrabarla. `bench:alloc` no tiene escenarios de combate.
+- La granja es un imán (~13 agarrones en 5 días en el seed 7): no calibrar hasta tener trampas y muros.
+- Siguen de antes: el petardo sin mecha; nada choca con muros; riesgo de estación sin hordas; 0 monedas al empezar; silbar de noche sin botón.
