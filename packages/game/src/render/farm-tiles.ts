@@ -6,7 +6,8 @@ import { frameOf } from './sheet';
 export const NO_FRAME = -1;
 
 export type FarmFrames = {
-  readonly tilled: number;
+  /** Piezas de la hilera labrada por vecinos: índice = (izquierda labrada ? 1 : 0) | (derecha labrada ? 2 : 0). */
+  readonly tilled: readonly [number, number, number, number];
   readonly withered: number;
   /** Por índice + 1 en content.cropOrder: las tres fases de crecimiento y la de listo. */
   readonly growing: readonly (readonly [number, number, number])[];
@@ -27,7 +28,8 @@ export function farmFrames(content: Content): FarmFrames {
     ready.push(c === undefined ? NO_FRAME : frameOf(c.ready));
   }
   return {
-    tilled: frameOf(r.tilled),
+    // sin vecinos · solo a la izquierda (extremo derecho) · solo a la derecha (extremo izquierdo) · ambos
+    tilled: [frameOf(r.tilled.single), frameOf(r.tilled.right), frameOf(r.tilled.left), frameOf(r.tilled.middle)],
     withered: frameOf(r.withered),
     growing,
     ready,
@@ -37,9 +39,15 @@ export function farmFrames(content: Content): FarmFrames {
   };
 }
 
-/** Frame de la capa de suelo: la tierra labrada, también bajo un cultivo o bajo restos (NO_FRAME = sin labrar). */
-export function soilFrame(frames: FarmFrames, flags: number): number {
-  return (flags & (FARM_FLAG.tilled | FARM_FLAG.withered)) !== 0 ? frames.tilled : NO_FRAME;
+const SOIL = FARM_FLAG.tilled | FARM_FLAG.withered;
+
+/**
+ * Frame de la capa de suelo: la tierra labrada, también bajo un cultivo o bajo restos (NO_FRAME = sin labrar).
+ * La pieza de la hilera sale de los flags de los vecinos de izquierda y derecha (0 fuera del mapa).
+ */
+export function soilFrame(frames: FarmFrames, flags: number, left: number, right: number): number {
+  if ((flags & SOIL) === 0) return NO_FRAME;
+  return frames.tilled[((left & SOIL) !== 0 ? 1 : 0) | ((right & SOIL) !== 0 ? 2 : 0)] ?? NO_FRAME;
 }
 
 /** Frame de la capa de suelo quemado o encalado (byte GROUND_FLAG): lo que arde y la ceniza, si no la cal. */

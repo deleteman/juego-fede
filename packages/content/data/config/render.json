@@ -7,7 +7,7 @@
   },
   "mapTileset": "tiny-town",
   "player": "tiny-farm:108",
-  "tilled": "custom:tilled",
+  "tilled": { "single": "tiny-farm:63", "left": "tiny-farm:60", "middle": "tiny-farm:61", "right": "tiny-farm:62" },
   "withered": "tiny-farm:67",
   "ash": "custom:ash",
   "limed": "custom:limed",

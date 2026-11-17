@@ -18,7 +18,16 @@ export const renderSchema = z
     packs: z.record(entityId, pack).describe('Hojas de 16 px (todas Kenney, CC0); se combinan en una al arrancar'),
     mapTileset: entityId.describe('Pack que usa el mapa de Tiled (data/maps)'),
     player: frameRef.describe('Sprite del jugador'),
-    tilled: frameRef.describe('Tile labrado sin cultivo'),
+    tilled: z
+      .strictObject({
+        single: frameRef.describe('Hilera de un solo tile, cerrada por los dos lados'),
+        left: frameRef.describe('Extremo izquierdo de una hilera'),
+        middle: frameRef.describe('Tramo del medio de una hilera; se repite'),
+        right: frameRef.describe('Extremo derecho de una hilera'),
+      })
+      .describe(
+        'Tierra labrada en hileras horizontales: la pieza depende de si los vecinos de izquierda y derecha están labrados',
+      ),
     withered: frameRef.describe('Restos de un cultivo marchito, sobre la tierra apelmazada hasta volver a labrar'),
     ash: frameRef.describe('Suelo quemado: ceniza tras el fuego (y, teñido, la casilla mientras arde)'),
     limed: frameRef.describe('Suelo encalado mientras dura la cal'),

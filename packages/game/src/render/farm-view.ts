@@ -44,6 +44,8 @@ export function createFarmView(scene: Phaser.Scene, content: Content, depth: num
   const drawnCrop = new Uint8Array(width * height).fill(0xff);
   const drawnFlags = new Uint8Array(width * height).fill(0xff);
   const drawnGround = new Uint8Array(width * height).fill(0xff);
+  // La pieza de hilera depende de los vecinos: se compara la pieza, no los flags del tile (−2 = sin dibujar).
+  const drawnSoil = new Int32Array(width * height).fill(-2);
 
   return {
     update(frame) {
@@ -51,18 +53,24 @@ export function createFarmView(scene: Phaser.Scene, content: Content, depth: num
         const crop = frame.farmCrop[i] ?? 0;
         const flags = frame.farmFlags[i] ?? 0;
         const g = frame.ground[i] ?? 0;
+        const x = i % width;
+        const y = (i - x) / width;
+        const left = x > 0 ? (frame.farmFlags[i - 1] ?? 0) : 0;
+        const right = x < width - 1 ? (frame.farmFlags[i + 1] ?? 0) : 0;
+        const s = soilFrame(frames, flags, left, right);
+        const packed = (flags & FARM_FLAG.withered) !== 0;
+        if (s !== drawnSoil[i] || flags !== drawnFlags[i]) {
+          drawnSoil[i] = s;
+          if (s === NO_FRAME) soil.removeTileAt(x, y);
+          else soil.putTileAt(s, x, y).tint = packed ? PACKED_TINT : 0xffffff;
+        }
         if (crop === drawnCrop[i] && flags === drawnFlags[i] && g === drawnGround[i]) continue;
         drawnCrop[i] = crop;
         drawnFlags[i] = flags;
         drawnGround[i] = g;
-        const x = i % width;
-        const y = (i - x) / width;
         const gf = groundFrame(frames, g);
         if (gf === NO_FRAME) ground.removeTileAt(x, y);
         else ground.putTileAt(gf, x, y).tint = (g & GROUND_FLAG.burning) !== 0 ? EMBER_TINT : 0xffffff;
-        const s = soilFrame(frames, flags);
-        if (s === NO_FRAME) soil.removeTileAt(x, y);
-        else soil.putTileAt(s, x, y).tint = (flags & FARM_FLAG.withered) !== 0 ? PACKED_TINT : 0xffffff;
         const f = cropFrame(frames, crop, flags);
         if (f === NO_FRAME) crops.removeTileAt(x, y);
         else {

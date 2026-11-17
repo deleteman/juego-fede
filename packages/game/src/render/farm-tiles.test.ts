@@ -7,11 +7,14 @@ import { frameOf } from './sheet';
 const frames = farmFrames(CONTENT);
 const tomato = CONTENT.cropOrder.indexOf('tomato') + 1;
 const sunflower = CONTENT.cropOrder.indexOf('sunflower') + 1;
+const tilled = CONTENT.render.tilled;
+const T = FARM_FLAG.tilled;
+const W = FARM_FLAG.withered;
 
 describe('farm-tiles', () => {
   it('dibuja un nodo de micelio con el sprite de restos y sin tierra labrada', () => {
     expect(cropFrame(frames, NODE_CROP, 0)).toBe(frameOf(CONTENT.render.withered));
-    expect(soilFrame(frames, 0)).toBe(NO_FRAME);
+    expect(soilFrame(frames, 0, 0, 0)).toBe(NO_FRAME);
   });
 
   it('dibuja ceniza en lo que arde y en lo quemado, y si no la cal', () => {
@@ -23,13 +26,22 @@ describe('farm-tiles', () => {
 
   it('no dibuja nada cuando el tile no está labrado ni sembrado', () => {
     expect(cropFrame(frames, 0, 0)).toBe(NO_FRAME);
-    expect(soilFrame(frames, 0)).toBe(NO_FRAME);
+    expect(soilFrame(frames, 0, FARM_FLAG.tilled, FARM_FLAG.tilled)).toBe(NO_FRAME);
   });
 
   it('dibuja la tierra labrada cuando está labrado, también bajo un cultivo', () => {
-    expect(soilFrame(frames, FARM_FLAG.tilled)).toBe(frameOf(CONTENT.render.tilled));
-    expect(soilFrame(frames, FARM_FLAG.tilled | 2)).toBe(frameOf(CONTENT.render.tilled));
+    expect(soilFrame(frames, FARM_FLAG.tilled, 0, 0)).toBe(frameOf(tilled.single));
+    expect(soilFrame(frames, FARM_FLAG.tilled | 2, 0, 0)).toBe(frameOf(tilled.single));
     expect(cropFrame(frames, 0, FARM_FLAG.tilled)).toBe(NO_FRAME);
+  });
+
+  it('une en hilera los tiles labrados vecinos en horizontal, con o sin restos', () => {
+    const row = [0, T, T, T, 0, T, T, 0, W, T, 0];
+    const at = (i: number): number => soilFrame(frames, row[i] ?? 0, row[i - 1] ?? 0, row[i + 1] ?? 0);
+    expect([1, 2, 3].map(at)).toEqual([tilled.left, tilled.middle, tilled.right].map(frameOf));
+    expect([5, 6].map(at)).toEqual([tilled.left, tilled.right].map(frameOf));
+    expect([8, 9].map(at)).toEqual([tilled.left, tilled.right].map(frameOf));
+    expect(at(0)).toBe(NO_FRAME);
   });
 
   it('dibuja la fase de crecimiento de cada cultivo y su sprite de listo', () => {
@@ -41,7 +53,7 @@ describe('farm-tiles', () => {
 
   it('dibuja los restos secos sobre la tierra cuando el cultivo se marchitó', () => {
     expect(cropFrame(frames, 0, FARM_FLAG.withered)).toBe(frameOf(CONTENT.render.withered));
-    expect(soilFrame(frames, FARM_FLAG.withered)).toBe(frameOf(CONTENT.render.tilled));
+    expect(soilFrame(frames, FARM_FLAG.withered, 0, 0)).toBe(frameOf(tilled.single));
   });
 
   it('distingue cada fase, el listo y los restos de un mismo cultivo', () => {
@@ -67,7 +79,14 @@ describe('farm-tiles', () => {
 
   it('tiene definido cada sprite propio que nombra render.json', () => {
     const r = CONTENT.render;
-    const refs = [r.player, r.tilled, r.pile, r.coin, ...Object.values(r.items), ...Object.values(r.places)];
+    const refs = [
+      r.player,
+      ...Object.values(r.tilled),
+      r.pile,
+      r.coin,
+      ...Object.values(r.items),
+      ...Object.values(r.places),
+    ];
     for (const ref of refs.filter((x) => x.startsWith('custom:'))) expect(() => frameOf(ref)).not.toThrow();
   });
 });

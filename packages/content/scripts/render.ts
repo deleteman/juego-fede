@@ -13,7 +13,11 @@ export function checkFrames(render: RenderConfig): Issue[] {
   }
   const refs: [string, string][] = [
     ['player', render.player],
-    ['tilled', render.tilled],
+    ...Object.entries(render.tilled).map(([k, v]): [string, string] => [`tilled.${k}`, v]),
+    ['withered', render.withered],
+    ['ash', render.ash],
+    ['limed', render.limed],
+    ...render.flames.map((v, k): [string, string] => [`flames.${k}`, v]),
     ['pile', render.pile],
     ['coin', render.coin],
     ...Object.entries(render.ui).map(([k, v]): [string, string] => [`ui.${k}`, v]),

@@ -20,25 +20,6 @@ export const PALETTE: Readonly<Record<string, string>> = {
 };
 
 export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
-  // Tierra labrada: surcos horizontales; cubre todo el tile para que los campos se lean continuos.
-  tilled: [
-    'tttttttttttttttt',
-    'llllllllllllllll',
-    'tttttttttttttttt',
-    'rrrrrrrrrrrrrrrr',
-    'tttttttttttttttt',
-    'llllllllllllllll',
-    'tttttttttttttttt',
-    'rrrrrrrrrrrrrrrr',
-    'tttttttttttttttt',
-    'llllllllllllllll',
-    'tttttttttttttttt',
-    'rrrrrrrrrrrrrrrr',
-    'tttttttttttttttt',
-    'llllllllllllllll',
-    'tttttttttttttttt',
-    'rrrrrrrrrrrrrrrr',
-  ],
   // Pipas de girasol: flor vista de frente, corazón de semillas.
   sunflower: [
     '................',
