@@ -9,20 +9,32 @@ const REJECT_KEYS: Readonly<Record<number, string>> = Object.fromEntries(
 );
 const KIND_KEYS: Readonly<Record<number, string>> = Object.fromEntries(Object.entries(ZKIND).map(([k, v]) => [v, k]));
 
+const tileText = (tile: number, w: number): string => `${tile % w},${Math.floor(tile / w)}`;
+
 const blow =
   (key: string): ChronicleTemplate =>
   (e, c) => {
     const tile = e.actors[2] ?? 0;
     const zombie: ChronicleParam = { key: `zombie.${KIND_KEYS[e.actors[1] ?? 0] ?? 'errante'}.indefinite` };
     const weapon: ChronicleParam = { key: `weapon.${c.weaponOrder[e.actors[0] ?? -1] ?? 'shovel'}.definite` };
-    const w = c.terrain.width;
-    return { key, params: { zombie, weapon, tile: `${tile % w},${Math.floor(tile / w)}` } };
+    return { key, params: { zombie, weapon, tile: tileText(tile, c.terrain.width) } };
   };
 
 export const COMBAT_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
   [COMBAT_EVENTS.stunned]: blow('chronicle.combat.stunned'),
   [COMBAT_EVENTS.downed]: blow('chronicle.combat.downed'),
   [COMBAT_EVENTS.killed]: blow('chronicle.combat.killed'),
+  [COMBAT_EVENTS.thrown]: (e, c) => ({
+    key: 'chronicle.combat.thrown',
+    params: {
+      weapon: { key: `weapon.${c.weaponOrder[e.actors[0] ?? -1] ?? 'slingshot'}.definite` },
+      tile: tileText(e.actors[1] ?? 0, c.terrain.width),
+    },
+  }),
+  [COMBAT_EVENTS.dodged]: (e, c) => ({
+    key: 'chronicle.combat.dodged',
+    params: { tile: tileText(e.actors[0] ?? 0, c.terrain.width) },
+  }),
   [COMBAT_EVENTS.rose]: (e) => ({ key: 'chronicle.combat.rose', params: { count: e.actors[0] ?? 0 } }),
   [COMBAT_EVENTS.rejected]: (e) => ({
     key: `chronicle.combat.rejected.${REJECT_KEYS[e.actors[0] ?? -1] ?? 'no-target'}`,

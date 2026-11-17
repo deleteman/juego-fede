@@ -6,7 +6,7 @@ import { SYSTEMS, tick, type System } from './tick';
 import { applyCommand, createWorld } from './world/world';
 
 // Golden de 1.000 ticks con seed 7, SYSTEMS + probe y wanderScript. Si cambia, el commit explica por qué.
-const GOLDEN_SEED7_1000 = 1169238674;
+const GOLDEN_SEED7_1000 = 3524449513;
 const run = { script: wanderScript };
 
 describe('tick', () => {

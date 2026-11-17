@@ -13,7 +13,7 @@ import { causeRef } from './zombies';
 
 type Attack = Extract<Command, { type: 'attack' }>;
 
-function reject(ctx: TickCtx, reason: number): void {
+export function reject(ctx: TickCtx, reason: number): void {
   ctx.emit({ type: COMBAT_EVENTS.rejected, actors: [reason], cause: null });
 }
 
@@ -74,13 +74,19 @@ export function applyAttack(world: World, ctx: TickCtx, cmd: Attack): void {
     return; // un arma sin daño no toca (no la hay cuerpo a cuerpo)
   } else {
     id = ctx.emit({ type: COMBAT_EVENTS.stunned, actors, cause: null });
-    t.state[i] = ZSTATE.stunned;
-    t.hold[i] = world.tick + c.combat.stunTicks;
-    t.vx[i] = 0;
-    t.vy[i] = 0;
+    stun(world, ctx, i);
     push(world, ctx, i, weapon.pushTiles);
   }
   emitSound(world.fields, c.fields.sound, x, y, weapon.noise, id);
+}
+
+/** Deja quieto al zombie de la fila `i` los ticks de aturdimiento de content (renueva si ya lo estaba). */
+export function stun(world: World, ctx: TickCtx, i: number): void {
+  const t = world.zombies.agents;
+  t.state[i] = ZSTATE.stunned;
+  t.hold[i] = world.tick + ctx.content.combat.stunTicks;
+  t.vx[i] = 0;
+  t.vy[i] = 0;
 }
 
 /** Aparta al zombie de la fila `i` del jugador `tiles` tiles, sin salir del mapa. */

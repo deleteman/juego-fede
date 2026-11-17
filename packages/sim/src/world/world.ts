@@ -25,6 +25,13 @@ export type Player = {
   stamina: number;
   /** Tick desde el que puede volver a usar un arma (cooldown del último golpe). */
   readyTick: number;
+  /** Impulso del esquive en curso, en tiles por tick (combat-dodge.ts); lo aplica movement.ts. */
+  dodgeX: number;
+  dodgeY: number;
+  /** Tick en que acaba el último esquive (0 = nunca ha esquivado). */
+  dodgeUntil: number;
+  /** Tick hasta el que nada puede agarrar al jugador (lo consultará el agarrón, 2.6c). */
+  invulnUntil: number;
 };
 
 /** Sin evento (p. ej. antes del primer `season.start`); cabe en u32 para el guardado. */
@@ -64,7 +71,20 @@ export type World = {
 };
 
 export function createPlayer(): Player {
-  return { x: 0, y: 0, intentX: 0, intentY: 0, coins: 0, sleeping: 0, stamina: 0, readyTick: 0 };
+  return {
+    x: 0,
+    y: 0,
+    intentX: 0,
+    intentY: 0,
+    coins: 0,
+    sleeping: 0,
+    stamina: 0,
+    readyTick: 0,
+    dodgeX: 0,
+    dodgeY: 0,
+    dodgeUntil: 0,
+    invulnUntil: 0,
+  };
 }
 
 export function createWeather(): Weather {

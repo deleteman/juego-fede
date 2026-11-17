@@ -3,6 +3,8 @@ import { applyFarmCommand } from '../systems/farm-commands';
 import { applyProcess } from '../systems/processing-commands';
 import { applyBuy, applySell } from '../systems/commerce';
 import { applyAttack } from '../systems/combat-commands';
+import { applyDodge } from '../systems/combat-dodge';
+import { applyThrow } from '../systems/combat-throw';
 import { applyIgnite, applyLime } from '../systems/tool-commands';
 import { applySleep } from '../systems/rest';
 import { applyMove, applyPickup } from '../systems/storage-commands';
@@ -64,6 +66,12 @@ export function applyQueued(world: World, command: Command, ctx: TickCtx): void 
       return;
     case 'attack':
       applyAttack(world, ctx, command);
+      return;
+    case 'throw':
+      applyThrow(world, ctx, command);
+      return;
+    case 'dodge':
+      applyDodge(world, ctx, command);
       return;
   }
 }

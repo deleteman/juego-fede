@@ -10,7 +10,7 @@ import { updateFields } from './fields';
 import { MYCELIUM_EVENTS, NODE_REASON, updateMycelium } from './mycelium';
 import { updateWeather } from './weather';
 
-const GOLDEN_MYCELIUM = 406057864;
+const GOLDEN_MYCELIUM = 3181399847;
 const TPH = ticksPerHour(TEST_CONTENT.config.ticksPerDay);
 const SAT = TEST_CONTENT.mycelium.saturation;
 /** Nodos sin espera ni tirón de la red: cada test que los mira los activa. */

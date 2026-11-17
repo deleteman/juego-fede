@@ -18,7 +18,10 @@ export const weaponSchema = z
     damage: z
       .enum(DAMAGE_KINDS)
       .describe('blunt aturde y empuja (a un aturdido lo derriba); cut derriba; light distrae; none no toca'),
-    noise: z.number().min(0).describe('Volumen del golpe en el campo de sonido (0 = silencioso)'),
+    noise: z
+      .number()
+      .min(0)
+      .describe('Volumen en el campo de sonido donde golpea o cae (0 = silencioso); quien dispara o lanza no suena'),
     reachTiles: z.number().positive().describe('Distancia máxima del jugador al objetivo, en tiles'),
     pushTiles: z.number().min(0).describe('Tiles que el golpe aparta al zombie del jugador'),
     staminaCost: z.number().min(0).describe('Resistencia que gasta cada uso'),

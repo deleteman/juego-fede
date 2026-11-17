@@ -1,6 +1,14 @@
 {
-  "kit": ["shovel", "axe", "slingshot"],
+  "kit": ["shovel", "axe", "slingshot", "firecracker"],
   "stamina": { "max": 100, "perTick": 0.5 },
   "stunTicks": 15,
-  "downTicks": 60
+  "downTicks": 60,
+  "aimTiles": 1.2,
+  "dodge": {
+    "tiles": 2.5,
+    "ticks": 3,
+    "invulnTicks": 5,
+    "staminaCost": 15,
+    "cooldownTicks": 8
+  }
 }

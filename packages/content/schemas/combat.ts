@@ -15,6 +15,19 @@ export const combatSchema = z
       .describe('Resistencia: cada golpe la gasta; sin ella no se golpea (nadie siega una horda a mano)'),
     stunTicks: z.int().positive().describe('Ticks que un zombie queda aturdido tras un golpe contundente'),
     downTicks: z.int().positive().describe('Ticks que un zombie tarda en levantarse tras ser derribado'),
+    aimTiles: z
+      .number()
+      .positive()
+      .describe('Radio alrededor de donde cae un proyectil en el que acierta al zombie más cercano, en tiles'),
+    dodge: z
+      .strictObject({
+        tiles: z.number().positive().describe('Distancia que recorre el impulso, en tiles'),
+        ticks: z.int().positive().describe('Ticks que dura el impulso'),
+        invulnTicks: z.int().min(0).describe('Ticks en los que nada puede agarrar al jugador desde que esquiva'),
+        staminaCost: z.number().min(0).describe('Resistencia que gasta cada esquive'),
+        cooldownTicks: z.int().min(0).describe('Ticks tras acabar un esquive hasta poder esquivar otra vez'),
+      })
+      .describe('Esquive: un impulso corto en una dirección con invulnerabilidad breve'),
   })
   .describe('Parámetros del combate (data/config/combat.json)');
 

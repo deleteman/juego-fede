@@ -1,14 +1,15 @@
 // Guardado binario little-endian con versión (ADR 0002).
-// v14: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
+// v15: magic u32 · version u16 · seed u32 · tick u32 · nextEventId u32
 //     · player (x, y, intentX, intentY) 4×f64
 //     · weather (precip u8 · windDir u8 · seasonEvent u32)
 //     · farm (ver serialize-farm.ts) · storage (ver serialize-storage.ts)
 //     · processing (ver serialize-processing.ts) · life (coins u32 · sleeping u8)
 //     · fields (ver serialize-fields.ts) · zombies (ver serialize-zombies.ts)
 //     · mycelium (ver serialize-mycelium.ts) · fire (ver serialize-fire.ts) · water (ver serialize-water.ts)
-//     · combat (stamina f64 · readyTick u32)
+//     · combat (ver serialize-player.ts)
 //     · rngCount u16 · [nameLen u8 · name ascii · 4×u32]* (ordenado por nombre)
 //     · cmdCount u32 · [opcode u8 · payload]*
+// v14: igual que v15 con el bloque combat sin el esquive (carga sin esquive en curso).
 // v13: igual que v14 sin el bloque combat ni el hold de los zombies (carga sin aliento: se recupera en segundos).
 // v12: igual que v13 sin el bloque water (carga sin charcos y sin la lluvia como causa).
 // v11: igual que v12 sin el bloque fire ni la cal del micelio (carga sin fuego ni cal).
@@ -29,7 +30,7 @@ import { emptyMycelium } from '../world/mycelium';
 import { createProcessing } from '../world/processing';
 import { emptyStorage } from '../world/storage';
 import { emptyZombies } from '../world/zombies';
-import { createPlayer, createWeather, NO_EVENT, type Player, type Weather, type World } from '../world/world';
+import { createPlayer, createWeather, NO_EVENT, type Weather, type World } from '../world/world';
 import { commandPayloadSize, readCommand, writeCommand, type Command } from './commands';
 import { asciiBytes, type RngStates } from './rng';
 import { farmBytes, readFarm, writeFarm } from './serialize-farm';
@@ -39,12 +40,13 @@ import { myceliumBytes, readMycelium, writeMycelium } from './serialize-mycelium
 import { processingBytes, readProcessing, writeProcessing } from './serialize-processing';
 import { readStorage, storageBytes, writeStorage } from './serialize-storage';
 import { readWater, waterBytes, writeWater } from './serialize-water';
+import { COMBAT_BYTES, PLAYER_BYTES, readCombat, readPlayer, writeCombat, writePlayer } from './serialize-player';
 import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
-export const SCHEMA_VERSION = 14;
+export { COMBAT_BYTES };
+
+export const SCHEMA_VERSION = 15;
 const LIFE_BYTES = 5;
-/** Bloque combat (v14+): stamina f64 · readyTick u32; va justo antes de las secuencias de rng. */
-export const COMBAT_BYTES = 12;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
 const HEADER = 6;
@@ -57,7 +59,7 @@ export function serialize(world: World): ArrayBuffer {
   let size =
     HEADER +
     12 +
-    32 +
+    PLAYER_BYTES +
     WEATHER_BYTES +
     farmBytes(world.farm) +
     storageBytes(world.storage) +
@@ -88,11 +90,7 @@ export function serialize(world: World): ArrayBuffer {
   view.setUint32(o + 8, world.nextEventId, true);
   o += 12;
   const p = world.player;
-  view.setFloat64(o, p.x, true);
-  view.setFloat64(o + 8, p.y, true);
-  view.setFloat64(o + 16, p.intentX, true);
-  view.setFloat64(o + 24, p.intentY, true);
-  o += 32;
+  o = writePlayer(view, o, p);
   const w = world.weather;
   view.setUint8(o, w.precip);
   view.setUint8(o + 1, w.windDir);
@@ -109,9 +107,7 @@ export function serialize(world: World): ArrayBuffer {
   o = writeMycelium(view, o, world.mycelium);
   o = writeFire(view, o, world.fire);
   o = writeWater(view, o, world.farm, world.weather);
-  view.setFloat64(o, p.stamina, true);
-  view.setUint32(o + 8, p.readyTick, true);
-  o += COMBAT_BYTES;
+  o = writeCombat(view, o, p);
   view.setUint16(o, names.length, true);
   o += 2;
   for (let i = 0; i < names.length; i++) {
@@ -160,19 +156,6 @@ function readCommands(view: DataView, start: number): Read<Command[]> {
   return { ok: true, value: commands, next: o };
 }
 
-function readPlayer(view: DataView, o: number): Player {
-  return {
-    x: view.getFloat64(o, true),
-    y: view.getFloat64(o + 8, true),
-    intentX: view.getFloat64(o + 16, true),
-    intentY: view.getFloat64(o + 24, true),
-    coins: 0,
-    sleeping: 0,
-    stamina: 0,
-    readyTick: 0,
-  };
-}
-
 function readWeather(view: DataView, o: number): Weather {
   return {
     precip: view.getUint8(o),
@@ -194,7 +177,7 @@ function readBody(view: DataView, version: number): DeserializeResult {
   let player = createPlayer();
   if (withPlayer) {
     player = readPlayer(view, o);
-    o += 32;
+    o += PLAYER_BYTES;
   }
   let weather = createWeather();
   if (withWeather) {
@@ -249,11 +232,7 @@ function readBody(view: DataView, version: number): DeserializeResult {
     o = read.next;
   }
   if (version >= 13) o = readWater(view, o, farm, weather);
-  if (version >= 14) {
-    player.stamina = view.getFloat64(o, true);
-    player.readyTick = view.getUint32(o + 8, true);
-    o += COMBAT_BYTES;
-  }
+  if (version >= 14) o = readCombat(view, o, player, version);
   const rng = readStreams(view, o);
   const commands = readCommands(view, rng.next);
   if (!commands.ok) return commands;

@@ -12,7 +12,7 @@ import { COMBAT_EVENTS, COMBAT_REJECT, updateCombat } from './combat';
 import { loudestAt } from './fields-query';
 import { updateFields } from './fields';
 
-const GOLDEN_COMBAT = 3963105668;
+const GOLDEN_COMBAT = 2090295183;
 function weapon(id: string): Weapon {
   const w = TEST_CONTENT.weapons[id];
   if (w === undefined) throw new Error(`falta el arma ${id}`);
@@ -59,11 +59,11 @@ describe('combat', () => {
     expect(shovel?.pushTiles).toBeGreaterThan(0);
     expect(axe).toMatchObject({ delivery: 'melee', damage: 'cut', pushTiles: 0 });
     expect(axe?.cooldownTicks).toBeGreaterThan(shovel?.cooldownTicks ?? Infinity); // lenta
-    expect(sling).toMatchObject({ delivery: 'ranged', damage: 'light', noise: 0 }); // silenciosa
+    expect(sling).toMatchObject({ delivery: 'ranged', damage: 'light' }); // silenciosa al disparar; suena donde cae
     expect(sling?.reachTiles).toBeGreaterThan(Math.max(shovel?.reachTiles ?? 0, axe?.reachTiles ?? 0));
     expect(cracker).toMatchObject({ delivery: 'thrown', damage: 'none' });
     for (const w of [shovel, axe, sling]) expect(cracker?.noise).toBeGreaterThan(w?.noise ?? Infinity);
-    expect(TEST_CONTENT.combat.kit).toEqual(['shovel', 'axe', 'slingshot']);
+    expect(TEST_CONTENT.combat.kit).toEqual(['shovel', 'axe', 'slingshot', 'firecracker']);
   });
 
   it('aturde y aparta al zombie cuando le da con la pala', () => {
@@ -128,7 +128,7 @@ describe('combat', () => {
 
   it('rechaza el golpe cuando el arma, el aliento, el brazo o el objetivo no acompañan', () => {
     const cases: [string, number, (r: Run) => void][] = [
-      ['firecracker', COMBAT_REJECT.notInKit, () => {}],
+      ['rake', COMBAT_REJECT.notInKit, () => {}],
       ['slingshot', COMBAT_REJECT.notMelee, () => {}],
       ['axe', COMBAT_REJECT.notReady, (r) => (r.world.player.readyTick = 5)],
       ['axe', COMBAT_REJECT.tired, (r) => (r.world.player.stamina = 1)],

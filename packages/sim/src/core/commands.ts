@@ -45,7 +45,14 @@ export type Command =
    * Golpe con `weapon` (id de content, del kit) al zombie al alcance más cercano al punto (x, y), en tiles
    * con decimales: es donde el jugador apunta, no un tile.
    */
-  | { readonly type: 'attack'; readonly weapon: string; readonly x: number; readonly y: number };
+  | { readonly type: 'attack'; readonly weapon: string; readonly x: number; readonly y: number }
+  /**
+   * Dispara o lanza `weapon` (del kit, a distancia o arrojadiza) hacia (x, y), en tiles con decimales;
+   * cae como mucho a su alcance.
+   */
+  | { readonly type: 'throw'; readonly weapon: string; readonly x: number; readonly y: number }
+  /** Esquive: impulso corto en la dirección (dx, dy); si es nula, en la del joystick. */
+  | { readonly type: 'dodge'; readonly dx: number; readonly dy: number };
 
 export type CommandType = Command['type'];
 
@@ -67,6 +74,8 @@ export const COMMAND_OPCODES: Readonly<Record<CommandType, number>> = {
   lime: 13,
   ignite: 14,
   attack: 15,
+  throw: 16,
+  dodge: 17,
 };
 
 /** Coordenada en u16; −1 (sin tile) viaja como 0xffff y vuelve como −1. */
@@ -111,7 +120,10 @@ export function commandPayloadSize(command: Command): number {
     case 'whistle':
       return 0;
     case 'attack':
+    case 'throw':
       return 8 + strSize(command.weapon);
+    case 'dodge':
+      return 8;
     case 'till':
     case 'water':
     case 'harvest':
@@ -162,9 +174,14 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
     case 'whistle':
       return o;
     case 'attack':
+    case 'throw':
       view.setFloat32(o, command.x, true);
       view.setFloat32(o + 4, command.y, true);
       return writeStr(view, o + 8, command.weapon);
+    case 'dodge':
+      view.setFloat32(o, command.dx, true);
+      view.setFloat32(o + 4, command.dy, true);
+      return o + 8;
   }
 }
 
@@ -231,13 +248,20 @@ export function readCommand(view: DataView, o: number): { command: Command; next
         command: { type: 'pickup', x: coordIn(view.getUint16(o, true)), y: coordIn(view.getUint16(o + 2, true)) },
         next: o + 4,
       };
-    case 15: {
+    case 15:
+    case 16: {
       const weapon = readStr(view, o + 8);
+      const type = op === 15 ? 'attack' : 'throw';
       return {
-        command: { type: 'attack', weapon: weapon.value, x: view.getFloat32(o, true), y: view.getFloat32(o + 4, true) },
+        command: { type, weapon: weapon.value, x: view.getFloat32(o, true), y: view.getFloat32(o + 4, true) },
         next: weapon.next,
       };
     }
+    case 17:
+      return {
+        command: { type: 'dodge', dx: view.getFloat32(o, true), dy: view.getFloat32(o + 4, true) },
+        next: o + 8,
+      };
     default:
       return null;
   }
