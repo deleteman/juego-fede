@@ -27,3 +27,6 @@ paths:
 - Antes de fijar la curva visual de un campo de la sim, mide con un probe el rango que alcanza tras el evento y comprueba que el primer nivel ya se ve.
 - Llama a `setFilter` de una CanvasTexture después de cada `refresh()`; con `pixelArt`, la subida la devuelve a nearest.
 - Haz las siluetas en un lienzo con `globalCompositeOperation = 'source-in'`; el `setTintFill` de esta versión de Phaser no admite color.
+- Señala los verbos críticos (golpear, forcejear) con color propio y destello en el botón contextual; nunca solo con el cambio de etiqueta.
+- Muestra los selectores de la UI (arma, herramienta) como icono, con el texto solo como apoyo.
+- Antes de fijar un icono de Kenney, mira en una captura revisada por un subagente que se lea a su escala real y sobre su fondo; si se lee como otra cosa, dibújalo en `render/pixel-art.ts`.

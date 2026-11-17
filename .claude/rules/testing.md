@@ -22,3 +22,4 @@ paths:
 - Al añadir un bloque al final del guardado, actualiza los tests de migración que recortan los bloques finales (`serialize-*.test.ts`).
 - Compara con `toBeCloseTo` cualquier valor leído de un `Float32Array`.
 - Antes de atribuir a un cambio un fallo de smoke medido en reloj real, repítelo dos veces en reposo, con el cambio y sin él.
+- En los tests de `game`, comprueba que existen los archivos de `public/` con `import.meta.glob`; `game` no tiene tipos de node.
