@@ -28,7 +28,6 @@ const LABEL_KEY: Partial<Record<ContextAction['kind'], string>> = {
   [CONTEXT.harvest]: 'ui.action.harvest',
   [CONTEXT.pickup]: 'ui.action.pickup',
   [CONTEXT.sleep]: 'ui.action.sleep',
-  [CONTEXT.whistle]: 'ui.action.whistle',
   [CONTEXT.lime]: 'ui.action.lime',
   [CONTEXT.ignite]: 'ui.action.ignite',
   [CONTEXT.choose]: 'ui.action.choose',
@@ -126,8 +125,6 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
         return show({ kind: 'plant', x, y, tool });
       case CONTEXT.sleep:
         return show({ kind: 'dusk' });
-      case CONTEXT.whistle:
-        return app.client.send({ type: 'whistle' });
       case CONTEXT.attack:
         cue.hit();
         return app.client.send({ type: 'attack', weapon: chip.weapon, x, y });
@@ -213,10 +210,7 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
 
       const target = app.target;
       const anywhere =
-        action.kind === CONTEXT.none ||
-        action.kind === CONTEXT.sleep ||
-        action.kind === CONTEXT.whistle ||
-        action.kind === CONTEXT.struggle;
+        action.kind === CONTEXT.none || action.kind === CONTEXT.sleep || action.kind === CONTEXT.struggle;
       target.visible = !anywhere;
       target.x = action.x;
       target.y = action.y;

@@ -10,17 +10,20 @@ import { createActions, type Actions } from '../ui/actions';
 import { createFrameSummary } from '../ui/frame-stats';
 import { createHud, type Hud } from '../ui/hud';
 import { createWeaponChip, type WeaponChip } from '../ui/weapon-chip';
+import { createWhistleButton, type WhistleButton } from '../ui/whistle-button';
 import { createNodesSummary, nodesLine, summarizeNodes } from '../ui/nodes-debug';
 import { deviceName } from '../ui/perf-report';
 
 const BUTTON = { x: BASE_WIDTH - 44, y: BASE_HEIGHT - 44, r: 22 } as const;
+/** Silbar: pequeño, pegado al borde derecho y por encima de la etiqueta del botón contextual. */
+const WHISTLE = { x: BASE_WIDTH - 20, y: BUTTON.y - 66, r: 13 } as const;
 const DEBUG_REFRESH_MS = 500;
 
 type Keys = Record<'w' | 'a' | 's' | 'd' | 'up' | 'down' | 'left' | 'right', Phaser.Input.Keyboard.Key>;
 
 /**
  * Controles táctiles propios y overlay de debug. Solo despacha comandos; no decide nada del juego.
- * Mitad izquierda: joystick. Mitad derecha: botón contextual, selector de arma y swipe para esquivar.
+ * Mitad izquierda: joystick. Mitad derecha: botón contextual, selector de arma, silbar y swipe para esquivar.
  * Agarrado, cualquier toque forcejea.
  */
 export class UiScene extends Phaser.Scene {
@@ -35,6 +38,7 @@ export class UiScene extends Phaser.Scene {
   private readonly swipeStart = { x: 0, y: 0, at: 0 };
   private readonly dodgeDir: Vec = { x: 0, y: 0 };
   private chip!: WeaponChip;
+  private whistle!: WhistleButton;
   private readonly down = new Set<number>();
   private keys: Keys | null = null;
   private base!: Phaser.GameObjects.Arc;
@@ -61,6 +65,7 @@ export class UiScene extends Phaser.Scene {
     this.knob = this.add.circle(0, 0, 9, 0xffffff, 0.35).setVisible(false);
     this.chip = createWeaponChip(this, this.app, BUTTON);
     this.actions = createActions(this, this.app, BUTTON, this.chip);
+    this.whistle = createWhistleButton(this, this.app, WHISTLE);
     this.debug = this.add
       .text(4, 4, '', { fontFamily: 'monospace', fontSize: '8px', color: '#cfc6b8', backgroundColor: '#00000088' })
       .setVisible(false);
@@ -94,6 +99,7 @@ export class UiScene extends Phaser.Scene {
       kb.addKey(K.ESC).on('down', () => this.actions.close());
       kb.addKey(K.Q).on('down', () => this.chip.next());
       kb.addKey(K.T).on('down', () => this.actions.throwAhead());
+      kb.addKey(K.F).on('down', () => this.whistle.press());
       kb.addKey(K.SHIFT).on('down', () => this.dodge(this.intent.x, this.intent.y));
     }
   }
@@ -110,6 +116,7 @@ export class UiScene extends Phaser.Scene {
       this.actions.struggle();
       return;
     }
+    if (this.whistle.down(p.x, p.y)) return;
     if (this.chip.down(p.x, p.y)) return;
     if (p.x >= BASE_WIDTH / 2 && this.swipePointer === null) {
       this.swipePointer = p.id;
@@ -139,6 +146,7 @@ export class UiScene extends Phaser.Scene {
   private readonly onUp = (p: Phaser.Input.Pointer): void => {
     this.down.delete(p.id);
     this.actions.up(p.id);
+    this.whistle.up();
     if (p.id === this.stickPointer) this.releaseStick();
     if (p.id === this.swipePointer) {
       this.swipePointer = null;

@@ -64,6 +64,7 @@ export const renderSchema = z
         close: frameRef.describe('Botón de cerrar un menú'),
         target: frameRef.describe('Marco sobre el tile al que apunta el botón contextual'),
         slot: frameRef.describe('Cuadro del selector de arma, bajo su icono'),
+        whistle: frameRef.describe('Icono del botón de silbar'),
       })
       .describe('Piezas de la interfaz'),
   })

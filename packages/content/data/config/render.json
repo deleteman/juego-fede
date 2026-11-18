@@ -48,5 +48,12 @@
     "firecracker": "custom:firecracker"
   },
   "weaponArcs": { "shovel": "slash_01", "axe": "slash_03" },
-  "ui": { "panel": "ui:10", "row": "ui:49", "close": "ui:4", "target": "ui:69", "slot": "ui:12" }
+  "ui": {
+    "panel": "ui:10",
+    "row": "ui:49",
+    "close": "ui:4",
+    "target": "ui:69",
+    "slot": "ui:12",
+    "whistle": "custom:whistle"
+  }
 }

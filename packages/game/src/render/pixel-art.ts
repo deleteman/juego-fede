@@ -1,6 +1,8 @@
 // Sprites propios de 16×16 para lo que no está en la hoja de Kenney. Una letra por píxel; '.' = transparente.
 // Se pintan en la fila extra de la hoja combinada (sheet.ts) y se usan con `custom:<id>` en content/data/config/render.json.
 
+import { UI_ICONS } from './pixel-icons';
+
 export const PALETTE: Readonly<Record<string, string>> = {
   y: '#f2c53d', // amarillo pétalo
   o: '#d9822b', // naranja sombra de pétalo
@@ -269,6 +271,7 @@ export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
     '................',
     '................',
   ],
+  ...UI_ICONS,
 };
 
 /** Pinta `sprite` en (x, y) de un contexto 2D, píxel a píxel. */

@@ -26,6 +26,7 @@ export const COMBAT_TEXTURES: readonly string[] = [
     'smoke_07',
     'smoke_10',
     'scratch_01',
+    'circle_02',
     'circle_03',
     'scorch_01',
     'trace_01_rotated',
@@ -70,6 +71,10 @@ const LOOK = {
   chopArc: { tex: 'scratch_01', tint: 0xf4ecd8, from: 10, to: 12, alpha: 0.9, ttl: 0.18, add: true, vy: 0 },
   puff: { tex: 'smoke_10', tint: 0xe8e0cc, from: 14, to: 36, alpha: 0.95, ttl: 0.8, add: false, vy: -10 },
   puffHigh: { tex: 'smoke_07', tint: 0xd8cfb8, from: 12, to: 28, alpha: 0.85, ttl: 0.9, add: false, vy: -14 },
+  // Silbido: tres anillos finos que se abren a distinto ritmo desde el jugador (docs/particulas.md).
+  wave1: { tex: 'circle_02', tint: 0xffffff, from: 6, to: 56, alpha: 1, ttl: 0.55, add: false, vy: 0 },
+  wave2: { tex: 'circle_02', tint: 0xffffff, from: 4, to: 40, alpha: 0.85, ttl: 0.75, add: false, vy: 0 },
+  wave3: { tex: 'circle_02', tint: 0xffffff, from: 2, to: 24, alpha: 0.7, ttl: 0.95, add: false, vy: 0 },
 } as const satisfies Record<string, Look>;
 
 /** Armas que se lanzan enteras (el petardo): al caer revientan y chamuscan. */
@@ -216,6 +221,11 @@ export function createCombatFx(scene: Phaser.Scene, depth: number, groundDepth: 
             show(LOOK.puffHigh, x, y - TILE, 0);
             chips(x, y, 8);
             dust(x, y, 6);
+            break;
+          case CFX.whistled:
+            show(LOOK.wave1, x, y - 6, 0);
+            show(LOOK.wave2, x, y - 6, 0);
+            show(LOOK.wave3, x, y - 6, 0);
             break;
           case CFX.bitten:
             player.react(entry.kind);

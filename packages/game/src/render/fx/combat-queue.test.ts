@@ -1,4 +1,4 @@
-import { COMBAT_EVENTS, GRAB_EVENTS, type SimEvent } from '@barbecho/sim';
+import { COMBAT_EVENTS, GRAB_EVENTS, WHISTLE_EVENTS, type SimEvent } from '@barbecho/sim';
 import { describe, expect, it } from 'vitest';
 import { AT_PLAYER, CFX, createCombatQueue, decodeCombat, NO_WEAPON, type CombatEntry } from './combat-queue';
 
@@ -24,6 +24,12 @@ describe('decodeCombat', () => {
     const o = out();
     expect(decodeCombat(ev(COMBAT_EVENTS.landed, [3, 250]), o)).toBe(true);
     expect(o).toEqual({ kind: CFX.landed, weapon: 3, tile: 250 });
+  });
+
+  it('el silbido sale del jugador, sin arma', () => {
+    const o = out();
+    expect(decodeCombat(ev(WHISTLE_EVENTS.whistled, []), o)).toBe(true);
+    expect(o).toEqual({ kind: CFX.whistled, weapon: NO_WEAPON, tile: AT_PLAYER });
   });
 
   it('ignora lo que no tiene efecto de combate', () => {
