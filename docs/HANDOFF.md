@@ -4,7 +4,7 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 
 **Hecho:** 2.6e2 hacha y leña (3a05044 sim y content, b6f42fb game), y con ella queda cerrada 2.6e. Con el hacha frente a un árbol en pie, el botón ofrece «Talar» (`CONTEXT.chop`). Cada golpe suma a `world.trees.chopped` y suena con el `noise` del arma. Los árboles aguantan según `structure.fell.hits`: los grandes 4, los pequeños 3, el arbusto 2. Al último golpe se emite `tree.felled` y quedan `fell.qty` de `firewood` en el suelo de la base. Las capas que cambian al talar (blocked, sombra, evaporación, despejado) se sacan con `treeLayers(world.trees, content)`, una caché por mundo que se rehace desde content y `chopped`; nunca leas `content.terrain.blocked` ni `.shade` en la sim. Guardado v19. En game, `render/tree-view.ts` sacude el árbol, quita sus tiles según `GROUND_FLAG.felled` y repinta las sombras; el *puff* y las astillas están en `combat-fx.ts`.
 
-**Siguiente:** 2.7 Render de agentes y noche: agentes con pool, un pase de dibujo y sombra de silueta; noche con tinte y luces; efectos de los verbos anteriores al pilar. Hecho cuando el overlay da draw calls dentro de presupuesto con 300 agentes.
+**Siguiente:** 2.6f Silbar como botón propio: sacar `CONTEXT.whistle` del botón contextual (sin objetivo da `none`) y poner un botón de silbar fijo a la derecha, con su icono, que funcione con cualquier herramienta y de noche. Fuera del selector de herramientas. Después, 2.7.
 
 **Decisiones vigentes:**
 - La herramienta viaja en el comando; la sim no guarda qué se lleva en la mano. Cada herramienta hace solo sus verbos.
@@ -21,4 +21,4 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 - Sigue sin haber colisiones: el jugador atraviesa troncos, en pie o talados.
 - No hay aviso diegético cuando se rechaza un verbo por la herramienta (solo llega con comandos de fuera de la UI).
 - La baseline de bench está vieja (avisos de +40 % a +4.000 % sin cambios reales): regrabarla. `bench:alloc` no tiene escenarios de combate ni de tala.
-- Siguen de antes: el labrado recién hecho no tiene surcos; la granja atrae demasiados agarrones; el petardo no tiene mecha; nada choca con muros; hay riesgo de que una estación pase sin hordas; se empieza con 0 monedas; no hay botón para silbar de noche.
+- Siguen de antes: el labrado recién hecho no tiene surcos; la granja atrae demasiados agarrones; el petardo no tiene mecha; nada choca con muros; hay riesgo de que una estación pase sin hordas; se empieza con 0 monedas.
