@@ -15,6 +15,8 @@ export type ToWorker =
       readonly kind: 'init';
       readonly seed: number;
       readonly timescale: number;
+      /** Errantes iniciales en vez de los de content (`?zombies=`, solo devTools); null = los de content. */
+      readonly zombies: number | null;
       readonly save: ArrayBuffer | null;
       readonly backup: ArrayBuffer | null;
     }

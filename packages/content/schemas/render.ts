@@ -18,6 +18,14 @@ export const renderSchema = z
     packs: z.record(entityId, pack).describe('Hojas de 16 px (todas Kenney, CC0); se combinan en una al arrancar'),
     mapTileset: entityId.describe('Pack que usa el mapa de Tiled (data/maps)'),
     player: frameRef.describe('Sprite del jugador'),
+    zombie: z
+      .strictObject({
+        stand: frameRef.describe('Zombie de pie, en blanco y grises: el render lo tiñe con el color de su estado'),
+        down: frameRef.describe('Zombie derribado, tumbado de lado; también se tiñe'),
+        gritonHead: frameRef.describe('Cabeza pálida del gritón, sin teñir, encima del zombie de pie'),
+        gritonHeadDown: frameRef.describe('Cabeza pálida del gritón derribado'),
+      })
+      .describe('Sprites de los zombies; cada uno proyecta su propia silueta como sombra'),
     tilled: z
       .strictObject({
         single: frameRef.describe('Hilera de un solo tile, cerrada por los dos lados'),

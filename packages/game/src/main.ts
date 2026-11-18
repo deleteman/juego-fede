@@ -24,6 +24,9 @@ const seed = Number(query.get('seed') ?? 7) >>> 0;
 const devTools = import.meta.env.DEV || import.meta.env.VITE_DEVTOOLS === '1';
 // `?timescale=200` acelera el reloj de la sim (un día en ~3 s); solo con devTools.
 const timescale = devTools ? Number(query.get('timescale') ?? 1) || 1 : 1;
+// `?zombies=300` cambia los errantes de una partida nueva (medir draw calls); solo con devTools.
+const zombieParam = devTools ? query.get('zombies') : null;
+const zombies = zombieParam === null ? undefined : Number(zombieParam) || 0;
 
 // Guardado: se lee antes de arrancar la sim; `?new=1` (solo devTools) empieza de cero sin borrar nada.
 const store = platformSaveStore();
@@ -40,6 +43,7 @@ const client = startSim({
   width: CONTENT.terrain.width,
   height: CONTENT.terrain.height,
   timescale,
+  ...(zombies === undefined ? {} : { zombies }),
   save: files.current,
   backup: files.backup,
   onLoaded: (source, day) => {
@@ -92,6 +96,8 @@ const game = new Phaser.Game({
 
 if (app.devTools) {
   game.events.once(Phaser.Core.Events.READY, () => attachRenderProbe(game, app.probe));
+  // Asa para los probes headless (cámara, draw calls); nunca en el APK de producción.
+  (globalThis as { __barbecho?: unknown }).__barbecho = { game, app };
 }
 
 // Segundo plano: guardar, y pausar sim y render. Al volver, seguir sin recuperar el tiempo pasado.

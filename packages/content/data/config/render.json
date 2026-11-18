@@ -7,6 +7,12 @@
   },
   "mapTileset": "tiny-town",
   "player": "tiny-farm:108",
+  "zombie": {
+    "stand": "custom:zombie",
+    "down": "custom:zombie-down",
+    "gritonHead": "custom:griton-head",
+    "gritonHeadDown": "custom:griton-head-down"
+  },
   "tilled": { "single": "tiny-farm:63", "left": "tiny-farm:60", "middle": "tiny-farm:61", "right": "tiny-farm:62" },
   "withered": "tiny-farm:67",
   "ash": "custom:ash",

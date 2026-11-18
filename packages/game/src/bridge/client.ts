@@ -2,11 +2,11 @@
 import { copyFrame, createFrame, readSnapshot, type Command, type SimEvent, type SnapshotFrame } from '@barbecho/sim';
 import { TICK_MS, type FromWorker, type Port, type ToWorker, type WorkerStats, type LoadSource } from './protocol';
 
-/** Estado interpolado para el render; `tick` es fraccionario. */
-export type RenderFrame = { tick: number; playerX: number; playerY: number };
+/** Estado interpolado para el render; `tick` es fraccionario y `alpha` (0–1) es cuánto se ha andado de `previous()` a `latest()`. */
+export type RenderFrame = { tick: number; alpha: number; playerX: number; playerY: number };
 
 export function createRenderFrame(): RenderFrame {
-  return { tick: 0, playerX: 0, playerY: 0 };
+  return { tick: 0, alpha: 0, playerX: 0, playerY: 0 };
 }
 
 export type SimClient = {
@@ -15,6 +15,8 @@ export type SimClient = {
   sample(now: number, out: RenderFrame): boolean;
   /** Último snapshot recibido (no interpolado). */
   latest(): Readonly<SnapshotFrame>;
+  /** El snapshot anterior a `latest()`: el otro extremo de la interpolación (agentes). */
+  previous(): Readonly<SnapshotFrame>;
   /** Snapshots descartados por versión incompatible. */
   rejected(): number;
   /** Últimas métricas del worker, o null si aún no llegaron. */
@@ -34,6 +36,8 @@ export type ClientOptions = {
   onEvents?: (events: readonly SimEvent[]) => void;
   /** Multiplicador del reloj de la sim (1 = 10 Hz). Solo devTools lo sube. */
   timescale?: number;
+  /** Errantes al empezar una partida nueva en vez de los de content. Solo devTools (`?zombies=`), para medir. */
+  zombies?: number;
   now: () => number;
   onSnapshot?: (frame: Readonly<SnapshotFrame>) => void;
   /** Guardado y copia del día anterior para arrancar; sin ellos, partida nueva. */
@@ -95,19 +99,31 @@ export function createSimClient(port: Port, options: ClientOptions): SimClient {
   const save = options.save ?? null;
   const backup = options.backup ?? null;
   const transfer = [save, backup].filter((b): b is ArrayBuffer => b !== null);
-  post({ kind: 'init', seed: options.seed, timescale: options.timescale ?? 1, save, backup }, transfer);
+  post(
+    {
+      kind: 'init',
+      seed: options.seed,
+      timescale: options.timescale ?? 1,
+      zombies: options.zombies ?? null,
+      save,
+      backup,
+    },
+    transfer,
+  );
 
   return {
     send: (command) => post({ kind: 'command', command }),
     sample(now, out) {
       if (received === 0) return false;
       const t = Math.min(Math.max((now - arrival) / TICK_MS, 0), 1);
+      out.alpha = t;
       out.tick = lerp(prev.tick, curr.tick, t);
       out.playerX = lerp(prev.playerX, curr.playerX, t);
       out.playerY = lerp(prev.playerY, curr.playerY, t);
       return true;
     },
     latest: () => curr,
+    previous: () => prev,
     rejected: () => rejected,
     workerStats: () => stats,
     requestSave: () => post({ kind: 'save' }),

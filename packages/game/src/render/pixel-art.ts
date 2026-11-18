@@ -1,6 +1,7 @@
 // Sprites propios de 16×16 para lo que no está en la hoja de Kenney. Una letra por píxel; '.' = transparente.
 // Se pintan en la fila extra de la hoja combinada (sheet.ts) y se usan con `custom:<id>` en content/data/config/render.json.
 
+import { AGENT_SPRITES } from './agent-sprites';
 import { UI_ICONS } from './pixel-icons';
 
 export const PALETTE: Readonly<Record<string, string>> = {
@@ -23,6 +24,9 @@ export const PALETTE: Readonly<Record<string, string>> = {
   n: '#66707a', // acero en sombra
   p: '#e3ac80', // piel
   q: '#b97a52', // piel en sombra
+  Z: '#ffffff', // blanco para teñir (agentes)
+  X: '#c4c4c4', // gris claro para teñir
+  V: '#8c8c8c', // gris oscuro para teñir
 };
 
 export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
@@ -272,6 +276,7 @@ export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
     '................',
   ],
   ...UI_ICONS,
+  ...AGENT_SPRITES,
 };
 
 /** Pinta `sprite` en (x, y) de un contexto 2D, píxel a píxel. */

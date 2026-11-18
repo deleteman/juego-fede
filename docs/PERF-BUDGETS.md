@@ -29,3 +29,12 @@ Regla: una métrica que empeora más de un 20 % entre hitos es un bug prioritari
 | Fecha | Commit | Dispositivo | Tick ms (p50 / p95) | Render ms | Draw calls | Memoria | Notas |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-11-14 | b567eed | 24094RAD4G (Android 16) | 0.04 / 0.60 | 1.80 | 5 | 22 MB | Hito 0: solo jugador, sin agentes. fps p50 60 · frame p95 16.64 ms · 2402×1080. Tick: p50 de medias por segundo / p95 de máximos por segundo; render p95 |
+
+## Mediciones headless (Chromium + SwiftShader)
+
+Orientativas: sirven para comparar draw calls entre versiones, no ms. `?zombies=N` (devTools) con la cámara alejada hasta ver el mapa entero.
+
+| Fecha | Commit | Agentes en pantalla | Draw calls | Render ms | Notas |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-18 | 1aad8e4 | 306 | 13 | 1.1 | Antes de 2.7a: zombies como rectángulos en un `Graphics` |
+| 2026-11-18 | 2.7a | 306 / 506 | 11 / 11 | 1.5 / 1.4 | Pool de sprites de la hoja + sombra de silueta; las draw calls no crecen con los agentes |

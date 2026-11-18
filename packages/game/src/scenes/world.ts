@@ -82,7 +82,7 @@ export class WorldScene extends Phaser.Scene {
     this.farm = createFarmView(this, CONTENT, DEPTH.crops);
     this.soil = createSoilView(this, CONTENT, DEPTH.crops);
     this.water = createWaterFx(this, DEPTH.water, DEPTH.fx);
-    this.agents = createAgentsView(this, DEPTH.agents);
+    this.agents = createAgentsView(this, DEPTH.agents, DEPTH.shadows);
     this.weather = createWeatherView(this, CONTENT, DEPTH.sky);
     this.fx = createGroundFx(this, CONTENT.terrain.width, CONTENT.terrain.height, DEPTH.fx);
     this.combat = createCombatFx(this, DEPTH.fx, DEPTH.scorch);
@@ -163,7 +163,6 @@ export class WorldScene extends Phaser.Scene {
       this.drawnTick = latest.tick;
       this.farm.update(latest);
       this.soil.update(latest);
-      this.agents.update(latest);
       this.fx.onSnapshot(latest);
       this.water.onSnapshot(latest);
       this.playerFx.onSnapshot(latest);
@@ -171,6 +170,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.combat.drain(this.app.combat, this.playerX, this.playerY, this.playerFx, this.projectiles, this.trees);
     this.playerFx.apply(this.player, this.playerX, this.playerY, delta);
+    this.agents.update(this.app.client.previous(), latest, this.frame.alpha, this.frame.tick);
     this.combat.update(delta, this.frame.tick);
     this.projectiles.draw(latest.projectiles, this.frame.tick);
     this.fx.update(delta);

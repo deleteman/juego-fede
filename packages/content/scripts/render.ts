@@ -13,6 +13,7 @@ export function checkFrames(render: RenderConfig): Issue[] {
   }
   const refs: [string, string][] = [
     ['player', render.player],
+    ...Object.entries(render.zombie).map(([k, v]): [string, string] => [`zombie.${k}`, v]),
     ...Object.entries(render.tilled).map(([k, v]): [string, string] => [`tilled.${k}`, v]),
     ['withered', render.withered],
     ['ash', render.ash],

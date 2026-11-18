@@ -101,6 +101,11 @@ function silhouette(ctx: CanvasRenderingContext2D, w: number, h: number): void {
  * Se coloca con su origen (centro arriba) en los pies del sprite.
  */
 export function createSpriteShadow(scene: Phaser.Scene, frame: number, depth: number): Phaser.GameObjects.Image {
+  return scene.add.image(0, 0, spriteShadowKey(scene, frame)).setOrigin(0.5, 0).setAlpha(SHADOW_ALPHA).setDepth(depth);
+}
+
+/** Clave de la textura con la sombra de `frame`; la crea la primera vez. Para cambiar de postura con `setTexture`. */
+export function spriteShadowKey(scene: Phaser.Scene, frame: number): string {
   const key = `${KEY}:${frame}`;
   const h = TILE * SHADOW_SQUASH;
   if (!scene.textures.exists(key)) {
@@ -114,5 +119,5 @@ export function createSpriteShadow(scene: Phaser.Scene, frame: number, depth: nu
     silhouette(ctx, TILE, h);
     tex.refresh();
   }
-  return scene.add.image(0, 0, key).setOrigin(0.5, 0).setAlpha(SHADOW_ALPHA).setDepth(depth);
+  return key;
 }

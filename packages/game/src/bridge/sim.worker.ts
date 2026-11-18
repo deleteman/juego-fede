@@ -14,7 +14,7 @@ port.onmessage = (event) => {
   let paused = false;
   // Al reanudar se crea un paso fijo nuevo: el tiempo en segundo plano no se recupera a ráfagas.
   const newStep = (): ((now: number) => number) => createFixedStep(host.step, TICK_MS / scale, 5 * scale);
-  const host = createSimHost(port, msg.seed, CONTENT, TICK_HZ * scale, {
+  const host = createSimHost(port, msg.seed, withZombies(msg.zombies), TICK_HZ * scale, {
     save: msg.save,
     backup: msg.backup,
     onControl: (kind) => {
@@ -27,3 +27,10 @@ port.onmessage = (event) => {
     if (!paused) advance(performance.now());
   }, TICK_MS / 4);
 };
+
+/** El content con otro número de errantes iniciales (`?zombies=`): una copia, el bundle sigue congelado. */
+function withZombies(count: number | null): typeof CONTENT {
+  if (count === null) return CONTENT;
+  const n = Math.min(CONTENT.zombies.capacity, Math.max(0, Math.floor(count)));
+  return { ...CONTENT, zombies: { ...CONTENT.zombies, spawn: { ...CONTENT.zombies.spawn, count: n } } };
+}
