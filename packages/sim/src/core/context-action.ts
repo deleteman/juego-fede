@@ -17,7 +17,6 @@ export const CONTEXT = {
   pickup: 5,
   open: 6,
   sleep: 7,
-  whistle: 8,
   lime: 9,
   ignite: 10,
   /** Caben varias de CHOICE en el tile: el botón abre un menú para elegir. */
@@ -226,5 +225,5 @@ export function contextAction(
     }
   }
   if (best !== null) return set(out, CONTEXT.open, best.x, best.y, best);
-  return set(out, (frame.flags & SNAP_FLAG.night) !== 0 ? CONTEXT.sleep : CONTEXT.whistle, -1, -1, null);
+  return set(out, (frame.flags & SNAP_FLAG.night) !== 0 ? CONTEXT.sleep : CONTEXT.none, -1, -1, null);
 }
