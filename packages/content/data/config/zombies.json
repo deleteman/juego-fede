@@ -2,7 +2,7 @@
   "capacity": 512,
   "gridCellTiles": 4,
   "spawn": {
-    "count": 300,
+    "count": 150,
     "minDistanceTiles": 16,
     "gritones": 6
   },
