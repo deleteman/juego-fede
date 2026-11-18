@@ -2,7 +2,7 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 2.7b Noche con tinte y luces radiales (3d1e0d3). El snapshot v10 lleva las fuentes de luz de `fields` (`core/snapshot-lights.ts`, hasta 16, en tiles). `render/shaders/night.ts` es un quad fijo a la cámara que oscurece con el tinte de `sky.ts` y abre círculos con caída en 4 bandas y un halo cálido. `render/night-lights.ts` (puro) descarta lo que está fuera de cámara y pone el parpadeo en la CPU. Draw calls de noche cerrada: 11, como antes.
+**Hecho:** 2.7b Noche con tinte y luces radiales (3d1e0d3). El snapshot v10 lleva las fuentes de luz de `fields` (`core/snapshot-lights.ts`, hasta 16, en tiles). `render/shaders/night.ts` es un quad fijo a la cámara que oscurece con el tinte de `sky.ts` y abre círculos con caída suave (smoothstep, sin bandas: Fernando las vio demasiado definidas) y un halo cálido. `render/night-lights.ts` (puro) descarta lo que está fuera de cámara y pone el parpadeo en la CPU. Draw calls de noche cerrada: 11, como antes.
 
 **Siguiente:** 2.7c overlay opcional de los campos (olor, esporas, luz). Luego 2.7d huella de la granja (ventanas que emitan luz vía `addLight` en la sim, humo) y 2.7e efectos diegéticos pendientes (auditar antes cuáles existen).
 

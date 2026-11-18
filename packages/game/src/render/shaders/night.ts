@@ -1,10 +1,7 @@
 // Shader de noche: un quad a pantalla completa que oscurece con el tinte del cielo y abre círculos de luz con
-// caída en bandas (pixel art) y un halo cálido. Sin lógica: tinte y luces llegan ya calculados (sky.ts, night-lights.ts).
+// caída suave (smoothstep) y un halo cálido. Sin lógica: tinte y luces llegan ya calculados (sky.ts, night-lights.ts).
 import type * as Phaser from 'phaser';
 import { SHADER_LIGHTS } from '../night-lights';
-
-/** Bandas de la caída de la luz: pocas para que se lea como pixel art. */
-const BANDS = 4;
 
 export const NIGHT_FRAG = `
 precision mediump float;
@@ -16,7 +13,6 @@ uniform vec3 uTint;
 uniform float uAlpha;
 uniform vec4 uLights[LIGHTS];
 const vec3 WARM = vec3(1.0, 0.62, 0.28);
-const float BANDS = ${BANDS.toFixed(1)};
 
 void main() {
   vec2 screen = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y) / uZoom;
@@ -26,7 +22,8 @@ void main() {
     vec4 l = uLights[i];
     if (l.z <= 0.0) continue;
     float k = 1.0 - clamp(distance(world, l.xy) / l.z, 0.0, 1.0);
-    lit = max(lit, ceil(k * l.w * BANDS) / BANDS);
+    // Caída gradual: plana cerca del centro y sin borde marcado al final del radio.
+    lit = max(lit, smoothstep(0.0, 1.0, k) * l.w);
   }
   lit = clamp(lit, 0.0, 1.0);
   float dark = uAlpha * (1.0 - lit);
