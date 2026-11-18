@@ -2,23 +2,22 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 2.6e2 hacha y leña (3a05044 sim y content, b6f42fb game), y con ella queda cerrada 2.6e. Con el hacha frente a un árbol en pie, el botón ofrece «Talar» (`CONTEXT.chop`). Cada golpe suma a `world.trees.chopped` y suena con el `noise` del arma. Los árboles aguantan según `structure.fell.hits`: los grandes 4, los pequeños 3, el arbusto 2. Al último golpe se emite `tree.felled` y quedan `fell.qty` de `firewood` en el suelo de la base. Las capas que cambian al talar (blocked, sombra, evaporación, despejado) se sacan con `treeLayers(world.trees, content)`, una caché por mundo que se rehace desde content y `chopped`; nunca leas `content.terrain.blocked` ni `.shade` en la sim. Guardado v19. En game, `render/tree-view.ts` sacude el árbol, quita sus tiles según `GROUND_FLAG.felled` y repinta las sombras; el *puff* y las astillas están en `combat-fx.ts`.
+**Hecho:** 2.6f Silbar como botón propio (088b2eb sim, 34acda3 game). `contextAction` sin objetivo da `CONTEXT.none` de día (botón apagado, sin etiqueta) y `sleep` de noche; `CONTEXT.whistle` ya no existe. Silbar es `ui/whistle-button.ts`: círculo r=13 en (460,160), encima de la etiqueta del contextual, tecla F; agarrado, el toque sigue yendo a forcejear. Icono `custom:whistle` (corchea con contorno) en `render/pixel-icons.ts`, que se suma a `CUSTOM_SPRITES`; ref en `render.json` → `ui.whistle`. Efecto `CFX.whistled` en combat-queue/combat-fx: tres anillos `circle_02` desde el jugador.
 
-**Siguiente:** 2.6f Silbar como botón propio: sacar `CONTEXT.whistle` del botón contextual (sin objetivo da `none`) y poner un botón de silbar fijo a la derecha, con su icono, que funcione con cualquier herramienta y de noche. Fuera del selector de herramientas. Después, 2.7.
+**Siguiente:** 2.7 Render de agentes y noche (pool y un pase de dibujo, sombras de silueta, overlay de campos, noche con luces, efectos diegéticos pendientes). Empezar midiendo draw calls con 300 agentes.
 
 **Decisiones vigentes:**
 - La herramienta viaja en el comando; la sim no guarda qué se lleva en la mano. Cada herramienta hace solo sus verbos.
-- Talar es un hachazo por pulsación, sin cola ni duración. Lo talado no vuelve a crecer y la vida del árbol no se regenera.
-- Con el tirachinas o el petardo no se hace ninguna labor; con el hacha solo se tala.
-- Un zombie al alcance del arma cuerpo a cuerpo en mano gana a la labor («Golpear»), también con el hacha frente a un árbol.
+- Las acciones que no dependen de la herramienta van en botón propio, nunca en el selector ni en el contextual.
+- Talar es un hachazo por pulsación; lo talado no vuelve a crecer.
+- Un zombie al alcance del arma cuerpo a cuerpo en mano gana a la labor («Golpear»).
 - `noise` de un arma = ruido donde cae o golpea; quien lanza no suena. Agarrado se rechaza todo menos `struggle`.
-- Los efectos salen de eventos (cola de combat-queue, que ahora incluye `tree.*`) o del snapshot; game nunca deduce qué pasó.
+- Los efectos salen de eventos (combat-queue, que incluye `tree.*` y `player.whistled`) o del snapshot; game nunca deduce qué pasó.
 
 **Pendientes conocidos:**
-- La sacudida, el *puff* y las astillas no se han revisado en capturas: ajustarlos a ojo en el teléfono.
-- La pila de un tile talado se dibuja siempre como leña, aunque luego se deje allí otra cosa.
-- La leña aún no sirve para nada: no alimenta estufas ni recetas.
-- Sigue sin haber colisiones: el jugador atraviesa troncos, en pie o talados.
-- No hay aviso diegético cuando se rechaza un verbo por la herramienta (solo llega con comandos de fuera de la UI).
-- La baseline de bench está vieja (avisos de +40 % a +4.000 % sin cambios reales): regrabarla. `bench:alloc` no tiene escenarios de combate ni de tala.
-- Siguen de antes: el labrado recién hecho no tiene surcos; la granja atrae demasiados agarrones; el petardo no tiene mecha; nada choca con muros; hay riesgo de que una estación pase sin hordas; se empieza con 0 monedas.
+- Las ondas del silbido se leen poco de noche en headless; ajustar tamaño y alfa a ojo en el teléfono, igual que la sacudida y astillas de la tala.
+- El jugador nace en (0,0), en la esquina del mapa (`createPlayer`): media figura fuera de cámara al empezar.
+- `ui.action.whistle` queda en content sin uso.
+- La leña aún no sirve para nada; no hay colisiones; no hay aviso diegético al rechazar un verbo por la herramienta.
+- La baseline de bench está vieja (avisos de +40 % a +4.000 % sin cambios reales): regrabarla. `bench:alloc` sin escenarios de combate ni tala.
+- Siguen de antes: labrado sin surcos; la granja atrae demasiados agarrones; el petardo sin mecha; riesgo de estación sin hordas; se empieza con 0 monedas.
