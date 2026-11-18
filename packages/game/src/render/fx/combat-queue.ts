@@ -1,7 +1,7 @@
 // Cola anillo de los eventos `combat.*` que llegan del worker, para que World dispare sus efectos en el
 // siguiente frame. Preasignada: guardar o vaciar no crea objetos. Solo traduce lo que dice el evento
 // (arma, tile); qué pasó lo decidió la sim.
-import { COMBAT_EVENTS, GRAB_EVENTS, type SimEvent } from '@barbecho/sim';
+import { COMBAT_EVENTS, GRAB_EVENTS, TREE_EVENTS, type SimEvent } from '@barbecho/sim';
 
 export const CFX = {
   stunned: 0,
@@ -12,6 +12,10 @@ export const CFX = {
   released: 5,
   bitten: 6,
   landed: 7,
+  /** Hachazo a un árbol que aguanta. */
+  chopped: 8,
+  /** El árbol cae. */
+  felled: 9,
 } as const;
 export type CombatFxKind = (typeof CFX)[keyof typeof CFX];
 
@@ -49,6 +53,12 @@ export function decodeCombat(e: Readonly<SimEvent>, out: CombatEntry): boolean {
       out.kind = e.type === GRAB_EVENTS.grabbed ? CFX.grabbed : CFX.bitten;
       out.weapon = NO_WEAPON;
       out.tile = a[1] ?? AT_PLAYER;
+      return true;
+    case TREE_EVENTS.hit:
+    case TREE_EVENTS.felled:
+      out.kind = e.type === TREE_EVENTS.hit ? CFX.chopped : CFX.felled;
+      out.weapon = NO_WEAPON;
+      out.tile = a[0] ?? AT_PLAYER;
       return true;
     case GRAB_EVENTS.released:
       out.kind = CFX.released;

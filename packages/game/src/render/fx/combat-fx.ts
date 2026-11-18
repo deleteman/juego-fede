@@ -1,7 +1,8 @@
 // Efectos de combate en el sitio, con texturas del Kenney Particle Pack (docs/particulas.md): el arco del
 // arma al golpear y encima chispa (aturde), polvo (derriba) o arañazo (remata); polvo al esquivar y al
 // soltarse de un agarrón; destello al morder. Al caer lo lanzado: la piedra levanta polvo; el petardo, onda,
-// destello y humo, y deja en el suelo una marca chamuscada que se borra en un día de juego.
+// destello y humo, y deja en el suelo una marca chamuscada que se borra en un día de juego. Al talar: tajo y
+// astillas en cada hachazo (y el árbol tiembla, tree-view.ts); al caer, un puff donde estaba.
 // Los dispara la cola de eventos `combat.*` (combat-queue.ts); el vuelo, projectile-fx.ts.
 // Pools fijos de imágenes creados al arrancar; al llenarse se reutiliza la más antigua.
 import { CONTENT } from '@barbecho/content';
@@ -11,6 +12,7 @@ import { AT_PLAYER, CFX, type CombatEntry, type CombatQueue } from './combat-que
 import { createParticles, PARTICLE, type Particles } from './particles';
 import type { PlayerFx } from './player-fx';
 import type { ProjectileFx } from './projectile-fx';
+import type { TreeView } from '../tree-view';
 
 export const fxKey = (name: string): string => `fx:${name}`;
 
@@ -65,6 +67,9 @@ const LOOK = {
   blast: { tex: 'circle_03', tint: 0xffe6b0, from: 6, to: 40, alpha: 0.9, ttl: 0.35, add: true, vy: 0 },
   flash: { tex: 'star_09', tint: 0xffffff, from: 34, to: 16, alpha: 1, ttl: 0.4, add: true, vy: 0 },
   smoke: { tex: 'smoke_10', tint: 0xa8a49c, from: 12, to: 30, alpha: 0.8, ttl: 1.2, add: false, vy: -8 },
+  chopArc: { tex: 'scratch_01', tint: 0xf4ecd8, from: 10, to: 12, alpha: 0.9, ttl: 0.18, add: true, vy: 0 },
+  puff: { tex: 'smoke_10', tint: 0xe8e0cc, from: 14, to: 36, alpha: 0.95, ttl: 0.8, add: false, vy: -10 },
+  puffHigh: { tex: 'smoke_07', tint: 0xd8cfb8, from: 12, to: 28, alpha: 0.85, ttl: 0.9, add: false, vy: -14 },
 } as const satisfies Record<string, Look>;
 
 /** Armas que se lanzan enteras (el petardo): al caer revientan y chamuscan. */
@@ -88,7 +93,7 @@ const ARCS: readonly (Look | null)[] = CONTENT.weaponOrder.map((id) => {
 
 export type CombatFx = {
   /** Vacía la cola: un efecto por evento, en px de mundo; `px`,`py` es el jugador, que también reacciona. */
-  drain(queue: CombatQueue, px: number, py: number, player: PlayerFx, flights: ProjectileFx): void;
+  drain(queue: CombatQueue, px: number, py: number, player: PlayerFx, flights: ProjectileFx, trees: TreeView): void;
   /** `tick` (fraccionario) envejece las marcas del suelo. */
   update(deltaMs: number, tick: number): void;
 };
@@ -140,9 +145,12 @@ export function createCombatFx(scene: Phaser.Scene, depth: number, groundDepth: 
   const dust = (x: number, y: number, n: number): void => {
     for (let k = 0; k < n; k++) particles.spawn(PARTICLE.dust, x, y + 3, 0);
   };
+  const chips = (x: number, y: number, n: number): void => {
+    for (let k = 0; k < n; k++) particles.spawn(PARTICLE.chip, x, y, 0);
+  };
 
   return {
-    drain(queue, px, py, player, flights) {
+    drain(queue, px, py, player, flights, trees) {
       while (queue.pop(entry)) {
         const w = CONTENT.terrain.width;
         const tx = entry.tile % w;
@@ -195,6 +203,19 @@ export function createCombatFx(scene: Phaser.Scene, depth: number, groundDepth: 
               show(LOOK.stoneDust, x, y + 2, 0);
               dust(x, y, 2);
             }
+            break;
+          case CFX.chopped:
+            // Hachazo: tajo en el tronco, astillas que saltan y el árbol tiembla.
+            trees.shake(entry.tile);
+            show(LOOK.chopArc, x, y, Math.atan2(y - py, x - px));
+            chips(x, y, 5);
+            break;
+          case CFX.felled:
+            // Cae sin animación: un puff donde estaba (base y copa) y astillas; en su sitio queda la leña.
+            show(LOOK.puff, x, y, 0);
+            show(LOOK.puffHigh, x, y - TILE, 0);
+            chips(x, y, 8);
+            dust(x, y, 6);
             break;
           case CFX.bitten:
             player.react(entry.kind);

@@ -2,7 +2,7 @@
 import type { Content } from '@barbecho/content';
 import { FARM_FLAG, GROUND_FLAG, NODE_CROP, type SnapshotFrame } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
-import { cropFrame, farmFrames, groundFrame, NO_FRAME, soilFrame } from './farm-tiles';
+import { cropFrame, farmFrames, groundFrame, NO_FRAME, pileFrame, soilFrame } from './farm-tiles';
 import { SHEET_KEY } from './sheet';
 
 /** Tinte de un cultivo con sed: amarillento, se lee de un vistazo. */
@@ -86,7 +86,7 @@ export function createFarmView(scene: Phaser.Scene, content: Content, depth: num
                     ? OVERRIPE_TINT
                     : 0xffffff;
         }
-        if ((flags & FARM_FLAG.pile) !== 0) piles.putTileAt(frames.pile, x, y);
+        if ((flags & FARM_FLAG.pile) !== 0) piles.putTileAt(pileFrame(frames, g), x, y);
         else piles.removeTileAt(x, y);
       }
     },

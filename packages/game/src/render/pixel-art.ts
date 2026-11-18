@@ -250,6 +250,25 @@ export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
     '................',
     '................',
   ],
+  // Leña: troncos apilados vistos de punta, corteza marrón y anillos al sol.
+  firewood: [
+    '................',
+    '................',
+    '................',
+    '......dddd......',
+    '.....dlllld.....',
+    '.....dlrrld.....',
+    '....ddllllddd...',
+    '...dlllldlllld..',
+    '...dlrrldlrrld..',
+    '..ddllllddllldd.',
+    '.dlllldlllldllld',
+    '.dlrrldlrrldlrrd',
+    '.dlllldlllldllld',
+    '..dddd.dddd.ddd.',
+    '................',
+    '................',
+  ],
 };
 
 /** Pinta `sprite` en (x, y) de un contexto 2D, píxel a píxel. */

@@ -34,6 +34,7 @@ const LABEL_KEY: Partial<Record<ContextAction['kind'], string>> = {
   [CONTEXT.choose]: 'ui.action.choose',
   [CONTEXT.attack]: 'ui.action.attack',
   [CONTEXT.struggle]: 'ui.action.struggle',
+  [CONTEXT.chop]: 'ui.action.chop',
 };
 
 export type Actions = {
@@ -117,6 +118,8 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
         return app.client.send({ type: 'lime', x, y, tool });
       case CONTEXT.ignite:
         return app.client.send({ type: 'ignite', x, y, tool });
+      case CONTEXT.chop:
+        return app.client.send({ type: 'chop', x, y, tool });
       case CONTEXT.choose:
         return show({ kind: 'choose', x, y, choices: action.choices, tool });
       case CONTEXT.plant:

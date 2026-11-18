@@ -9,6 +9,7 @@ import { createGroundFx, type GroundFx } from '../render/fx/ground-fx';
 import { createPlayerFx, type PlayerFx } from '../render/fx/player-fx';
 import { createProjectileFx, type ProjectileFx } from '../render/fx/projectile-fx';
 import { createWaterFx, type WaterFx } from '../render/fx/water-fx';
+import { createTreeView, type TreeView } from '../render/tree-view';
 import { createShadows, createSpriteShadow, type ShadowCaster } from '../render/shadows';
 import { frameOf, SHEET_KEY } from '../render/sheet';
 import { createSoilView, type SoilView } from '../render/soil-view';
@@ -58,6 +59,7 @@ export class WorldScene extends Phaser.Scene {
   private combat!: CombatFx;
   private playerFx!: PlayerFx;
   private projectiles!: ProjectileFx;
+  private trees!: TreeView;
   /** Posición del jugador sin efectos (px); playerFx le suma temblor, empujón y cojera. */
   private playerX = TILE / 2;
   private playerY = TILE / 2;
@@ -74,8 +76,9 @@ export class WorldScene extends Phaser.Scene {
     const tileset = map.addTilesetImage(pack, pack);
     if (tileset === null) throw new Error(`tileset ${pack} no encontrado en el mapa`);
     map.createLayer('ground', tileset)?.setDepth(DEPTH.ground);
-    map.createLayer('objects', tileset)?.setDepth(DEPTH.objects);
-    map.createLayer('occlusion', tileset)?.setDepth(DEPTH.occlusion);
+    const objects = map.createLayer('objects', tileset)?.setDepth(DEPTH.objects);
+    const occlusion = map.createLayer('occlusion', tileset)?.setDepth(DEPTH.occlusion) ?? null;
+    if (objects == null) throw new Error('el mapa no tiene la capa objects');
     this.farm = createFarmView(this, CONTENT, DEPTH.crops);
     this.soil = createSoilView(this, CONTENT, DEPTH.crops);
     this.water = createWaterFx(this, DEPTH.water, DEPTH.fx);
@@ -85,7 +88,8 @@ export class WorldScene extends Phaser.Scene {
     this.combat = createCombatFx(this, DEPTH.fx, DEPTH.scorch);
     this.projectiles = createProjectileFx(this, DEPTH.fx, DEPTH.shadows);
     this.playerFx = createPlayerFx(this, DEPTH.fx);
-    createShadows(this, map, pack, this.placeBuildings(), DEPTH.shadows);
+    const repaintShadows = createShadows(this, map, pack, this.placeBuildings(), DEPTH.shadows);
+    this.trees = createTreeView(this, map, { objects, occlusion }, repaintShadows);
     this.playerShadow = createSpriteShadow(this, frameOf(CONTENT.render.player), DEPTH.shadows);
     this.target = this.add.sprite(0, 0, SHEET_KEY, frameOf(CONTENT.render.ui.target)).setDepth(DEPTH.target);
     this.aimLine = this.add.graphics().setDepth(DEPTH.target);
@@ -163,12 +167,14 @@ export class WorldScene extends Phaser.Scene {
       this.fx.onSnapshot(latest);
       this.water.onSnapshot(latest);
       this.playerFx.onSnapshot(latest);
+      this.trees.onSnapshot(latest);
     }
-    this.combat.drain(this.app.combat, this.playerX, this.playerY, this.playerFx, this.projectiles);
+    this.combat.drain(this.app.combat, this.playerX, this.playerY, this.playerFx, this.projectiles, this.trees);
     this.playerFx.apply(this.player, this.playerX, this.playerY, delta);
     this.combat.update(delta, this.frame.tick);
     this.projectiles.draw(latest.projectiles, this.frame.tick);
     this.fx.update(delta);
+    this.trees.update(delta);
     this.water.update(delta, this.frame.playerX, this.frame.playerY);
     this.drawTarget();
     this.weather.update(latest, delta);

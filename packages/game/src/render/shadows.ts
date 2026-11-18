@@ -1,6 +1,7 @@
 // Sombras proyectadas: cada objeto del mapa (árbol, arbusto, valla, edificio) proyecta su propia silueta,
 // volteada y aplastada desde su base, ligeramente corrida a la derecha como si el sol viniera del noroeste.
-// Fija (no sigue la hora): se pinta una vez en un lienzo del tamaño del mapa al arrancar la escena.
+// Fija (no sigue la hora): se pinta en un lienzo del tamaño del mapa al arrancar la escena y se repinta
+// solo cuando el mapa cambia (un árbol talado: tree-view.ts).
 // Las sombras de lo que se mueve (jugador, agentes) van con su sprite.
 import type * as Phaser from 'phaser';
 import { TILE } from '../app';
@@ -47,7 +48,7 @@ export function createShadows(
   pack: string,
   places: readonly ShadowCaster[],
   depth: number,
-): void {
+): () => void {
   if (scene.textures.exists(KEY)) scene.textures.remove(KEY);
   const tex = scene.textures.createCanvas(KEY, map.widthInPixels, map.heightInPixels);
   if (tex === null) throw new Error('no se pudo crear la textura de sombras');
@@ -62,24 +63,29 @@ export function createShadows(
     return t === null ? -1 : offset + t.index - firstgid;
   };
 
-  for (let y = 0; y < map.height; y++) {
-    for (let x = 0; x < map.width; x++) {
-      const base = frameAt('objects', x, y);
-      if (base < 0) continue;
-      cast(ctx, sheet, src, base, x, y, 0);
-      // La parte alta del mismo objeto: las casillas de oclusión justo encima de la base.
-      for (let row = 1; y - row >= 0; row++) {
-        const top = frameAt('occlusion', x, y - row);
-        if (top < 0) break;
-        cast(ctx, sheet, src, top, x, y, row);
+  const paint = (): void => {
+    ctx.clearRect(0, 0, map.widthInPixels, map.heightInPixels);
+    for (let y = 0; y < map.height; y++) {
+      for (let x = 0; x < map.width; x++) {
+        const base = frameAt('objects', x, y);
+        if (base < 0) continue;
+        cast(ctx, sheet, src, base, x, y, 0);
+        // La parte alta del mismo objeto: las casillas de oclusión justo encima de la base.
+        for (let row = 1; y - row >= 0; row++) {
+          const top = frameAt('occlusion', x, y - row);
+          if (top < 0) break;
+          cast(ctx, sheet, src, top, x, y, row);
+        }
       }
     }
-  }
-  for (const p of places) cast(ctx, sheet, src, p.frame, p.x, p.y, 0);
+    for (const p of places) cast(ctx, sheet, src, p.frame, p.x, p.y, 0);
 
-  silhouette(ctx, map.widthInPixels, map.heightInPixels);
-  tex.refresh();
+    silhouette(ctx, map.widthInPixels, map.heightInPixels);
+    tex.refresh();
+  };
+  paint();
   scene.add.image(0, 0, KEY).setOrigin(0, 0).setAlpha(SHADOW_ALPHA).setDepth(depth);
+  return paint;
 }
 
 /** Se queda la forma (alfa) de lo pintado y la rellena de negro. */

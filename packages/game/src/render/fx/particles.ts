@@ -2,7 +2,7 @@
 // Al llenarse, la siguiente reemplaza a la más antigua (anillo): nunca se crea ni se destruye nada por frame.
 import type * as Phaser from 'phaser';
 
-export const PARTICLE = { spark: 0, smoke: 1, ash: 2, dust: 3, spore: 4, droplet: 5 } as const;
+export const PARTICLE = { spark: 0, smoke: 1, ash: 2, dust: 3, spore: 4, droplet: 5, chip: 6 } as const;
 export type ParticleKind = (typeof PARTICLE)[keyof typeof PARTICLE];
 
 type Look = {
@@ -21,7 +21,7 @@ type Look = {
   readonly wind: number;
 };
 
-/** Por PARTICLE: chispas que saltan y caen, humo que sube y deriva, copos de ceniza, polvo de cal, esporas, gotas. */
+/** Por PARTICLE: chispas que saltan y caen, humo que sube y deriva, copos de ceniza, polvo de cal, esporas, gotas, astillas de madera. */
 const LOOKS: readonly Look[] = [
   { color: 0xffd060, size: 1, alpha: 1, ttl: 0.8, vy: -40, spread: 14, ay: 30, drag: 0.5, wind: 6 },
   { color: 0x5e5852, size: 3, alpha: 0.6, ttl: 2.6, vy: -14, spread: 4, ay: -2, drag: 0.2, wind: 10 },
@@ -29,6 +29,7 @@ const LOOKS: readonly Look[] = [
   { color: 0xf0ece0, size: 1, alpha: 0.9, ttl: 0.8, vy: -4, spread: 26, ay: 6, drag: 3, wind: 2 },
   { color: 0xd0a0ff, size: 1, alpha: 0.85, ttl: 2.4, vy: -9, spread: 7, ay: -1, drag: 0.3, wind: 5 },
   { color: 0xb8d4f0, size: 1, alpha: 0.95, ttl: 0.45, vy: -26, spread: 18, ay: 110, drag: 0.4, wind: 0 },
+  { color: 0xdfac74, size: 2, alpha: 1, ttl: 0.55, vy: -34, spread: 30, ay: 140, drag: 0.6, wind: 0 },
 ];
 
 export type Particles = {

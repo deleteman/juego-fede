@@ -13,6 +13,8 @@ export type FarmFrames = {
   readonly growing: readonly (readonly [number, number, number])[];
   readonly ready: readonly number[];
   readonly pile: number;
+  /** Pila donde cayó un árbol (GROUND_FLAG.felled): el icono de lo que deja al talarlo (la leña). */
+  readonly woodPile: number;
   readonly ash: number;
   readonly limed: number;
 };
@@ -34,9 +36,22 @@ export function farmFrames(content: Content): FarmFrames {
     growing,
     ready,
     pile: frameOf(r.pile),
+    woodPile: woodPileFrame(content),
     ash: frameOf(r.ash),
     limed: frameOf(r.limed),
   };
+}
+
+/** Icono del objeto que dejan los árboles al caer (structure.fell.item); la pila genérica si no hay. */
+function woodPileFrame(content: Content): number {
+  const item = Object.values(content.structures).find((s) => s.fell !== undefined)?.fell?.item;
+  const ref = item === undefined ? undefined : content.render.items[item];
+  return frameOf(ref ?? content.render.pile);
+}
+
+/** Frame de la capa de pilas: la leña donde cayó un árbol, la pila genérica en el resto. */
+export function pileFrame(frames: FarmFrames, ground: number): number {
+  return (ground & GROUND_FLAG.felled) !== 0 ? frames.woodPile : frames.pile;
 }
 
 const SOIL = FARM_FLAG.tilled | FARM_FLAG.withered;
