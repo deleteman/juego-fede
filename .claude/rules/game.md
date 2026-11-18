@@ -30,3 +30,4 @@ paths:
 - Señala los verbos críticos (golpear, forcejear) con color propio y destello en el botón contextual; nunca solo con el cambio de etiqueta.
 - Muestra los selectores de la UI (arma, herramienta) como icono, con el texto solo como apoyo.
 - Antes de fijar un icono de Kenney, mira en una captura revisada por un subagente que se lea a su escala real y sobre su fondo; si se lee como otra cosa, dibújalo en `render/pixel-art.ts`.
+- Al proponer o cambiar UI (botones, selectores, gestos), incluye en el plan su efecto en el gameplay: qué se puede disparar sin querer al machacar, cuántos toques cuesta llegar a cada verbo, qué tapa en pantalla y cómo cambia el riesgo (ruido, agarrones, noche). (silbar 2.6f)
