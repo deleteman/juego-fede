@@ -59,6 +59,21 @@ export const fireSchema = z
         crackleSteps: z.int().min(1).describe('Pasos entre dos crepitares'),
       })
       .describe('Sonido: el fuego se oye y llama a los zombies'),
+    zombie: z
+      .strictObject({
+        burnTicks: z.int().min(1).describe('Ticks que arde un zombie que pisa una casilla en llamas hasta consumirse'),
+        carryChance: unit.describe(
+          'Probabilidad por paso del fuego de que un zombie ardiendo prenda la casilla con combustible que pisa',
+        ),
+        rainDouse: unit.describe('Probabilidad por paso del fuego de que la lluvia apague a un zombie ardiendo'),
+        light: z
+          .strictObject({
+            level: unit.describe('Intensidad de la luz que lleva un zombie ardiendo'),
+            radius: z.number().positive().describe('Radio en tiles de esa luz'),
+          })
+          .describe('Luz que sigue al zombie mientras arde'),
+      })
+      .describe('Zombies en llamas: se prenden al pisar el fuego, lo llevan consigo y se consumen'),
   })
   .describe('Fuego: se enciende con cerillas y se propaga por hierba, madera y cultivos (data/config/fire.json)');
 

@@ -10,7 +10,7 @@ import { updateFields } from './fields';
 import { updateMovement } from './movement';
 import { updateWeather } from './weather';
 
-const GOLDEN_FIELDS = 1183651911;
+const GOLDEN_FIELDS = 1328979768;
 
 type FieldsOverride = { [K in keyof FieldsConfig]?: Partial<FieldsConfig[K]> };
 

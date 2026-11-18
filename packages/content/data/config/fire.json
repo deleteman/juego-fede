@@ -12,5 +12,6 @@
   "maxBurning": 512,
   "airSporeKeep": 0.2,
   "light": { "level": 0.8, "radius": 4, "radiusPerTile": 0.05, "maxRadius": 12 },
-  "sound": { "ignite": 1.5, "crackle": 1, "crackleSteps": 6 }
+  "sound": { "ignite": 1.5, "crackle": 1, "crackleSteps": 6 },
+  "zombie": { "burnTicks": 200, "carryChance": 0.3, "rainDouse": 0.25, "light": { "level": 0.5, "radius": 3 } }
 }

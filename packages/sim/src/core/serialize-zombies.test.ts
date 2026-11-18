@@ -24,8 +24,8 @@ function asV8(buf: ArrayBuffer, zombieBytes: number, zombiesAt: number): ArrayBu
   return out.buffer;
 }
 
-/** Fila del bloque actual (v16), en bytes. */
-const ROW = 50;
+/** Fila del bloque actual (v20), en bytes. */
+const ROW = 58;
 
 /**
  * Bloque antiguo de `z`: el actual con cada fila recortada a sus primeros `keep` bytes y, si `head` es 13,
@@ -49,6 +49,8 @@ const asV9Block = (z: Zombies): DataView => asOldBlock(z, 34, 13);
 const asV13Block = (z: Zombies): DataView => asOldBlock(z, 42, 17);
 /** v15: sin calm. */
 const asV15Block = (z: Zombies): DataView => asOldBlock(z, 46, 17);
+/** v19: sin burn ni burnC. */
+const asV19Block = (z: Zombies): DataView => asOldBlock(z, 50, 17);
 
 describe('serialize-zombies', () => {
   it('conserva filas, ids, generaciones y huecos cuando hay altas y bajas', () => {
@@ -65,6 +67,8 @@ describe('serialize-zombies', () => {
             z.agents.memT[i] = i * 7;
             z.agents.memC[i] = i * 3;
             z.agents.timer[i] = i * 11;
+            z.agents.burn[i] = i * 13;
+            z.agents.burnC[i] = i * 5;
           }
           z.seeded = 1;
           z.lastHorde = 42;
@@ -127,6 +131,21 @@ describe('serialize-zombies', () => {
     const read = readZombies(view, 0, 15);
     expect(read.next).toBe(view.byteLength);
     z.agents.calm[1] = 0;
+    expect(read.zombies).toEqual(z);
+  });
+
+  it('migra un bloque v19 sin fuego: ninguno arde', () => {
+    const z = createZombies(TEST_CONTENT);
+    spawnAgent(z.agents, 0, 3, 4);
+    spawnAgent(z.agents, 1, 5, 6);
+    z.agents.calm[1] = 99;
+    z.agents.burn[0] = 70;
+    z.agents.burnC[0] = 3;
+    const view = asV19Block(z);
+    const read = readZombies(view, 0, 19);
+    expect(read.next).toBe(view.byteLength);
+    z.agents.burn[0] = 0;
+    z.agents.burnC[0] = 0;
     expect(read.zombies).toEqual(z);
   });
 

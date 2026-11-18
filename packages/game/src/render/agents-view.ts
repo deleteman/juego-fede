@@ -1,4 +1,5 @@
-// Zombies con sprite propio de la hoja combinada, teñido por estado, y su silueta como sombra. Pool de
+// Zombies con sprite propio de la hoja combinada, teñido por estado, y su silueta como sombra; el que arde lleva
+// encima las llamas del fuego del suelo (misma hoja: no suma draw calls). Pool de
 // MAX_AGENT_VIEWS imágenes creado al arrancar: por frame solo se mueven, se tiñen y se muestran u ocultan.
 // La posición se interpola entre los dos últimos snapshots (agent-look.ts).
 import { CONTENT } from '@barbecho/content';
@@ -15,12 +16,21 @@ const STAR_R = 4;
 const STAR_STEP = 0.9;
 /** Fila de la coronilla en el sprite de pie (agent-sprites.ts). */
 const CROWN = 3;
+/** Ticks por pose de la llama (el fuego del suelo va a 110 ms): a 10 Hz, una pose por tick. */
+const FLAME_TICKS = 1;
+/** La llama sube medio tile sobre el cuerpo de pie; derribado, la tapa a ras de suelo. */
+const FLAME_RISE = 6;
 
 export type AgentsView = {
   update(prev: Readonly<SnapshotFrame>, curr: Readonly<SnapshotFrame>, alpha: number, tick: number): void;
 };
 
-type Slot = { body: Phaser.GameObjects.Image; head: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image };
+type Slot = {
+  body: Phaser.GameObjects.Image;
+  head: Phaser.GameObjects.Image;
+  flame: Phaser.GameObjects.Image;
+  shadow: Phaser.GameObjects.Image;
+};
 
 export function createAgentsView(scene: Phaser.Scene, depth: number, shadowDepth: number): AgentsView {
   const art = CONTENT.render.zombie;
@@ -28,6 +38,7 @@ export function createAgentsView(scene: Phaser.Scene, depth: number, shadowDepth
   const down = frameOf(art.down);
   const head = frameOf(art.gritonHead);
   const headDown = frameOf(art.gritonHeadDown);
+  const flames = CONTENT.render.flames.map((f) => frameOf(f));
   const standShadow = spriteShadowKey(scene, stand);
   const downShadow = spriteShadowKey(scene, down);
   const slots: Slot[] = [];
@@ -35,6 +46,11 @@ export function createAgentsView(scene: Phaser.Scene, depth: number, shadowDepth
     slots.push({
       body: scene.add.image(0, 0, SHEET_KEY, stand).setOrigin(0, 0).setDepth(depth).setVisible(false),
       head: scene.add.image(0, 0, SHEET_KEY, head).setOrigin(0, 0).setDepth(depth).setVisible(false),
+      flame: scene.add
+        .image(0, 0, SHEET_KEY, flames[0] ?? stand)
+        .setOrigin(0, 0)
+        .setDepth(depth)
+        .setVisible(false),
       shadow: scene.add
         .image(0, 0, standShadow)
         .setOrigin(0.5, 0)
@@ -71,6 +87,12 @@ export function createAgentsView(scene: Phaser.Scene, depth: number, shadowDepth
         s.shadow.setPosition(x + TILE / 2, y + TILE).setVisible(true);
         s.head.setVisible(look.griton);
         if (look.griton) s.head.setPosition(x, y);
+        s.flame.setVisible(look.burning);
+        if (look.burning) {
+          // Cada zombie desfasado por su fila: dos que arden juntos no parpadean al unísono.
+          const pose = Math.floor(tick / FLAME_TICKS + i) % flames.length;
+          s.flame.setFrame(flames[pose] ?? stand).setPosition(x, y - (p === 1 ? 0 : FLAME_RISE));
+        }
         if (look.stunned) drawStars(stars, x + TILE / 2, y + CROWN - 2, tick * STAR_STEP + i);
       }
       for (let i = n; i < shown; i++) {
@@ -78,6 +100,7 @@ export function createAgentsView(scene: Phaser.Scene, depth: number, shadowDepth
         if (s === undefined) break;
         s.body.setVisible(false);
         s.head.setVisible(false);
+        s.flame.setVisible(false);
         s.shadow.setVisible(false);
       }
       shown = n;

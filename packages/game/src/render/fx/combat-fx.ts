@@ -2,14 +2,15 @@
 // arma al golpear y encima chispa (aturde), polvo (derriba) o arañazo (remata); polvo al esquivar y al
 // soltarse de un agarrón; destello al morder. Al caer lo lanzado: la piedra levanta polvo; el petardo, onda,
 // destello y humo, y deja en el suelo una marca chamuscada que se borra en un día de juego. Al talar: tajo y
-// astillas en cada hachazo (y el árbol tiembla, tree-view.ts); al caer, un puff donde estaba.
+// astillas en cada hachazo (y el árbol tiembla, tree-view.ts); al caer, un puff donde estaba. Zombies en llamas:
+// fogonazo y chispas al prenderse; humo, ceniza y marca chamuscada al consumirse; vapor al apagarlos la lluvia.
 // Los dispara la cola de eventos `combat.*` (combat-queue.ts); el vuelo, projectile-fx.ts.
 // Pools fijos de imágenes creados al arrancar; al llenarse se reutiliza la más antigua.
 import { CONTENT } from '@barbecho/content';
 import type * as Phaser from 'phaser';
 import { TILE } from '../../app';
 import { AT_PLAYER, CFX, type CombatEntry, type CombatQueue } from './combat-queue';
-import { createParticles, PARTICLE, type Particles } from './particles';
+import { createParticles, PARTICLE, type ParticleKind, type Particles } from './particles';
 import type { PlayerFx } from './player-fx';
 import type { ProjectileFx } from './projectile-fx';
 import type { TreeView } from '../tree-view';
@@ -75,6 +76,9 @@ const LOOK = {
   wave1: { tex: 'circle_02', tint: 0xffffff, from: 6, to: 56, alpha: 1, ttl: 0.55, add: false, vy: 0 },
   wave2: { tex: 'circle_02', tint: 0xffffff, from: 4, to: 40, alpha: 0.85, ttl: 0.75, add: false, vy: 0 },
   wave3: { tex: 'circle_02', tint: 0xffffff, from: 2, to: 24, alpha: 0.7, ttl: 0.95, add: false, vy: 0 },
+  catch: { tex: 'star_09', tint: 0xffa040, from: 8, to: 22, alpha: 1, ttl: 0.35, add: true, vy: -6 },
+  ashPuff: { tex: 'smoke_10', tint: 0x4a4440, from: 12, to: 30, alpha: 0.9, ttl: 1.4, add: false, vy: -10 },
+  steam: { tex: 'smoke_07', tint: 0xe8eef2, from: 10, to: 26, alpha: 0.8, ttl: 1, add: false, vy: -14 },
 } as const satisfies Record<string, Look>;
 
 /** Armas que se lanzan enteras (el petardo): al caer revientan y chamuscan. */
@@ -150,6 +154,15 @@ export function createCombatFx(scene: Phaser.Scene, depth: number, groundDepth: 
   const dust = (x: number, y: number, n: number): void => {
     for (let k = 0; k < n; k++) particles.spawn(PARTICLE.dust, x, y + 3, 0);
   };
+  const burst = (kind: ParticleKind, x: number, y: number, n: number): void => {
+    for (let k = 0; k < n; k++) particles.spawn(kind, x, y, 0);
+  };
+  const scorch = (x: number, y: number, tile: number): void => {
+    const mark = scorches[nextScorch];
+    if (mark !== undefined) mark.setPosition(x, y).setRotation(tileTurn(tile)).setAlpha(0.7).setVisible(true);
+    born[nextScorch] = nowTick;
+    nextScorch = (nextScorch + 1) % SCORCHES;
+  };
   const chips = (x: number, y: number, n: number): void => {
     for (let k = 0; k < n; k++) particles.spawn(PARTICLE.chip, x, y, 0);
   };
@@ -199,11 +212,7 @@ export function createCombatFx(scene: Phaser.Scene, depth: number, groundDepth: 
               show(LOOK.flash, x, y - 2, 0);
               show(LOOK.smoke, x, y - 4, 0);
               dust(x, y, 6);
-              const mark = scorches[nextScorch];
-              if (mark !== undefined)
-                mark.setPosition(x, y).setRotation(tileTurn(entry.tile)).setAlpha(0.7).setVisible(true);
-              born[nextScorch] = nowTick;
-              nextScorch = (nextScorch + 1) % SCORCHES;
+              scorch(x, y, entry.tile);
             } else {
               show(LOOK.stoneDust, x, y + 2, 0);
               dust(x, y, 2);
@@ -226,6 +235,20 @@ export function createCombatFx(scene: Phaser.Scene, depth: number, groundDepth: 
             show(LOOK.wave1, x, y - 6, 0);
             show(LOOK.wave2, x, y - 6, 0);
             show(LOOK.wave3, x, y - 6, 0);
+            break;
+          case CFX.ignited:
+            show(LOOK.catch, x, y - 4, 0);
+            burst(PARTICLE.spark, x, y - 4, 8);
+            break;
+          case CFX.burned:
+            show(LOOK.ashPuff, x, y - 2, 0);
+            burst(PARTICLE.ash, x, y, 10);
+            burst(PARTICLE.spark, x, y - 2, 6);
+            scorch(x, y + 4, entry.tile);
+            break;
+          case CFX.doused:
+            show(LOOK.steam, x, y - 6, 0);
+            burst(PARTICLE.droplet, x, y - 4, 6);
             break;
           case CFX.bitten:
             player.react(entry.kind);

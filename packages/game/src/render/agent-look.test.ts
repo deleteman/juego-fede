@@ -1,14 +1,15 @@
-import { type AgentView, ZKIND, ZSTATE } from '@barbecho/sim';
+import { AGENT_FLAG, type AgentView, ZKIND, ZSTATE } from '@barbecho/sim';
 import { describe, expect, it } from 'vitest';
 import { agentLook, createAgentLook } from './agent-look';
 
-function view(rows: readonly [x: number, y: number, state: number, kind: number][]): AgentView {
+function view(rows: readonly [x: number, y: number, state: number, kind: number, flags?: number][]): AgentView {
   return {
     count: rows.length,
     x: Float32Array.from(rows.map((r) => r[0])),
     y: Float32Array.from(rows.map((r) => r[1])),
     state: Uint8Array.from(rows.map((r) => r[2])),
     kind: Uint8Array.from(rows.map((r) => r[3])),
+    flags: Uint8Array.from(rows.map((r) => r[4] ?? 0)),
   };
 }
 
@@ -46,5 +47,19 @@ describe('agentLook', () => {
     expect(out.tint).not.toBe(chase);
     agentLook(curr, curr, 2, 1, out);
     expect(out.stunned && !out.down).toBe(true);
+  });
+
+  it('marca en llamas y lo tiñe de fuego cuando el snapshot trae el bit burning', () => {
+    const curr = view([
+      [0, 0, ZSTATE.chase, ZKIND.errante, AGENT_FLAG.burning],
+      [0, 0, ZSTATE.chase, ZKIND.errante],
+    ]);
+    const out = createAgentLook();
+    agentLook(curr, curr, 0, 1, out);
+    expect(out.burning).toBe(true);
+    const burnt = out.tint;
+    agentLook(curr, curr, 1, 1, out);
+    expect(out.burning).toBe(false);
+    expect(out.tint).not.toBe(burnt);
   });
 });

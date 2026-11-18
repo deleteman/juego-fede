@@ -20,4 +20,12 @@ describe('fire', () => {
       'burnSteps',
     ]);
   });
+
+  it('falla en zombie.carryChance cuando pasa de 1', () => {
+    const bad = {
+      ...(example as { zombie: object }),
+      zombie: { ...(example as { zombie: object }).zombie, carryChance: 2 },
+    };
+    expect(fireSchema.safeParse(bad).error?.issues[0]?.path).toEqual(['zombie', 'carryChance']);
+  });
 });

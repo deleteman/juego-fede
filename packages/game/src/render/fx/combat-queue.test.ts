@@ -1,4 +1,4 @@
-import { COMBAT_EVENTS, GRAB_EVENTS, WHISTLE_EVENTS, type SimEvent } from '@barbecho/sim';
+import { BURN_EVENTS, COMBAT_EVENTS, GRAB_EVENTS, WHISTLE_EVENTS, type SimEvent } from '@barbecho/sim';
 import { describe, expect, it } from 'vitest';
 import { AT_PLAYER, CFX, createCombatQueue, decodeCombat, NO_WEAPON, type CombatEntry } from './combat-queue';
 
@@ -30,6 +30,16 @@ describe('decodeCombat', () => {
     const o = out();
     expect(decodeCombat(ev(WHISTLE_EVENTS.whistled, []), o)).toBe(true);
     expect(o).toEqual({ kind: CFX.whistled, weapon: NO_WEAPON, tile: AT_PLAYER });
+  });
+
+  it('un zombie que se prende, se consume o se apaga trae su tile, sin arma', () => {
+    const o = out();
+    expect(decodeCombat(ev(BURN_EVENTS.ignited, [0, 77]), o)).toBe(true);
+    expect(o).toEqual({ kind: CFX.ignited, weapon: NO_WEAPON, tile: 77 });
+    decodeCombat(ev(BURN_EVENTS.burned, [1, 78]), o);
+    expect(o).toEqual({ kind: CFX.burned, weapon: NO_WEAPON, tile: 78 });
+    decodeCombat(ev(BURN_EVENTS.doused, [0, 79]), o);
+    expect(o).toEqual({ kind: CFX.doused, weapon: NO_WEAPON, tile: 79 });
   });
 
   it('ignora lo que no tiene efecto de combate', () => {

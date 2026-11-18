@@ -10,6 +10,7 @@ import { updateRest } from './systems/rest';
 import { updateFarm } from './systems/farm';
 import { updateFields } from './systems/fields';
 import { updateFire } from './systems/fire';
+import { updateZombieBurn } from './systems/zombie-burn';
 import { updateGriton } from './systems/griton';
 import { updateHorde } from './systems/horde';
 import { updateMycelium } from './systems/mycelium';
@@ -55,6 +56,7 @@ export const SYSTEMS: readonly System[] = [
   updateStorage, // tras farm: una pila en el suelo lee la humedad del tile ya actualizada
   updateProcessing, // tras storage: lo recién hecho no envejece en el tick en que sale
   updateFire, // tras weather (lluvia y viento de este tick) y farm; antes de mycelium y fields: las esporas quemadas y la luz cuentan ya
+  updateZombieBurn, // tras fire: se prende quien pisa una casilla que ya arde; antes de fields: su luz cuenta este tick
   updateMycelium, // tras farm (humedad y restos de esta hora) y antes de fields: lo que sueltan los nodos viaja este tick
   updateFields, // tras weather (lluvia y viento de este tick) y movement (el olor cae donde está el jugador)
   updateZombies, // tras fields: oye los pulsos ya avanzados y ve con la luz de este tick

@@ -39,6 +39,10 @@ export type AgentTable = {
   readonly hold: Int32Array;
   /** Tick hasta el que ignora al jugador (no lo ve, ni lo oye, ni lo huele): tras un agarrón; 0 = nunca. */
   readonly calm: Int32Array;
+  /** Tick en que se consume ardiendo; 0 = no arde (zombie-burn.ts). */
+  readonly burn: Int32Array;
+  /** Id + 1 del evento que lo prendió (0 = no arde): causa de su luz, de lo que prende y de su final. */
+  readonly burnC: Int32Array;
   /** Fila → id estable. */
   readonly indexToId: Int32Array;
   /** Slot → fila, o -1 si el slot está libre. */
@@ -73,6 +77,8 @@ export function createAgentTable(capacity: number): AgentTable {
     timer: new Int32Array(capacity),
     hold: new Int32Array(capacity),
     calm: new Int32Array(capacity),
+    burn: new Int32Array(capacity),
+    burnC: new Int32Array(capacity),
     indexToId: new Int32Array(capacity).fill(NO_AGENT),
     slotToIndex: new Int32Array(capacity).fill(-1),
     gen: new Uint16Array(capacity),
@@ -114,6 +120,8 @@ export function spawnAgent(t: AgentTable, kind: number, x: number, y: number): n
   t.timer[idx] = 0;
   t.hold[idx] = 0;
   t.calm[idx] = 0;
+  t.burn[idx] = 0;
+  t.burnC[idx] = 0;
   return id;
 }
 
@@ -137,6 +145,8 @@ export function removeAgent(t: AgentTable, id: number): boolean {
     t.timer[idx] = t.timer[last] ?? 0;
     t.hold[idx] = t.hold[last] ?? 0;
     t.calm[idx] = t.calm[last] ?? 0;
+    t.burn[idx] = t.burn[last] ?? 0;
+    t.burnC[idx] = t.burnC[last] ?? 0;
     t.indexToId[idx] = moved;
     t.slotToIndex[moved & SLOT_MASK] = idx;
   }
@@ -154,6 +164,8 @@ export function removeAgent(t: AgentTable, id: number): boolean {
   t.timer[last] = 0;
   t.hold[last] = 0;
   t.calm[last] = 0;
+  t.burn[last] = 0;
+  t.burnC[last] = 0;
   t.indexToId[last] = NO_AGENT;
   const slot = id & SLOT_MASK;
   t.slotToIndex[slot] = -1;

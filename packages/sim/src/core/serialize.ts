@@ -1,4 +1,5 @@
 // Guardado binario little-endian con versión (ADR 0002).
+// v20: v19 con burn y burnC por fila de zombie (ver serialize-zombies.ts).
 // v19: v18 con el bloque trees tras projectiles (ver serialize-trees.ts).
 // v18: igual que v17, pero las labores de tile (till…ignite) de la cola llevan la herramienta al final (str).
 // v17: v16 con el bloque projectiles tras body (ver serialize-projectiles.ts).
@@ -63,7 +64,7 @@ import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
 export { BODY_BYTES, COMBAT_BYTES };
 
-export const SCHEMA_VERSION = 19;
+export const SCHEMA_VERSION = 20;
 const LIFE_BYTES = 5;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
