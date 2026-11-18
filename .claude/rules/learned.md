@@ -18,3 +18,4 @@ Una línea por regla, imperativa: qué hacer la próxima vez, no qué pasó. Má
 - [2026-11-17] Haz las sustituciones en lote en varios archivos con un script de python, no con bucles de zsh: zsh no parte `$var` en palabras. (goldens 2.5c1)
 - [2026-11-17] Si `pnpm` no está en la shell, antepón `PATH=$HOME/.nvm/versions/node/v22.19.0/bin:$PATH`; no busques otra toolchain. (nvm perdido 2.5c2)
 - [2026-11-18] Para comparar con la versión anterior usa `git stash -u`: sin `-u` los archivos nuevos se quedan y content no compila. (bench 2.6e2)
+- [2026-11-18] No metas acciones nuevas en la rotación del selector de herramientas: una acción que no depende de la herramienta va en un botón propio con su icono. (silbar 2.6f)
