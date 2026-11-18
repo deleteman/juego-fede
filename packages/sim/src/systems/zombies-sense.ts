@@ -4,6 +4,7 @@ import { spawnAgent, type AgentTable } from '../world/agents';
 import type { Fields } from '../world/fields';
 import { NO_EVENT, type World } from '../world/world';
 import { ZKIND, type Zombies } from '../world/zombies';
+import { treeLayers } from '../world/trees';
 
 /**
  * Celda de las 3×3 alrededor de la fila `i` de `t` con más valor en `field`. La propia gana los empates.
@@ -56,7 +57,7 @@ export function seedZombies(world: World, ctx: TickCtx, spawnedType: string): vo
 
 function scatter(world: World, ctx: TickCtx, kind: number, count: number): number {
   const rng = ctx.rng.for('zombies.spawn');
-  const { width, height, blocked } = ctx.content.terrain;
+  const { width, height, blocked } = treeLayers(world.trees, ctx.content);
   const p = world.player;
   const min = ctx.content.zombies.spawn.minDistanceTiles;
   const min2 = min * min;

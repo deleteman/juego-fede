@@ -6,8 +6,9 @@ import { cropSlot, TILLED } from '../world/farm';
 import { nodeAt } from '../world/mycelium';
 import type { World } from '../world/world';
 import { FARM_EVENTS } from './farm';
-import { farmTables } from './farm-tables';
+import { farmTables, tillableAt } from './farm-tables';
 import { depositOutput } from './storage-ops';
+import { treeLayers } from '../world/trees';
 
 /** Motivo de `farm.rejected` (actors[0]); la UI lo traducirá a un aviso. */
 export const REJECT = {
@@ -41,7 +42,7 @@ export function applyFarmCommand(world: World, ctx: TickCtx, cmd: FarmCommand): 
 
   switch (cmd.type) {
     case 'till':
-      if (t.tillable[i] !== 1) return reject(REJECT.notTillable, i);
+      if (!tillableAt(t, treeLayers(world.trees, ctx.content).cleared, i)) return reject(REJECT.notTillable, i);
       if (nodeAt(world.mycelium, i) >= 0) return reject(REJECT.node, i);
       if (f.tilled[i] === TILLED.yes) return reject(REJECT.alreadyTilled, i);
       // actors[1] = 1 si se enterraron los restos de un cultivo marchito.

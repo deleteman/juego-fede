@@ -2,5 +2,10 @@
   "id": "tree-autumn",
   "kind": "tree",
   "tiles": [[3], [15]],
-  "over": 1
+  "over": 1,
+  "fell": {
+    "hits": 4,
+    "item": "firewood",
+    "qty": 4
+  }
 }

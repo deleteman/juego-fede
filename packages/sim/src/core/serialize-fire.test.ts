@@ -9,6 +9,7 @@ import { BODY_BYTES, COMBAT_BYTES, deserialize, serialize } from './serialize';
 import { fireBytes, readFire, writeFire } from './serialize-fire';
 import { myceliumBytes } from './serialize-mycelium';
 import { waterBytes } from './serialize-water';
+import { treesBytes } from './serialize-trees';
 
 const n = TEST_CONTENT.terrain.width * TEST_CONTENT.terrain.height;
 
@@ -61,7 +62,12 @@ describe('serialize-fire', () => {
     const cells = world.mycelium.width * world.mycelium.height;
     // v11 tampoco tenía los bloques water y combat, que van detrás
     const fire =
-      fireBytes(world.fire) + waterBytes(world.farm) + COMBAT_BYTES + BODY_BYTES + projectilesBytes(world.projectiles);
+      fireBytes(world.fire) +
+      waterBytes(world.farm) +
+      COMBAT_BYTES +
+      BODY_BYTES +
+      projectilesBytes(world.projectiles) +
+      treesBytes(world.trees);
     const lime = cells * 2; // la cal va al final del bloque mycelium, justo antes del bloque fire
     const at = full.byteLength - 2 - 4 - fire - lime;
     const src = new Uint8Array(full);

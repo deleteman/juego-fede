@@ -22,7 +22,10 @@ export type CropParams = {
 export type FarmTables = {
   readonly baseMoisture: Float32Array;
   readonly drainage: Float32Array;
+  /** Tillable del terreno del mapa; con un árbol talado mira `soilTillable` (ver `tillableAt`). */
   readonly tillable: Uint8Array;
+  /** 1 = el suelo se labra, haya o no estructura encima. */
+  readonly soilTillable: Uint8Array;
   /** 1 − sombra · shadeEvaporation: cuánto evapora cada tile respecto a pleno sol. */
   readonly evapFactor: Float32Array;
   /** terrain.shade en un typed array: leer doubles del array congelado del bundle los encaja (alloc-check). */
@@ -38,6 +41,16 @@ export type FarmTables = {
 
 const cache = new WeakMap<Content, FarmTables>();
 
+/** Se labra `i`: lo dice el mapa o, si ahí había un árbol talado (`cleared`), el suelo. */
+export function tillableAt(t: FarmTables, cleared: ArrayLike<number>, i: number): boolean {
+  return t.tillable[i] === 1 || (cleared[i] === 1 && t.soilTillable[i] === 1);
+}
+
+/** A la vista: ni base ni bajo la parte alta de una estructura, o despejado al talar. */
+export function openAt(t: FarmTables, cleared: ArrayLike<number>, i: number): boolean {
+  return t.open[i] === 1 || cleared[i] === 1;
+}
+
 export function farmTables(content: Content): FarmTables {
   const hit = cache.get(content);
   if (hit !== undefined) return hit;
@@ -46,6 +59,7 @@ export function farmTables(content: Content): FarmTables {
   const baseMoisture = new Float32Array(n);
   const drainage = new Float32Array(n);
   const tillable = new Uint8Array(n);
+  const soilTillable = new Uint8Array(n);
   const evapFactor = new Float32Array(n);
   const shade = new Float32Array(n);
   const open = new Uint8Array(n);
@@ -57,6 +71,7 @@ export function farmTables(content: Content): FarmTables {
     const soil = content.soils[content.soilOrder[terrain.soil[i] ?? 0] ?? ''];
     baseMoisture[i] = soil?.baseMoisture ?? 0;
     drainage[i] = soil?.drainage ?? 0;
+    soilTillable[i] = soil?.tillable === true ? 1 : 0;
     tillable[i] = soil?.tillable === true && terrain.blocked[i] !== 1 && terrain.covered[i] !== 1 ? 1 : 0;
     evapFactor[i] = 1 - (terrain.shade[i] ?? 0) * farm.shadeEvaporation;
     shade[i] = terrain.shade[i] ?? 0;
@@ -83,7 +98,18 @@ export function farmTables(content: Content): FarmTables {
       item: c.item,
     });
   }
-  const tables = { baseMoisture, drainage, tillable, evapFactor, shade, open, rainFactor, soil: soilIdx, crops };
+  const tables = {
+    baseMoisture,
+    drainage,
+    tillable,
+    soilTillable,
+    evapFactor,
+    shade,
+    open,
+    rainFactor,
+    soil: soilIdx,
+    crops,
+  };
   cache.set(content, tables);
   return tables;
 }

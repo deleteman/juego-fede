@@ -2,5 +2,10 @@
   "id": "bush",
   "kind": "tree",
   "tiles": [[5]],
-  "over": 0
+  "over": 0,
+  "fell": {
+    "hits": 2,
+    "item": "firewood",
+    "qty": 1
+  }
 }

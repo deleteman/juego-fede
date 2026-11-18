@@ -192,6 +192,11 @@ export function addLight(f: Fields, x: number, y: number, level: number, radius:
   return i;
 }
 
+/** La luz se rehace en el próximo paso de fields (un muro o un árbol que deja de tapar). */
+export function markLightDirty(f: Fields): void {
+  fieldScratch(f).lightDirty = 1;
+}
+
 /** Quita la fuente `i` moviendo la última a su hueco. */
 export function removeLight(f: Fields, i: number): void {
   const last = f.lightCount - 1;

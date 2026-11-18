@@ -47,6 +47,7 @@ export type { Processing } from './world/processing';
 export { COMMERCE_EVENTS, COMMERCE_REJECT } from './systems/commerce';
 export { REST_EVENTS, REST_REJECT } from './systems/rest';
 export { WHISTLE_EVENTS } from './systems/whistle';
+export { TREE_EVENTS } from './systems/chop';
 export { ZOMBIE_EVENTS } from './systems/zombies';
 export { GRITON_EVENTS } from './systems/griton';
 export { HORDE_EVENTS } from './systems/horde';

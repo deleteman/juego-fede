@@ -2,6 +2,7 @@
 import type { Content } from '@barbecho/content';
 import { farmTables } from '../systems/farm-tables';
 import type { World } from '../world/world';
+import { treeLayers } from '../world/trees';
 
 /** Valor de crop en el snapshot para un nodo de micelio (un nodo nunca tiene cultivo: content admite ≤ 254). */
 export const NODE_CROP = 0xff;
@@ -23,7 +24,8 @@ export const FARM_FLAG = {
   overripe: 1 << 7,
 } as const;
 /** Bits del byte de suelo por tile: lo que el fuego y la cal dejan en la casilla. */
-export const GROUND_FLAG = { burning: 1 << 0, ash: 1 << 1, limed: 1 << 2 } as const;
+/** felled = tile que ocupaba un árbol talado (base o copa): game quita ahí el árbol del mapa. */
+export const GROUND_FLAG = { burning: 1 << 0, ash: 1 << 1, limed: 1 << 2, felled: 1 << 3 } as const;
 
 /** Lo que rellena `readFarm`; los arrays viven en el SnapshotFrame. */
 export type FarmView = {
@@ -51,6 +53,7 @@ export function writeFarm(view: DataView, start: number, world: World, content: 
   }
   const fire = world.fire;
   const lime = world.mycelium.lime;
+  const cleared = treeLayers(world.trees, content).cleared;
   const { minDepth, maxDepth } = content.farm.puddle;
   let o = start;
   for (let i = 0; i < n; i++, o += TILE) {
@@ -68,7 +71,8 @@ export function writeFarm(view: DataView, start: number, world: World, content: 
     view.setUint8(o, slot === 0 ? 0 : (cropOrderOfSlot[slot] ?? 0));
     view.setUint8(o + 1, tileFlags);
     const burning = (fire.left[i] ?? 0) !== 0 ? GROUND_FLAG.burning : 0;
-    view.setUint8(o + 2, burning | (fire.ash[i] ? GROUND_FLAG.ash : 0) | (lime[i] ? GROUND_FLAG.limed : 0));
+    const felled = cleared[i] === 1 ? GROUND_FLAG.felled : 0;
+    view.setUint8(o + 2, burning | felled | (fire.ash[i] ? GROUND_FLAG.ash : 0) | (lime[i] ? GROUND_FLAG.limed : 0));
     view.setUint8(o + 3, Math.round((f.moisture[i] ?? 0) * 255));
     const depth = f.puddle[i] ?? 0;
     view.setUint8(o + 4, depth >= minDepth ? Math.max(1, Math.min(255, Math.round((depth / maxDepth) * 255))) : 0);

@@ -1,7 +1,7 @@
 // Línea de tiles entre dos puntos (Bresenham) sobre la capa `blocked` del terreno. Sin asignaciones.
-import type { Content } from '@barbecho/content';
-
-type Terrain = Content['terrain'];
+/** Rejilla con muros: treeLayers (blocked vivo, sin los árboles talados) o content.terrain. */
+export type WallGrid = { readonly width: number; readonly height: number; readonly blocked: ArrayLike<number> };
+type Terrain = WallGrid;
 
 /**
  * Tiles bloqueados en la línea de (x0, y0) a (x1, y1), en tiles, sin contar los extremos:

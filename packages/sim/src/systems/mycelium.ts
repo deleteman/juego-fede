@@ -9,8 +9,9 @@ import type { TickCtx } from '../tick';
 import { TILLED } from '../world/farm';
 import { nodeAt, removeNode, type Mycelium } from '../world/mycelium';
 import type { World } from '../world/world';
-import { farmTables, type FarmTables } from './farm-tables';
+import { farmTables, openAt, type FarmTables } from './farm-tables';
 import { WITHER, witherCrop } from './farm';
+import { treeLayers } from '../world/trees';
 
 export const MYCELIUM_EVENTS = { node: 'mycelium.node', limed: 'mycelium.limed', cleared: 'mycelium.cleared' } as const;
 
@@ -56,6 +57,7 @@ export function updateMycelium(world: World, ctx: TickCtx): void {
   for (let i = 0; i < n; i++) prev[i] = m.spore[i] ?? 0;
 
   const ft = farmTables(ctx.content);
+  const cleared = treeLayers(world.trees, ctx.content).cleared;
   const sat = p.saturation;
   let waiting = 0;
   for (let i = 0; i < n; i++) {
@@ -70,7 +72,7 @@ export function updateMycelium(world: World, ctx: TickCtx): void {
     }
     m.spore[i] = sat - WAIT;
     // Un tronco, un muro o lo que tapa una copa saturan y alimentan la red, pero no brotan: el nodo no se vería.
-    if (ft.open[i] === 1) wait[waiting++] = i;
+    if (openAt(ft, cleared, i)) wait[waiting++] = i;
   }
 
   const rested = m.lastSprout === 0 || world.tick + 1 - m.lastSprout >= p.node.minHoursBetween * tph;
@@ -130,7 +132,7 @@ function targetAt(world: World, ctx: TickCtx, ft: FarmTables, prev: Float32Array
   const y = (i - x) / w;
   const s = prev[i] ?? 0;
   const moist = world.farm.moisture[i] ?? 0;
-  const shade = ft.shade[i] ?? 0;
+  const shade = treeLayers(world.trees, ctx.content).shade[i] ?? 0;
   const cx = Math.min(f.cellsW - 1, (x / f.cellTiles) | 0);
   const cy = Math.min(f.cellsH - 1, (y / f.cellTiles) | 0);
   const air = f.spores[cy * f.cellsW + cx] ?? 0;

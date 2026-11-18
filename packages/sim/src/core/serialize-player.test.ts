@@ -3,6 +3,7 @@ import { projectilesBytes } from './serialize-projectiles';
 import { worldWith } from '../../tests/builders';
 import { deserialize, serialize } from './serialize';
 import { BODY_BYTES, COMBAT_BYTES, COMBAT_V14_BYTES } from './serialize-player';
+import { treesBytes } from './serialize-trees';
 
 describe('serialize-player', () => {
   it('conserva la posición, el aliento y el esquive cuando se guarda y se carga', () => {
@@ -26,7 +27,8 @@ describe('serialize-player', () => {
     const full = new Uint8Array(serialize(world));
     // Tras los bloques combat, body y projectiles solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
     // Un v14 no tiene el esquive (final del bloque combat) ni los bloques body y projectiles.
-    const cut = COMBAT_BYTES - COMBAT_V14_BYTES + BODY_BYTES + projectilesBytes(world.projectiles);
+    const cut =
+      COMBAT_BYTES - COMBAT_V14_BYTES + BODY_BYTES + projectilesBytes(world.projectiles) + treesBytes(world.trees);
     const end = full.byteLength - 2 - 4; // fin del bloque projectiles
     const out = new Uint8Array(full.byteLength - cut);
     out.set(full.subarray(0, end - cut));
@@ -58,7 +60,7 @@ describe('serialize-player', () => {
     Object.assign(world.player, { stamina: 42, invulnUntil: 14, exposure: 0.5, wound: 1, grabbedBy: 3 });
     const full = new Uint8Array(serialize(world));
     const end = full.byteLength - 2 - 4; // fin del bloque projectiles, que un v15 tampoco tiene
-    const cut = BODY_BYTES + projectilesBytes(world.projectiles);
+    const cut = BODY_BYTES + projectilesBytes(world.projectiles) + treesBytes(world.trees);
     const out = new Uint8Array(full.byteLength - cut);
     out.set(full.subarray(0, end - cut));
     out.set(full.subarray(end), end - cut);

@@ -35,6 +35,19 @@ describe('structure', () => {
     expect(result.error?.issues[0]?.path).toEqual(['over']);
   });
 
+  it('falla en fell cuando un árbol no dice cómo se tala o una casa sí lo dice', () => {
+    const bare = { ...(example as Record<string, unknown>) };
+    delete bare['fell'];
+    expect(structureSchema.safeParse(bare).error?.issues[0]?.path).toEqual(['fell']);
+    const house = { ...(example as object), kind: 'building' };
+    expect(structureSchema.safeParse(house).error?.issues[0]?.path).toEqual(['fell']);
+  });
+
+  it('falla en fell.hits cuando no es un entero positivo', () => {
+    const result = structureSchema.safeParse({ ...(example as object), fell: { hits: 0, item: 'firewood', qty: 1 } });
+    expect(result.error?.issues[0]?.path).toEqual(['fell', 'hits']);
+  });
+
   it('falla en kind cuando no es un tipo conocido', () => {
     const result = structureSchema.safeParse({ ...(example as object), kind: 'rock' });
     expect(result.error?.issues[0]?.path).toEqual(['kind']);

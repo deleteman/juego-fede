@@ -3,6 +3,7 @@ import type { Content } from '@barbecho/content';
 import { wallsBetween, wallsBetweenTiles } from '../core/line-of-sight';
 import { cellOf, fieldScratch, type Fields } from '../world/fields';
 import type { World } from '../world/world';
+import { treeLayers } from '../world/trees';
 
 export function smellAt(f: Fields, x: number, y: number): number {
   return f.smell[cellOf(f, x, y)] ?? 0;
@@ -33,7 +34,7 @@ export function pulseAt(world: World, content: Content, i: number, x: number, y:
   const d = Math.hypot(x - sx, y - sy);
   if (d >= r || d > (f.soundAge[i] ?? 0) * sound.speedTilesPerTick) return 0;
   let level = (f.soundLevel[i] ?? 0) * (1 - d / r);
-  const walls = wallsBetween(content.terrain, sx, sy, x, y, MAX_WALLS);
+  const walls = wallsBetween(treeLayers(world.trees, content), sx, sy, x, y, MAX_WALLS);
   for (let w = 0; w < walls; w++) level *= sound.wallLoss;
   if (world.weather.precip === 1) level *= sound.rainMask;
   return level;
@@ -63,6 +64,7 @@ export function loudestFrom(world: World, content: Content, at: Float64Array, ou
   const tx = Math.floor(x) | 0;
   const ty = Math.floor(y) | 0;
   const rain = world.weather.precip === 1;
+  const walls0 = treeLayers(world.trees, content);
   let best = 0;
   let row = -1;
   for (let i = 0; i < f.soundCount; i++) {
@@ -75,7 +77,7 @@ export function loudestFrom(world: World, content: Content, at: Float64Array, ou
     if (d >= r || d > (f.soundAge[i] ?? 0) * sound.speedTilesPerTick) continue;
     let level = (f.soundLevel[i] ?? 0) * (1 - d / r);
     if (level <= best) continue; // los muros y la lluvia solo bajan: no puede ganar
-    const walls = wallsBetweenTiles(content.terrain, Math.floor(sx) | 0, Math.floor(sy) | 0, tx, ty, MAX_WALLS);
+    const walls = wallsBetweenTiles(walls0, Math.floor(sx) | 0, Math.floor(sy) | 0, tx, ty, MAX_WALLS);
     for (let w = 0; w < walls; w++) level *= sound.wallLoss;
     if (rain) level *= sound.rainMask;
     if (level > best) {

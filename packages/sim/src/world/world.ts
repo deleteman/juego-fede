@@ -6,6 +6,7 @@ import { NO_AGENT } from './agents';
 import { createFarm, type Farm } from './farm';
 import { createFields, type Fields } from './fields';
 import { createFire, type Fire } from './fire';
+import { createTrees, type Trees } from './trees';
 import { createMycelium, type Mycelium } from './mycelium';
 import { createProcessing, type Processing } from './processing';
 import { createProjectiles, type Projectiles } from './projectiles';
@@ -81,6 +82,8 @@ export type World = {
   readonly mycelium: Mycelium;
   /** Casillas ardiendo y ceniza. */
   readonly fire: Fire;
+  /** Golpes de hacha y lo que despejan los árboles talados (copias vivas de blocked y shade). */
+  readonly trees: Trees;
   /** Piedras y petardos en vuelo (projectiles.ts). */
   readonly projectiles: Projectiles;
   readonly rng: RngStates;
@@ -121,7 +124,7 @@ export function createWorld(
   seed: number,
   content: Pick<
     Content,
-    'terrain' | 'soils' | 'soilOrder' | 'storage' | 'fields' | 'zombies' | 'mycelium' | 'fire' | 'combat'
+    'terrain' | 'soils' | 'soilOrder' | 'storage' | 'fields' | 'zombies' | 'mycelium' | 'fire' | 'combat' | 'farm'
   >,
 ): World {
   const player = createPlayer();
@@ -139,6 +142,7 @@ export function createWorld(
     zombies: createZombies(content),
     mycelium: createMycelium(content),
     fire: createFire(content),
+    trees: createTrees(content),
     projectiles: createProjectiles(content),
     rng: new Map(),
     commands: [],

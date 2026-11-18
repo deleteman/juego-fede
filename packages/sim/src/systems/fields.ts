@@ -3,10 +3,11 @@
 // No emite eventos: un campo es continuo; quien deposita o suena ya emite el suyo con su causa.
 import type { Content } from '@barbecho/content';
 import { isNightAt, ticksPerHour } from '../core/calendar';
-import { wallsBetween } from '../core/line-of-sight';
+import { wallsBetween, type WallGrid } from '../core/line-of-sight';
 import type { TickCtx } from '../tick';
 import { cellOf, fieldScratch, removeSound, type Fields, type FieldScratch } from '../world/fields';
 import type { World } from '../world/world';
+import { treeLayers } from '../world/trees';
 
 // Parámetros por tick en un Float64Array (índices K_*): pasar doubles sueltos a una función que V8
 // no inlinea los encaja en HeapNumber y asigna en cada tick (`pnpm bench:alloc`).
@@ -115,7 +116,7 @@ function updateSounds(f: Fields, k: Float64Array): void {
 }
 
 /** Luz por celda: suma de las fuentes con línea de visión al centro de la celda; 0 de día. */
-export function rebuildLight(f: Fields, out: Float32Array, terrain: Content['terrain'], night: boolean): void {
+export function rebuildLight(f: Fields, out: Float32Array, terrain: WallGrid, night: boolean): void {
   out.fill(0);
   if (!night) return;
   const t = f.cellTiles;
@@ -167,7 +168,7 @@ export function updateFields(world: World, ctx: TickCtx): void {
 
   const night = isNightAt(world.tick, content.config) ? 1 : 0;
   if (s.lightDirty === 1 || s.lightNight !== night) {
-    rebuildLight(f, s.light, content.terrain, night === 1);
+    rebuildLight(f, s.light, treeLayers(world.trees, content), night === 1);
     s.lightDirty = 0;
     s.lightNight = night;
   }

@@ -5,7 +5,7 @@
   "tools": {
     "hands": ["plant", "water", "harvest", "pickup", "lime", "ignite"],
     "shovel": ["till"],
-    "axe": []
+    "axe": ["chop"]
   },
   "rainPerHour": 0.04,
   "evaporation": {

@@ -30,7 +30,8 @@
     "oil": "tiny-farm:72",
     "biodiesel": "custom:biodiesel",
     "lime": "tiny-farm:74",
-    "matches": "tiny-farm:72"
+    "matches": "tiny-farm:72",
+    "firewood": "custom:firewood"
   },
   "places": {
     "silo": "tiny-farm:85",

@@ -6,6 +6,7 @@ import { TILLED } from '../world/farm';
 import { NO_EVENT, type World } from '../world/world';
 import { farmTables } from './farm-tables';
 import { puddleEpisode, soilCounts } from './puddles';
+import { treeLayers } from '../world/trees';
 
 export const FARM_EVENTS = {
   tilled: 'soil.tilled',
@@ -28,6 +29,7 @@ export function updateFarm(world: World, ctx: TickCtx): void {
   if (world.tick % ticksPerHour(config.ticksPerDay) !== 0) return;
   calendarAt(world.tick, config, cal);
   const t = farmTables(ctx.content);
+  const tl = treeLayers(world.trees, ctx.content); // sombra y evaporación sin los árboles talados
   const f = world.farm;
   const n = f.width * f.height;
   const seasonBit = 1 << cal.season;
@@ -65,7 +67,7 @@ export function updateFarm(world: World, ctx: TickCtx): void {
     const before = f.puddle[i] ?? 0;
     let m = f.moisture[i] ?? 0;
     const water =
-      m + before + rain * (t.rainFactor[i] ?? 1) - evap * (t.evapFactor[i] ?? 1) + (base - m) * (t.drainage[i] ?? 0);
+      m + before + rain * (t.rainFactor[i] ?? 1) - evap * (tl.evapFactor[i] ?? 1) + (base - m) * (t.drainage[i] ?? 0);
     m = Math.min(Math.max(water, 0), 1);
     const p = Math.min(Math.max(water - 1, 0), maxDepth);
     f.moisture[i] = m;
@@ -116,7 +118,7 @@ export function updateFarm(world: World, ctx: TickCtx): void {
       continue;
     }
     f.dryHours[i] = 0;
-    if (!lit || m > crop.bandHi || (ctx.content.terrain.shade[i] ?? 0) > crop.shadeMax) continue;
+    if (!lit || m > crop.bandHi || (tl.shade[i] ?? 0) > crop.shadeMax) continue;
     // Margen: la suma en Float32 de growthDays · horas de luz pasos se queda en 0,99999.
     const next = growth + crop.growthPerHour;
     const done = next >= 1 - GROWTH_EPS;

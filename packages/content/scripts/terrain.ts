@@ -17,6 +17,14 @@ export function baseTiles(structures: Readonly<Record<string, Structure>>, kind:
   return out;
 }
 
+/** Ids de las estructuras kind tree, ordenados: el índice + 1 es lo que guarda `terrain.tree`. */
+export function treeOrder(structures: Readonly<Record<string, Structure>>): string[] {
+  return Object.values(structures)
+    .filter((s) => s.kind === 'tree')
+    .map((s) => s.id)
+    .sort();
+}
+
 /** `soilOrder` fija el índice de cada suelo en la rejilla (ids ordenados). */
 export function compileTerrain(
   map: TiledMap,
@@ -42,13 +50,18 @@ export function compileTerrain(
 
   const soilOfTile = new Map<number, number>();
   for (const [i, id] of soilOrder.entries()) for (const t of soils[id]?.tiles ?? []) soilOfTile.set(t, i);
-  const trees = baseTiles(structures, 'tree');
+  // Tile de la base → índice + 1 en treeOrder.
+  const treeOfTile = new Map<number, number>();
+  for (const [k, id] of treeOrder(structures).entries()) {
+    for (const t of baseTiles({ [id]: structures[id] as Structure }, 'tree')) treeOfTile.set(t, k + 1);
+  }
 
   const soil = new Array<number>(n).fill(defaultIndex);
   const shade = new Array<number>(n).fill(0);
   const blocked = new Array<number>(n).fill(0);
   const covered = new Array<number>(n).fill(0);
   const hollow = new Array<number>(n).fill(0);
+  const tree = new Array<number>(n).fill(0);
   const r = farm.shadeRadius;
   for (let i = 0; i < n; i++) {
     const g = ground.data[i] ?? 0;
@@ -58,7 +71,9 @@ export function compileTerrain(
     const o = objects.data[i] ?? 0;
     if (o === 0) continue;
     blocked[i] = 1;
-    if (!trees.has(o - firstgid)) continue;
+    const k = treeOfTile.get(o - firstgid);
+    if (k === undefined) continue;
+    tree[i] = k;
     // Sombra 1 bajo el árbol y lineal hasta 0 a r + 1 tiles (distancia de Chebyshev); se queda la mayor.
     const x0 = i % width;
     const y0 = (i - x0) / width;
@@ -71,5 +86,5 @@ export function compileTerrain(
       }
     }
   }
-  return { ok: true, terrain: { width, height, soil, shade, blocked, covered, hollow } };
+  return { ok: true, terrain: { width, height, soil, shade, blocked, covered, hollow, tree } };
 }

@@ -26,6 +26,8 @@ export const CONTEXT = {
   attack: 12,
   /** Un zombie tiene agarrado al jugador: forcejear. */
   struggle: 13,
+  /** Hay un árbol en pie y el hacha en mano: un hachazo. */
+  chop: 14,
 } as const;
 export type ContextKind = (typeof CONTEXT)[keyof typeof CONTEXT];
 
@@ -120,6 +122,7 @@ const HARVEST = verbBit('harvest');
 const WATER = verbBit('water');
 const PLANT = verbBit('plant');
 const TILL = verbBit('till');
+const CHOP = verbBit('chop');
 const LIME = verbBit('lime');
 const IGNITE = verbBit('ignite');
 
@@ -174,6 +177,12 @@ export function contextAction(
     const flags = frame.farmFlags[i] ?? 0;
     const crop = frame.farmCrop[i] ?? 0;
     const node = crop === NODE_CROP;
+    const ground = frame.ground[i] ?? 0;
+    const felled = (ground & GROUND_FLAG.felled) !== 0;
+    if ((content.terrain.tree[i] ?? 0) !== 0 && !felled) {
+      // Un árbol en pie: con el hacha se tala; con otra cosa el tile no ofrece nada.
+      if ((verbs & CHOP) !== 0) return set(out, CONTEXT.chop, tx, ty, null);
+    }
     // Lo que pide el tile por su estado; si la herramienta no lo admite, el tile no ofrece nada (ni lo de debajo).
     let busy = false;
     if ((flags & FARM_FLAG.pile) !== 0) {
@@ -190,11 +199,14 @@ export function contextAction(
     }
     // Suelo sin labrar (o los restos marchitos) o un nodo: un nodo no se labra, pero se encala o se quema.
     const t = tables(content);
-    const ground = frame.ground[i] ?? 0;
+    const ft = farmTables(content);
+    const tillable = ft.tillable[i] === 1 || (felled && ft.soilTillable[i] === 1);
     let choices = 0;
-    if (!busy && !node && (verbs & TILL) !== 0 && farmTables(content).tillable[i] === 1) choices |= CHOICE.till;
+    if (!busy && !node && (verbs & TILL) !== 0 && tillable) choices |= CHOICE.till;
     if (!busy && (verbs & LIME) !== 0 && carries(frame, t.limeItem)) choices |= CHOICE.lime;
-    const burnable = (flags & FARM_FLAG.withered) !== 0 || (fireTables(content).staticFuel[i] ?? 0) > 0;
+    const burnable =
+      (flags & FARM_FLAG.withered) !== 0 ||
+      ((felled ? fireTables(content).soilFuel[i] : fireTables(content).staticFuel[i]) ?? 0) > 0;
     const lit = (ground & (GROUND_FLAG.burning | GROUND_FLAG.ash)) !== 0;
     if (!busy && (verbs & IGNITE) !== 0 && burnable && !lit && carries(frame, t.fireItem)) choices |= CHOICE.ignite;
     if (choices !== 0) {

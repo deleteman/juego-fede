@@ -23,6 +23,7 @@ import { ensureFarm } from './world/farm';
 import { ensureFields } from './world/fields';
 import { ensureFire } from './world/fire';
 import { ensureProjectiles } from './world/projectiles';
+import { ensureTrees } from './world/trees';
 import { ensureMycelium } from './world/mycelium';
 import { ensureStorage } from './world/storage';
 import { ensureZombies } from './world/zombies';
@@ -77,6 +78,7 @@ export function createCtx(world: World, content: SimContent, options: CtxOptions
   ensureMycelium(world.mycelium, content); // y al micelio (v < 11)
   ensureFire(world.fire, content); // y al fuego (v < 12)
   ensureProjectiles(world.projectiles, content); // y a los proyectiles (v < 17)
+  ensureTrees(world.trees, content); // rehace lo talado desde content (y v < 19: sin golpes)
   return {
     world,
     rng: createRng(world.seed, world.rng),

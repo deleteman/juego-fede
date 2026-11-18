@@ -34,7 +34,7 @@ import { checkRecipes } from './recipes.ts';
 import { checkFrames } from './render.ts';
 import { checkStorage } from './storage.ts';
 import { checkStructures } from './structures.ts';
-import { compileTerrain } from './terrain.ts';
+import { compileTerrain, treeOrder } from './terrain.ts';
 
 export type Issue = { file: string; path: string; message: string };
 export type LoadResult =
@@ -94,6 +94,11 @@ export function loadContent(root: string): LoadResult {
   issues.push(...checkStructures(structures, render, map));
   if (fire !== null && !(fire.item in items)) {
     issues.push({ file: 'data/config/fire.json', path: 'item', message: 'objeto que no existe' });
+  }
+  for (const s of Object.values(structures)) {
+    if (s.fell !== undefined && !(s.fell.item in items)) {
+      issues.push({ file: `data/structures/${s.id}.json`, path: 'fell.item', message: 'objeto que no existe' });
+    }
   }
   if (mycelium !== null && !(mycelium.lime.item in items)) {
     issues.push({ file: 'data/config/mycelium.json', path: 'lime.item', message: 'objeto que no existe' });
@@ -206,6 +211,7 @@ export function loadContent(root: string): LoadResult {
       recipes,
       vendors,
       structures,
+      treeOrder: treeOrder(structures),
       render,
       weather,
       text,

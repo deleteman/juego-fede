@@ -11,6 +11,8 @@ export type FireTables = {
   readonly staticFuel: Uint8Array;
   /** FUEL.wood bajo una estructura, FUEL.grass si no. */
   readonly staticKind: Uint8Array;
+  /** Combustible del suelo solo: el de un tile despejado al talar el árbol que tenía. */
+  readonly soilFuel: Uint8Array;
   readonly cropFuel: number;
   readonly witheredFuel: number;
   /**
@@ -33,12 +35,14 @@ export function fireTables(content: Content): FireTables {
   const n = terrain.width * terrain.height;
   const staticFuel = new Uint8Array(n);
   const staticKind = new Uint8Array(n);
+  const soilFuel = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const wood = terrain.blocked[i] === 1 || terrain.covered[i] === 1;
     const soil = content.soils[content.soilOrder[terrain.soil[i] ?? 0] ?? ''];
     const fuel = wood ? fire.fuel.wood : (soil?.flammability ?? 0);
     staticFuel[i] = Math.round(fuel * FUEL_SCALE);
     staticKind[i] = wood ? FUEL.wood : FUEL.grass;
+    soilFuel[i] = Math.round((soil?.flammability ?? 0) * FUEL_SCALE);
   }
   const sideChance = new Float64Array(32);
   for (let d = 0; d < 8; d++) {
@@ -54,6 +58,7 @@ export function fireTables(content: Content): FireTables {
   const tables: FireTables = {
     staticFuel,
     staticKind,
+    soilFuel,
     cropFuel: Math.round(fire.fuel.crop * FUEL_SCALE),
     witheredFuel: Math.round(fire.fuel.withered * FUEL_SCALE),
     sideChance,
@@ -63,17 +68,17 @@ export function fireTables(content: Content): FireTables {
 }
 
 /** Combustible del tile `i` ahora mismo, en [0, FUEL_SCALE]. Labrado y vacío no arde: un cortafuegos. */
-export function fuelAt(t: FireTables, farm: Farm, i: number): number {
+export function fuelAt(t: FireTables, farm: Farm, cleared: Uint8Array, i: number): number {
   if ((farm.crop[i] ?? 0) !== 0) return t.cropFuel;
   const tilled = farm.tilled[i] ?? 0;
   if (tilled === TILLED.withered) return t.witheredFuel;
   if (tilled === TILLED.yes) return 0;
-  return t.staticFuel[i] ?? 0;
+  return cleared[i] === 1 ? (t.soilFuel[i] ?? 0) : (t.staticFuel[i] ?? 0);
 }
 
 /** Clase de FUEL de lo que arde en el tile `i`. */
-export function fuelKindAt(t: FireTables, farm: Farm, i: number): number {
+export function fuelKindAt(t: FireTables, farm: Farm, cleared: Uint8Array, i: number): number {
   if ((farm.crop[i] ?? 0) !== 0) return FUEL.crop;
   if (farm.tilled[i] === TILLED.withered) return FUEL.withered;
-  return t.staticKind[i] ?? FUEL.grass;
+  return cleared[i] === 1 ? FUEL.grass : (t.staticKind[i] ?? FUEL.grass);
 }

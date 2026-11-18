@@ -10,6 +10,7 @@ import { FUEL, type Fire } from '../world/fire';
 import { NO_EVENT, type World } from '../world/world';
 import { FUEL_SCALE, fireTables, fuelAt, fuelKindAt, SIDE_DX, SIDE_DY } from './fire-tables';
 import { CLEARED_BY, clearNodeAt } from './mycelium';
+import { treeLayers } from '../world/trees';
 
 export const FIRE_EVENTS = {
   ignited: 'fire.ignited',
@@ -38,6 +39,7 @@ export function updateFire(world: World, ctx: TickCtx): void {
   const rng = ctx.rng.for('fire');
   const start = fire.count;
 
+  const cleared = treeLayers(world.trees, ctx.content).cleared;
   for (let b = 0; b < start; b++) {
     const from = fire.burning[b] ?? 0;
     const x = from % w;
@@ -48,13 +50,13 @@ export function updateFire(world: World, ctx: TickCtx): void {
       if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
       const j = ny * w + nx;
       if (fire.left[j] !== 0 || fire.ash[j] !== 0) continue;
-      const fuel = fuelAt(t, farm, j);
+      const fuel = fuelAt(t, farm, cleared, j);
       if (fuel === 0) continue;
       const damp = Math.max(0, 1 - (farm.moisture[j] ?? 0) * p.moistureResist);
       const chance = ((t.sideChance[base + s] ?? 0) * fuel * damp * rainFactor * ROLL) / FUEL_SCALE;
       if (rng.nextInt(ROLL) >= chance) continue;
       if (fire.count >= p.maxBurning) break;
-      spreadTo(world, ctx, from, j, fuelKindAt(t, farm, j));
+      spreadTo(world, ctx, from, j, fuelKindAt(t, farm, cleared, j));
     }
     const left = fire.left[from] ?? 0;
     fire.left[from] = Math.max(0, left - consume);

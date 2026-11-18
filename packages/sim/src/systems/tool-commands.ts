@@ -10,6 +10,7 @@ import { fireTables, fuelAt, fuelKindAt } from './fire-tables';
 import { CLEARED_BY, clearNodeAt, MYCELIUM_EVENTS } from './mycelium';
 import { takeUnits } from './storage-ops';
 import { storageTables } from './storage-tables';
+import { treeLayers } from '../world/trees';
 
 export const TOOL_EVENTS = { rejected: 'tool.rejected' } as const;
 
@@ -24,12 +25,14 @@ export const TOOL_REJECT = {
   wrongTool: 5,
   /** La herramienta del comando no existe en content. */
   unknownTool: 6,
+  /** Con el hacha, donde no hay un árbol en pie. */
+  noTree: 7,
 } as const;
 
-type ToolCommand = Extract<Command, { type: 'ignite' | 'lime' }>;
+type ToolCommand = Extract<Command, { type: 'ignite' | 'lime' | 'chop' }>;
 
 /** Tile del comando si está en el mapa y al alcance; si no, emite el rechazo y devuelve −1. */
-function targetTile(world: World, ctx: TickCtx, cmd: ToolCommand): number {
+export function targetTile(world: World, ctx: TickCtx, cmd: ToolCommand): number {
   const w = world.fire.width;
   const reject = (reason: number): number => {
     ctx.emit({ type: TOOL_EVENTS.rejected, actors: [reason], cause: null });
@@ -63,10 +66,11 @@ export function applyIgnite(world: World, ctx: TickCtx, cmd: Extract<Command, { 
   };
   if (fire.left[i] !== 0) return reject(TOOL_REJECT.burning);
   const t = fireTables(ctx.content);
-  if (fire.ash[i] !== 0 || fuelAt(t, world.farm, i) === 0) return reject(TOOL_REJECT.notFlammable);
+  if (fire.ash[i] !== 0 || fuelAt(t, world.farm, treeLayers(world.trees, ctx.content).cleared, i) === 0)
+    return reject(TOOL_REJECT.notFlammable);
   if (fire.count >= ctx.content.fire.maxBurning) return reject(TOOL_REJECT.burning);
   if (!spend(world, ctx, ctx.content.fire.item)) return;
-  const kind = fuelKindAt(t, world.farm, i);
+  const kind = fuelKindAt(t, world.farm, treeLayers(world.trees, ctx.content).cleared, i);
   const id = ctx.emit({ type: FIRE_EVENTS.ignited, actors: [i, kind], cause: null });
   if (fire.episode === NO_EVENT) fire.episode = id;
   const x = i % fire.width;

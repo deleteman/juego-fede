@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FarmConfig, Soil, Structure, TiledMap } from '../schemas/index.ts';
-import { baseTiles, compileTerrain } from './terrain.ts';
+import { baseTiles, compileTerrain, treeOrder } from './terrain.ts';
 
 const soil = (id: string, tiles: number[]): Soil => ({
   id,
@@ -16,7 +16,8 @@ const order = ['gravel', 'loam'];
 const farm = { defaultSoil: 'loam', shadeRadius: 1 } as FarmConfig;
 /** Árbol alto: copa 48 sobre tronco 49. Muro de una casa: 60 (tejado 70 encima). */
 const structures: Record<string, Structure> = {
-  tree: { id: 'tree', kind: 'tree', tiles: [[48], [49]], over: 1 },
+  tree: { id: 'tree', kind: 'tree', tiles: [[48], [49]], over: 1, fell: { hits: 4, item: 'firewood', qty: 3 } },
+  bush: { id: 'bush', kind: 'tree', tiles: [[51]], over: 0, fell: { hits: 2, item: 'firewood', qty: 1 } },
   house: { id: 'house', kind: 'building', tiles: [[70], [60]], over: 1 },
 };
 
@@ -42,6 +43,12 @@ describe('terrain', () => {
     expect(r.ok && r.terrain.shade).toEqual([0, 0.5, 1, 0.5, 0]);
   });
 
+  it('marca la base de cada árbol con su índice + 1 en treeOrder, y nada en las casas', () => {
+    const r = compileTerrain(map(EMPTY, [52, 0, 50, 61, 0]), soils, order, farm, structures);
+    expect(treeOrder(structures)).toEqual(['bush', 'tree']);
+    expect(r.ok && r.terrain.tree).toEqual([1, 0, 2, 0, 0]);
+  });
+
   it('bloquea la base de una casa sin darle sombra', () => {
     const r = compileTerrain(map(EMPTY, [0, 61, 0, 0, 0]), soils, order, farm, structures);
     expect(r.ok && r.terrain.blocked).toEqual([0, 1, 0, 0, 0]);
@@ -62,7 +69,7 @@ describe('terrain', () => {
   });
 
   it('toma como base solo las filas bajo over', () => {
-    expect([...baseTiles(structures, 'tree')]).toEqual([49]);
+    expect([...baseTiles(structures, 'tree')]).toEqual([49, 51]);
     expect([...baseTiles(structures, 'building')]).toEqual([60]);
   });
 

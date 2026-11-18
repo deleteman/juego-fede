@@ -14,6 +14,7 @@ import { ZSTATE, zombieScratch } from '../world/zombies';
 import { loudestFrom } from './fields-query';
 import { isNight } from './rest';
 import { gradientStep, pulseCause, seedZombies } from './zombies-sense';
+import { treeLayers } from '../world/trees';
 
 export const ZOMBIE_EVENTS = {
   spawned: 'zombies.spawned',
@@ -31,7 +32,7 @@ export function updateZombies(world: World, ctx: TickCtx): void {
   if (t.count === 0) return;
   const content = ctx.content;
   const e = content.zombies.errante;
-  const terrain = content.terrain;
+  const terrain = treeLayers(world.trees, content); // blocked vivo: un árbol talado ya no tapa
   const s = zombieScratch(t, content);
   rebuildSpatialHash(s.grid, t);
 

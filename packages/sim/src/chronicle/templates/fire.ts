@@ -1,4 +1,5 @@
 // Crónica del fuego y las herramientas: quién lo prendió, por dónde pasó de una clase de combustible a otra y qué quemó.
+import { TREE_EVENTS } from '../../systems/chop';
 import { FIRE_EVENTS } from '../../systems/fire';
 import { FARM_VERBS } from '@barbecho/content';
 import { TOOL_EVENTS, TOOL_REJECT } from '../../systems/tool-commands';
@@ -29,6 +30,14 @@ export const FIRE_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
       crop: { key: `crop.${c.cropOrder[e.actors[1] ?? -1] ?? 'unknown'}.name` },
       tile: tile(e.actors[0], c.terrain.width),
     },
+  }),
+  [TREE_EVENTS.hit]: (e, c) => ({
+    key: 'chronicle.tree.hit',
+    params: { count: e.actors[1] ?? 0, tile: tile(e.actors[0], c.terrain.width) },
+  }),
+  [TREE_EVENTS.felled]: (e, c) => ({
+    key: 'chronicle.tree.felled',
+    params: { count: e.actors[1] ?? 0, tile: tile(e.actors[0], c.terrain.width) },
   }),
   [TOOL_EVENTS.rejected]: (e, c) => {
     if (e.actors[0] !== TOOL_REJECT.wrongTool) {

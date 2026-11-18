@@ -22,8 +22,20 @@ export const structureSchema = z
         'Filas de arriba que se dibujan sobre el jugador (copa, tejado): se pisan por detrás y no se labran. ' +
           'El resto es la base: va bajo el jugador y ocupa el tile',
       ),
+    fell: z
+      .strictObject({
+        hits: z.int().min(1).max(10).describe('Golpes de hacha que aguanta antes de caer'),
+        item: entityId.describe('Objeto (data/items) que deja en el suelo al caer: la leña'),
+        qty: z.int().min(0).max(20).describe('Unidades de `item` que deja al caer'),
+      })
+      .optional()
+      .describe('Solo árboles (y obligatorio en ellos): cómo se tala con el hacha'),
   })
   .refine((s) => s.over < s.tiles.length, { path: ['over'], message: 'tiene que quedar al menos una fila de base' })
+  .refine((s) => (s.kind === 'tree') === (s.fell !== undefined), {
+    path: ['fell'],
+    message: 'los árboles llevan fell y el resto no',
+  })
   .describe('Estructura de varios tiles (data/structures/<id>.json): árboles, casas; el mapa las estampa por capas');
 
 export type Structure = z.infer<typeof structureSchema>;

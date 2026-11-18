@@ -1,0 +1,6 @@
+{
+  "id": "firewood",
+  "nameKey": "item.firewood.name",
+  "kind": "fuel",
+  "baseValue": 1
+}

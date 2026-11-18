@@ -14,6 +14,8 @@ import { emptyZombies } from '../world/zombies';
 import type { Command } from './commands';
 import { hashWorld } from './hash';
 import { BODY_BYTES, COMBAT_BYTES, deserialize, serialize } from './serialize';
+import { treesBytes } from './serialize-trees';
+import { emptyTrees } from '../world/trees';
 
 function roundTrip(world: World): World {
   const result = deserialize(serialize(world));
@@ -150,6 +152,7 @@ describe('serialize', () => {
     Object.assign(expected.mycelium, emptyMycelium(0, 0, 0));
     Object.assign(expected.fire, emptyFire(0, 0, 0));
     Object.assign(expected.projectiles, emptyProjectiles(0));
+    Object.assign(expected.trees, emptyTrees(0, 0));
     expected.player.stamina = 0; // sin bloque combat: carga sin aliento y lo recupera en segundos
     expect(result.world).toEqual(expected);
   });
@@ -166,6 +169,7 @@ describe('serialize', () => {
     Object.assign(expected.mycelium, emptyMycelium(0, 0, 0));
     Object.assign(expected.fire, emptyFire(0, 0, 0));
     Object.assign(expected.projectiles, emptyProjectiles(0));
+    Object.assign(expected.trees, emptyTrees(0, 0));
     expected.player.stamina = 0; // sin bloque combat: carga sin aliento y lo recupera en segundos
     expect(result.world).toEqual(expected);
     expect(result.world.weather).toEqual({ precip: 0, windDir: 0, seasonEvent: NO_EVENT, rainEvent: NO_EVENT });
@@ -176,7 +180,7 @@ describe('serialize', () => {
     world.player.readyTick = 30;
     const full = new Uint8Array(serialize(world));
     // Tras los bloques combat, body y projectiles solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
-    const tail = COMBAT_BYTES + BODY_BYTES + projectilesBytes(world.projectiles);
+    const tail = COMBAT_BYTES + BODY_BYTES + projectilesBytes(world.projectiles) + treesBytes(world.trees);
     const at = full.byteLength - 2 - 4 - tail;
     const out = new Uint8Array(full.byteLength - tail);
     out.set(full.subarray(0, at));

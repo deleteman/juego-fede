@@ -63,6 +63,8 @@ export type Terrain = {
   readonly covered: readonly number[];
   /** 1 = hondonada (capa `hollow` del mapa): recoge la escorrentía de alrededor y se encharca antes. */
   readonly hollow: readonly number[];
+  /** 0 = sin árbol; k = base de un árbol de la estructura `treeOrder[k − 1]` (se tala con el hacha). */
+  readonly tree: readonly number[];
 };
 
 /** Forma del bundle compilado; es el `Content` que reciben sim y game. */
@@ -100,6 +102,8 @@ export type Bundle = {
   readonly vendors: Readonly<Record<string, Vendor>>;
   /** Estructuras de varios tiles que el mapa estampa (árboles, casas). */
   readonly structures: Readonly<Record<string, Structure>>;
+  /** Ids de las estructuras kind tree ordenados: índice + 1 es lo que guarda `terrain.tree`. */
+  readonly treeOrder: readonly string[];
   readonly render: RenderConfig;
   readonly terrain: Terrain;
   /** Clima por estación; están las cuatro. */
