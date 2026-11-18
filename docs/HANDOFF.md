@@ -2,22 +2,21 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 2.6f Silbar como botón propio (088b2eb sim, 34acda3 game). `contextAction` sin objetivo da `CONTEXT.none` de día (botón apagado, sin etiqueta) y `sleep` de noche; `CONTEXT.whistle` ya no existe. Silbar es `ui/whistle-button.ts`: círculo r=13 en (460,160), encima de la etiqueta del contextual, tecla F; agarrado, el toque sigue yendo a forcejear. Icono `custom:whistle` (corchea con contorno) en `render/pixel-icons.ts`, que se suma a `CUSTOM_SPRITES`; ref en `render.json` → `ui.whistle`. Efecto `CFX.whistled` en combat-queue/combat-fx: tres anillos `circle_02` desde el jugador.
+**Hecho:** 2.7a Agentes con pool y sombra de silueta (1f0996e). `render/agents-view.ts`: pool de `MAX_AGENT_VIEWS` imágenes de la hoja (cuerpo teñido por estado, cabeza del gritón sin teñir, sombra por postura con `spriteShadowKey`); solo las estrellitas del aturdido siguen en un `Graphics`. Sprites en `render/agent-sprites.ts` (blanco/grises Z X V para teñir), refs en `render.json` → `zombie.*`. Estado → aspecto e interpolación, puros en `render/agent-look.ts`; el cliente da `previous()` y `RenderFrame.alpha`. Medido headless: 306 agentes en pantalla → 11 draw calls (antes 13); 506 → 11. Tabla en `docs/PERF-BUDGETS.md`.
 
-**Siguiente:** 2.7 Render de agentes y noche (pool y un pase de dibujo, sombras de silueta, overlay de campos, noche con luces, efectos diegéticos pendientes). Empezar midiendo draw calls con 300 agentes.
+**Siguiente:** 2.7b Noche con tinte y luces radiales (shader solo en `render/shaders`; hoy el tinte es una capa de `sky.ts`). Luego 2.7c overlay de campos, 2.7d huella de la granja (ventanas, humo), 2.7e efectos diegéticos pendientes (auditar antes cuáles existen).
 
 **Decisiones vigentes:**
-- La herramienta viaja en el comando; la sim no guarda qué se lleva en la mano. Cada herramienta hace solo sus verbos.
-- Las acciones que no dependen de la herramienta van en botón propio, nunca en el selector ni en el contextual.
-- Talar es un hachazo por pulsación; lo talado no vuelve a crecer.
-- Un zombie al alcance del arma cuerpo a cuerpo en mano gana a la labor («Golpear»).
-- `noise` de un arma = ruido donde cae o golpea; quien lanza no suena. Agarrado se rechaza todo menos `struggle`.
-- Los efectos salen de eventos (combat-queue, que incluye `tree.*` y `player.whistled`) o del snapshot; game nunca deduce qué pasó.
+- 2.7 se parte en entregas a–e; la casilla del plan se marca al cerrar la 2.7e.
+- Medir draw calls: build con `VITE_DEVTOOLS=1`, `?new=1&seed=7&zombies=300`, y en devTools `globalThis.__barbecho = { game, app }` da cámara y `app.probe.drawCalls` a los probes (script en el scratchpad, cámara alejada al mapa entero).
+- El snapshot no lleva ids de agente: la interpolación es por fila y salta (sin lerp) si se mueve más de 0,5 tiles entre snapshots.
+- La herramienta viaja en el comando; las acciones que no dependen de ella van en botón propio.
+- Los efectos salen de eventos (combat-queue) o del snapshot; game nunca deduce qué pasó.
 
 **Pendientes conocidos:**
-- Las ondas del silbido se leen poco de noche en headless; ajustar tamaño y alfa a ojo en el teléfono, igual que la sacudida y astillas de la tala.
-- El jugador nace en (0,0), en la esquina del mapa (`createPlayer`): media figura fuera de cámara al empezar.
-- `ui.action.whistle` queda en content sin uso.
-- La leña aún no sirve para nada; no hay colisiones; no hay aviso diegético al rechazar un verbo por la herramienta.
-- La baseline de bench está vieja (avisos de +40 % a +4.000 % sin cambios reales): regrabarla. `bench:alloc` sin escenarios de combate ni tala.
-- Siguen de antes: labrado sin surcos; la granja atrae demasiados agarrones; el petardo sin mecha; riesgo de estación sin hordas; se empieza con 0 monedas.
+- Sin orden por y entre zombies (todos a la misma profundidad); sin animación de andar. La sombra de los zombies se lee poco sobre la hierba oscura de noche: revisar en el teléfono.
+- Medición de draw calls solo headless; falta la fila en el teléfono con el overlay F3.
+- Ondas del silbido, sacudida y astillas de la tala: ajustar a ojo en el teléfono.
+- El jugador nace en (0,0); `ui.action.whistle` sin uso; la leña no sirve; no hay colisiones.
+- Baseline de bench vieja (avisos de +40 % a +4.000 %): regrabarla. `bench:alloc` sin combate ni tala.
+- Siguen de antes: labrado sin surcos; la granja atrae demasiados agarrones; petardo sin mecha; riesgo de estación sin hordas; 0 monedas al empezar.
