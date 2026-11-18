@@ -38,3 +38,4 @@ Orientativas: sirven para comparar draw calls entre versiones, no ms. `?zombies=
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-18 | 1aad8e4 | 306 | 13 | 1.1 | Antes de 2.7a: zombies como rectángulos en un `Graphics` |
 | 2026-11-18 | 2.7a | 306 / 506 | 11 / 11 | 1.5 / 1.4 | Pool de sprites de la hoja + sombra de silueta; las draw calls no crecen con los agentes |
+| 2026-11-18 | 2.7b | seed 7, noche cerrada, cámara normal | 11 (antes 11) | — | Tinte de noche en shader con 2 luces: el quad sustituye al rectángulo, sin pase extra |
