@@ -4,7 +4,7 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 
 **Hecho:** 2.7e2 Casa en game (83d5f9c). Piezas por etapa en `render.json` `sites` (tileset craftpix-home, `docs/tilesets/craftpix-home.md`), montaje puro en `render/house-layout.ts`, pool en `render/house-view.ts`; sombra desde la fila de delante de los muros; temblor, polvo y astillas por golpe (`CFX.hammered`/`raised`). Snapshot v13 con `sites` (etapa y progreso). Botón contextual «levantar»; el menú del atardecer solo ofrece dormir junto a la puerta. Huella de la casa 5×4 en (0,3) para cubrir el zócalo dibujado; cocina (2,7), bodega (5,6), buhonero (6,4), arbusto del mapa en (0,8).
 
-**Siguiente:** 2.7e3 huella del hogar: refugiado, ventana encendida con `addLight` (los zombies la ven) y humo de chimenea que deja olor y viaja con el viento. Después, 2.7f.
+**Siguiente:** 2.7e2b casa de verdad (línea del plan): Fernando rechazó la casa 3×2 y la ruina por pequeñas y básicas. Aprobado: muros 8×6 con interior 6×4 visible, tejado que se desvanece al entrar, colisión del jugador con muros de solares, dormir en la cama, cocina dentro, esquina noroeste. Diccionario de piezas en `docs/tilesets/craftpix-home.md` (§1.6 tejado grande, §3 kit interior y muebles). Después, 2.7e3 (ventana y humo) y 2.7f.
 
 **Decisiones vigentes:**
 - 2.7 se parte en entregas a–f; la casilla del plan se marca al cerrar la 2.7f.
