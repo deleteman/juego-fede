@@ -19,3 +19,4 @@ Una línea por regla, imperativa: qué hacer la próxima vez, no qué pasó. Má
 - [2026-11-17] Si `pnpm` no está en la shell, antepón `PATH=$HOME/.nvm/versions/node/v22.19.0/bin:$PATH`; no busques otra toolchain. (nvm perdido 2.5c2)
 - [2026-11-18] Para comparar con la versión anterior usa `git stash -u`: sin `-u` los archivos nuevos se quedan y content no compila. (bench 2.6e2)
 - [2026-11-18] No metas acciones nuevas en la rotación del selector de herramientas: una acción que no depende de la herramienta va en un botón propio con su icono. (silbar 2.6f)
+- [2026-11-19] Antes de proponer un sistema existente como coste o consecuencia, comprueba que el jugador lo nota en el mundo; si no se ve ni cambia lo que puede hacer, no cuenta. (refugio pobre 2.7e)
