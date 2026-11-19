@@ -18,6 +18,7 @@ import {
   SEASONS,
   soilSchema,
   stationSchema,
+  siteSchema,
   storageSchema,
   structureSchema,
   storeSchema,
@@ -31,6 +32,7 @@ import {
 import { loadTexts } from './load-text.ts';
 import { createReader } from './reader.ts';
 import { checkRecipes } from './recipes.ts';
+import { checkSites } from './sites.ts';
 import { checkFrames } from './render.ts';
 import { checkStorage } from './storage.ts';
 import { checkStructures } from './structures.ts';
@@ -60,6 +62,7 @@ export function loadContent(root: string): LoadResult {
   const recipes = read.entities(recipeSchema, 'data/recipes');
   const vendors = read.entities(vendorSchema, 'data/vendors');
   const structures = read.entities(structureSchema, 'data/structures');
+  const sites = read.entities(siteSchema, 'data/sites');
   const weapons = read.entities(weaponSchema, 'data/weapons');
   const weather: Partial<Record<Season, WeatherSeason>> = read.entities(weatherSchema, 'data/weather');
   for (const season of SEASONS) {
@@ -92,6 +95,7 @@ export function loadContent(root: string): LoadResult {
   issues.push(...checkStorage(crops, items, stores, map));
   issues.push(...checkRecipes(recipes, stations, items, map));
   issues.push(...checkStructures(structures, render, map));
+  issues.push(...checkSites(sites, items, map, terrain?.ok === true ? terrain.terrain : null));
   if (fire !== null && !(fire.item in items)) {
     issues.push({ file: 'data/config/fire.json', path: 'item', message: 'objeto que no existe' });
   }
@@ -168,6 +172,7 @@ export function loadContent(root: string): LoadResult {
     ...Object.values(recipes).map((r) => ({ file: `data/recipes/${r.id}.json`, key: r.nameKey })),
     ...Object.values(vendors).map((v) => ({ file: `data/vendors/${v.id}.json`, key: v.nameKey })),
     ...Object.values(weapons).map((w) => ({ file: `data/weapons/${w.id}.json`, key: w.nameKey })),
+    ...Object.values(sites).map((s) => ({ file: `data/sites/${s.id}.json`, key: s.nameKey })),
   ];
   for (const { file, key } of named) {
     if (reference !== undefined && !(key in reference)) {
@@ -212,6 +217,8 @@ export function loadContent(root: string): LoadResult {
       vendors,
       structures,
       treeOrder: treeOrder(structures),
+      sites,
+      siteOrder: Object.keys(sites).sort(),
       render,
       weather,
       text,

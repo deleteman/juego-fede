@@ -1,4 +1,5 @@
 // Guardado binario little-endian con versión (ADR 0002).
+// v21: v20 con el bloque sites tras trees (ver serialize-sites.ts).
 // v20: v19 con burn y burnC por fila de zombie (ver serialize-zombies.ts).
 // v19: v18 con el bloque trees tras projectiles (ver serialize-trees.ts).
 // v18: igual que v17, pero las labores de tile (till…ignite) de la cola llevan la herramienta al final (str).
@@ -34,6 +35,7 @@ import { emptyFire } from '../world/fire';
 import { emptyMycelium } from '../world/mycelium';
 import { createProcessing } from '../world/processing';
 import { emptyProjectiles } from '../world/projectiles';
+import { emptySites } from '../world/sites';
 import { emptyTrees } from '../world/trees';
 import { emptyStorage } from '../world/storage';
 import { emptyZombies } from '../world/zombies';
@@ -47,6 +49,7 @@ import { myceliumBytes, readMycelium, writeMycelium } from './serialize-mycelium
 import { processingBytes, readProcessing, writeProcessing } from './serialize-processing';
 import { projectilesBytes, readProjectiles, writeProjectiles } from './serialize-projectiles';
 import { readStorage, storageBytes, writeStorage } from './serialize-storage';
+import { readSites, sitesBytes, writeSites } from './serialize-sites';
 import { readTrees, treesBytes, writeTrees } from './serialize-trees';
 import { readWater, waterBytes, writeWater } from './serialize-water';
 import {
@@ -64,7 +67,7 @@ import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
 export { BODY_BYTES, COMBAT_BYTES };
 
-export const SCHEMA_VERSION = 20;
+export const SCHEMA_VERSION = 21;
 const LIFE_BYTES = 5;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
@@ -93,6 +96,7 @@ export function serialize(world: World): ArrayBuffer {
     BODY_BYTES +
     projectilesBytes(world.projectiles) +
     treesBytes(world.trees) +
+    sitesBytes(world.sites) +
     2 +
     4;
   for (const bytes of encoded) {
@@ -133,6 +137,7 @@ export function serialize(world: World): ArrayBuffer {
   o = writeBody(view, o, p);
   o = writeProjectiles(view, o, world.projectiles);
   o = writeTrees(view, o, world.trees);
+  o = writeSites(view, o, world.sites);
   view.setUint16(o, names.length, true);
   o += 2;
   for (let i = 0; i < names.length; i++) {
@@ -271,6 +276,12 @@ function readBody(view: DataView, version: number): DeserializeResult {
     trees = read.trees;
     o = read.next;
   }
+  let sites = emptySites(0);
+  if (version >= 21) {
+    const read = readSites(view, o);
+    sites = read.sites;
+    o = read.next;
+  }
   const rng = readStreams(view, o);
   const commands = readCommands(view, rng.next, version);
   if (!commands.ok) return commands;
@@ -292,6 +303,7 @@ function readBody(view: DataView, version: number): DeserializeResult {
       fire,
       projectiles,
       trees,
+      sites,
       rng: rng.value,
       commands: commands.value,
     },

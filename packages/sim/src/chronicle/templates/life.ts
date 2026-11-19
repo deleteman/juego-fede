@@ -31,10 +31,18 @@ export const LIFE_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
     key: `chronicle.commerce.rejected.${REJECT_KEYS[e.actors[0] ?? -1] ?? 'unknown'}`,
     params: {},
   }),
-  [REST_EVENTS.slept]: () => ({ key: 'chronicle.player.slept', params: {} }),
+  [REST_EVENTS.slept]: (e, c) => ({
+    key: e.actors[1] === 1 ? 'chronicle.player.slept.poor' : 'chronicle.player.slept.home',
+    params: { site: { key: `site.${c.siteOrder[e.actors[0] ?? -1] ?? 'unknown'}.name` } },
+  }),
   [REST_EVENTS.woke]: () => ({ key: 'chronicle.player.woke', params: {} }),
   [REST_EVENTS.rejected]: (e) => ({
-    key: e.actors[0] === REST_REJECT.grabbed ? 'chronicle.rest.rejected.grabbed' : 'chronicle.rest.rejected',
+    key:
+      e.actors[0] === REST_REJECT.grabbed
+        ? 'chronicle.rest.rejected.grabbed'
+        : e.actors[0] === REST_REJECT.noShelter
+          ? 'chronicle.rest.rejected.no-shelter'
+          : 'chronicle.rest.rejected',
     params: {},
   }),
 };

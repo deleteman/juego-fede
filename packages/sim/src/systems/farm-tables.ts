@@ -77,6 +77,13 @@ export function farmTables(content: Content): FarmTables {
     shade[i] = terrain.shade[i] ?? 0;
     open[i] = terrain.blocked[i] !== 1 && terrain.covered[i] !== 1 ? 1 : 0;
   }
+  // Dentro de la huella de un solar no se labra (ADR 0004): ahí va la casa, en ruina o en pie.
+  for (const d of Object.values(content.sites)) {
+    for (let y = d.origin[1]; y < Math.min(terrain.height, d.origin[1] + d.size[1]); y++) {
+      for (let x = d.origin[0]; x < Math.min(terrain.width, d.origin[0] + d.size[0]); x++)
+        tillable[y * terrain.width + x] = 0;
+    }
+  }
   const daylight = config.duskHour - config.dawnHour;
   const hoursPerDay = config.ticksPerDay / ticksPerHour(config.ticksPerDay);
   const crops = new Map<string, CropParams>();

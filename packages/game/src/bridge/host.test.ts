@@ -106,6 +106,9 @@ describe('host', () => {
     const { ticksPerDay, duskHour, dawnHour } = CONTENT.config;
     const world = createWorld(7, CONTENT);
     world.tick = tickOfHour(duskHour, ticksPerDay) + 1;
+    const door = CONTENT.sites['house']?.door ?? [0, 0];
+    world.player.x = door[0]; // se duerme junto a la puerta de un refugio (ADR 0004)
+    world.player.y = door[1];
     const [main, worker] = channel();
     const events: SimEvent[] = [];
     main.onmessage = (event: MessageEvent<FromWorker>) => {

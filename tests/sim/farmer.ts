@@ -1,4 +1,4 @@
-// Jugador scripteado "farmer": trabaja una parcela fija junto al buhonero, vende la mochila y duerme.
+// Jugador scripteado "farmer": trabaja una parcela fija junto al buhonero, vende la mochila y duerme junto a la puerta de casa.
 // Lee el mundo como el jugador lee la pantalla; solo actúa con comandos. Si lo agarran, forcejea; nunca pelea. Sin azar: los últimos `restDays` de cada `restEvery` días no sale.
 // Sin estado propio: cada comando sale de (tick, mundo), así que sigue igual tras guardar y cargar.
 import type { Command, SimContent, World } from '../../packages/sim/src/index';
@@ -8,6 +8,8 @@ import type { Script } from './scripted-player';
 /** Parcela de 4×3 al sureste del buhonero (4, 4), toda de tierra labrable en el mapa de la granja. */
 const PLOT = { x: 6, y: 5, w: 4, h: 3 } as const;
 const VENDOR = 'peddler';
+/** Solar junto a cuya puerta duerme (ADR 0004). */
+const HOME = 'house';
 /** Distancia a la que se da por llegado (menor que el alcance de content, para actuar seguro). */
 const ARRIVE = 0.5;
 /** `grabbedBy` cuando nadie lo agarra (NO_AGENT de la sim). */
@@ -80,7 +82,10 @@ export function farmer(content: SimContent, options: FarmerOptions): Script {
   const carriedStore = stores.find((s) => s.role === 'carried');
   const groundId = stores.find((s) => s.role === 'ground')?.id ?? '';
   const vendor = content.vendors[VENDOR];
-  if (carriedStore === undefined || vendor === undefined) throw new Error('farmer: falta mochila o buhonero');
+  const home = content.sites[HOME];
+  if (carriedStore === undefined || vendor === undefined || home === undefined)
+    throw new Error('farmer: falta mochila, buhonero o casa');
+  const doorAt: Target = { x: home.door[0], y: home.door[1] };
   const carriedId = carriedStore.id;
   const vendorAt: Target = { x: vendor.position[0], y: vendor.position[1] };
   const maxYield = Math.max(...Object.values(content.crops).map((c) => c.yield));
@@ -107,7 +112,7 @@ export function farmer(content: SimContent, options: FarmerOptions): Script {
   return (t, world) => {
     if (world.player.sleeping === 1) return null;
     if (world.player.grabbedBy !== NO_GRAB) return STRUGGLE; // agarrado: toques rápidos hasta soltarse
-    if (isNightAt(t, content.config)) return stop(world) ?? { type: 'sleep' };
+    if (isNightAt(t, content.config)) return at(world, doorAt) ? { type: 'sleep' } : go(world, doorAt);
     const day = Math.floor(t / ticksPerDay);
     if (options.restEvery > 0 && day % options.restEvery >= options.restEvery - options.restDays) return stop(world);
 

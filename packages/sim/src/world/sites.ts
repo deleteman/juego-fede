@@ -1,0 +1,75 @@
+// Solares (ADR 0004): por solar de content (siteOrder) solo se guardan las etapas terminadas y el avance de la
+// etapa en curso. Los muros alzados se derivan de content + stage y se estampan en `trees.built`.
+import type { Content } from '@barbecho/content';
+import { invalidateTreeLayers, type Trees } from './trees';
+
+type SiteContent = Pick<Content, 'sites' | 'siteOrder' | 'terrain'>;
+export type SiteDef = Content['sites'][string];
+
+export type Sites = {
+  /** Etapas terminadas por solar; = stages.length cuando está en pie. */
+  stage: Uint8Array;
+  /** Golpes dados en la etapa en curso: los primeros `wood` aportan leña, el resto martillan. */
+  progress: Uint8Array;
+};
+
+export const NO_SITE = -1;
+
+export function emptySites(count: number): Sites {
+  return { stage: new Uint8Array(count), progress: new Uint8Array(count) };
+}
+
+export function createSites(content: Pick<Content, 'siteOrder'>): Sites {
+  return emptySites(content.siteOrder.length);
+}
+
+/** Guardados anteriores a v21 cargan 0 solares: empiezan todos en ruina. Estampa los muros alzados. */
+export function ensureSites(s: Sites, trees: Trees, content: SiteContent): void {
+  const n = content.siteOrder.length;
+  if (s.stage.length !== n) {
+    const old = s;
+    const fresh = emptySites(n);
+    for (let k = 0; k < Math.min(n, old.stage.length); k++) {
+      fresh.stage[k] = old.stage[k] ?? 0;
+      fresh.progress[k] = old.progress[k] ?? 0;
+    }
+    Object.assign(s, fresh);
+  }
+  stampWalls(s, trees, content);
+}
+
+export function siteDef(content: SiteContent, k: number): SiteDef | undefined {
+  return content.sites[content.siteOrder[k] ?? ''];
+}
+
+/** true si los muros del solar ya cortan vista y sonido (terminada la etapa `wallsAfter`). */
+export function wallsUp(def: SiteDef, stage: number): boolean {
+  return stage > def.stages.findIndex((st) => st.id === def.wallsAfter);
+}
+
+export function isBuilt(def: SiteDef, stage: number): boolean {
+  return stage >= def.stages.length;
+}
+
+/** Índice del solar cuya huella contiene el tile (x, y), o NO_SITE. */
+export function siteAtTile(content: SiteContent, x: number, y: number): number {
+  for (let k = 0; k < content.siteOrder.length; k++) {
+    const d = siteDef(content, k);
+    if (d === undefined) continue;
+    const [ox, oy] = d.origin;
+    if (x >= ox && y >= oy && x < ox + d.size[0] && y < oy + d.size[1]) return k;
+  }
+  return NO_SITE;
+}
+
+/** Rehace `trees.built` desde las etapas y tira la caché de capas vivas (blocked cambia). */
+export function stampWalls(s: Sites, trees: Trees, content: SiteContent): void {
+  trees.built.fill(0);
+  const w = trees.width;
+  for (let k = 0; k < s.stage.length; k++) {
+    const d = siteDef(content, k);
+    if (d === undefined || !wallsUp(d, s.stage[k] ?? 0)) continue;
+    for (const [x, y] of d.walls) if (x < w && y < trees.height) trees.built[y * w + x] = 1;
+  }
+  invalidateTreeLayers(trees);
+}

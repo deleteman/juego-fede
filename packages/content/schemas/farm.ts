@@ -11,7 +11,7 @@ const factor = z.number().positive().max(10);
 const perLevel = <T extends z.ZodType>(t: T) => z.strictObject({ low: t, medium: t, high: t });
 
 /** Verbos de granja; el orden es estable (la sim y la Crónica los guardan por índice). Solo se añade al final. */
-export const FARM_VERBS = ['till', 'plant', 'water', 'harvest', 'pickup', 'lime', 'ignite', 'chop'] as const;
+export const FARM_VERBS = ['till', 'plant', 'water', 'harvest', 'pickup', 'lime', 'ignite', 'chop', 'build'] as const;
 export type FarmVerb = (typeof FARM_VERBS)[number];
 /** Herramienta sin arma: lo que se hace a mano. */
 export const HANDS = 'hands';

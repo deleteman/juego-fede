@@ -1,0 +1,22 @@
+{
+  "site.house.name": "la casa",
+  "site.unknown.name": "un solar olvidado",
+  "site.stage.foundation": "los cimientos",
+  "site.stage.walls": "las paredes",
+  "site.stage.roof": "el tejado",
+  "site.stage.unknown": "la obra",
+  "chronicle.site.supplied.one": "Aportas leña para {stage} de {site}; falta {count}.",
+  "chronicle.site.supplied.other": "Aportas leña para {stage} de {site}; faltan {count}.",
+  "chronicle.site.supplied.last": "Aportas la última leña para {stage} de {site}.",
+  "chronicle.site.hit.one": "Martillas {stage} de {site}; queda {count} golpe.",
+  "chronicle.site.hit.other": "Martillas {stage} de {site}; quedan {count} golpes.",
+  "chronicle.site.stage": "Terminas {stage} de {site}.",
+  "chronicle.site.walls": "Se alzan los muros de {site}: ya tapan la vista y apagan el ruido.",
+  "chronicle.site.built": "Con {stage}, {site} vuelve a estar en pie.",
+  "chronicle.tool.rejected.wrong-tool.build": "Con {tool} no se levanta nada.",
+  "chronicle.tool.rejected.no-site": "Ahí no hay nada que levantar.",
+  "chronicle.tool.rejected.built": "Eso ya está en pie.",
+  "chronicle.player.slept.poor": "Pasas la noche entre las ruinas de {site}.",
+  "chronicle.player.slept.home": "Te refugias en {site} para pasar la noche.",
+  "chronicle.rest.rejected.no-shelter": "Aquí no hay refugio: hace falta la puerta de una casa."
+}

@@ -7,6 +7,7 @@ import { applyDodge } from '../systems/combat-dodge';
 import { applyThrow } from '../systems/combat-throw';
 import { applyStruggle } from '../systems/grab';
 import { applyChop } from '../systems/chop';
+import { applyBuild } from '../systems/build';
 import { applyIgnite, applyLime } from '../systems/tool-commands';
 import { checkTool } from '../systems/tool-verbs';
 import { applySleep } from '../systems/rest';
@@ -71,6 +72,9 @@ export function applyQueued(world: World, command: Command, ctx: TickCtx): void 
       return;
     case 'chop':
       applyChop(world, ctx, command);
+      return;
+    case 'build':
+      applyBuild(world, ctx, command);
       return;
     case 'attack':
       applyAttack(world, ctx, command);

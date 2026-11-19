@@ -1,4 +1,4 @@
-// Árboles vivos: golpes de hacha recibidos y lo que deja libre uno talado (2.6e2).
+// Capas vivas del terreno: golpes de hacha, lo que deja libre un árbol talado (2.6e2) y los muros alzados (2.7e1).
 // El World solo guarda `chopped` (es lo que se serializa); las capas que cambian al talar (blocked, sombra,
 // evaporación, lo despejado) son derivadas: viven en una caché por Trees y se rehacen desde content + chopped.
 import type { Content } from '@barbecho/content';
@@ -10,6 +10,8 @@ export type Trees = {
   height: number;
   /** Golpes de hacha recibidos por la base de cada árbol; llega a `fell.hits` al caer. */
   chopped: Uint8Array;
+  /** 1 = muro alzado de un solar (derivado de sites, no se guarda; ver world/sites.ts y ADR 0004). */
+  built: Uint8Array;
 };
 
 /** Capas derivadas del terreno con los árboles talados quitados. */
@@ -18,7 +20,7 @@ export type TreeLayers = {
   readonly height: number;
   /** 1 = tile que ocupaba un árbol talado (base o copa): ya no bloquea, ni tapa, ni es madera. */
   readonly cleared: Uint8Array;
-  /** terrain.blocked sin los tiles despejados: lo que leen la línea de visión y los zombies. */
+  /** terrain.blocked sin los tiles despejados y con los muros alzados: lo que leen la visión, el sonido y los zombies. */
   readonly blocked: Uint8Array;
   /** Sombra de los árboles en pie, en [0, 1]. */
   readonly shade: Float32Array;
@@ -28,7 +30,7 @@ export type TreeLayers = {
 };
 
 export function emptyTrees(width: number, height: number): Trees {
-  return { width, height, chopped: new Uint8Array(width * height) };
+  return { width, height, chopped: new Uint8Array(width * height), built: new Uint8Array(width * height) };
 }
 
 export function createTrees(content: Pick<Content, 'terrain'>): Trees {
@@ -61,7 +63,7 @@ export function treeLayers(trees: Trees, content: TreeContent): TreeLayers {
   const { blocked, shade } = content.terrain;
   const k = content.farm.shadeEvaporation;
   for (let i = 0; i < n; i++) {
-    layers.blocked[i] = blocked[i] ?? 0;
+    layers.blocked[i] = (blocked[i] ?? 0) | (trees.built[i] ?? 0);
     layers.shade[i] = shade[i] ?? 0;
     layers.evapFactor[i] = 1 - (shade[i] ?? 0) * k;
   }
@@ -71,6 +73,11 @@ export function treeLayers(trees: Trees, content: TreeContent): TreeLayers {
   }
   cache.set(trees, layers);
   return layers;
+}
+
+/** Tira las capas vivas de `trees`: la próxima `treeLayers` las rehace (p. ej. al alzar o tirar muros). */
+export function invalidateTreeLayers(trees: Trees): void {
+  cache.delete(trees);
 }
 
 /** Estructura del árbol cuya base es `i`, o undefined si ahí no hay árbol. */

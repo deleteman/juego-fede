@@ -9,6 +9,7 @@ import type { Station } from './station.ts';
 import type { Recipe } from './recipe.ts';
 import type { Vendor } from './vendor.ts';
 import type { Structure } from './structure.ts';
+import type { Site } from './site.ts';
 import type { RenderConfig } from './render.ts';
 import type { StorageConfig } from './storage.ts';
 import type { FieldsConfig } from './fields.ts';
@@ -32,6 +33,7 @@ export { storeSchema, type Store } from './store.ts';
 export { stationSchema, type Station } from './station.ts';
 export { recipeSchema, type Recipe } from './recipe.ts';
 export { vendorSchema, type Vendor } from './vendor.ts';
+export { siteSchema, siteStageSchema, type Site, type SiteStage } from './site.ts';
 export { structureSchema, STRUCTURE_KINDS, NO_TILE, type Structure } from './structure.ts';
 export { renderSchema, type RenderConfig } from './render.ts';
 export { storageSchema, type StorageConfig } from './storage.ts';
@@ -104,6 +106,10 @@ export type Bundle = {
   readonly structures: Readonly<Record<string, Structure>>;
   /** Ids de las estructuras kind tree ordenados: índice + 1 es lo que guarda `terrain.tree`. */
   readonly treeOrder: readonly string[];
+  /** Solares de estructuras que se levantan en partida (casa); ver ADR 0004. */
+  readonly sites: Readonly<Record<string, Site>>;
+  /** Ids de solar ordenados: el índice es lo que guardan el estado y los eventos. */
+  readonly siteOrder: readonly string[];
   readonly render: RenderConfig;
   readonly terrain: Terrain;
   /** Clima por estación; están las cuatro. */

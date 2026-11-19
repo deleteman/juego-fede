@@ -48,6 +48,7 @@ export { COMMERCE_EVENTS, COMMERCE_REJECT } from './systems/commerce';
 export { REST_EVENTS, REST_REJECT } from './systems/rest';
 export { WHISTLE_EVENTS } from './systems/whistle';
 export { TREE_EVENTS } from './systems/chop';
+export { SITE_EVENTS } from './systems/build';
 export { BURN_EVENTS } from './systems/zombie-burn';
 export { ZOMBIE_EVENTS } from './systems/zombies';
 export { GRITON_EVENTS } from './systems/griton';

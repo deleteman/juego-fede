@@ -51,6 +51,8 @@ export type Command =
   | TileCommand<'ignite'>
   /** Hachazo al árbol cuya base es (x, y); al último golpe cae y deja leña en el suelo. */
   | TileCommand<'chop'>
+  /** Levantar con las manos el solar cuya huella contiene (x, y): aporta leña o martilla la etapa en curso. */
+  | TileCommand<'build'>
   /**
    * Golpe con `weapon` (id de content, del kit) al zombie al alcance más cercano al punto (x, y), en tiles
    * con decimales: es donde el jugador apunta, no un tile.
@@ -90,6 +92,7 @@ export const COMMAND_OPCODES: Readonly<Record<CommandType, number>> = {
   dodge: 17,
   struggle: 18,
   chop: 19,
+  build: 20,
 };
 
 /** Coordenada en u16; −1 (sin tile) viaja como 0xffff y vuelve como −1. */
@@ -146,6 +149,7 @@ export function commandPayloadSize(command: Command): number {
     case 'lime':
     case 'ignite':
     case 'chop':
+    case 'build':
       return 4 + strSize(command.tool);
   }
 }
@@ -167,6 +171,7 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
     case 'lime':
     case 'ignite':
     case 'chop':
+    case 'build':
       // Coordenadas de tile en u16 (fuera de rango se rechaza al aplicar, no al guardar).
       view.setUint16(o, coordOut(command.x), true);
       view.setUint16(o + 2, coordOut(command.y), true);
@@ -276,10 +281,11 @@ export function readCommand(
     }
     case 13:
     case 14:
-    case 19: {
+    case 19:
+    case 20: {
       const x = coordIn(view.getUint16(o, true));
       const y = coordIn(view.getUint16(o + 2, true));
-      const type = op === 13 ? 'lime' : op === 14 ? 'ignite' : 'chop';
+      const type = op === 13 ? 'lime' : op === 14 ? 'ignite' : op === 19 ? 'chop' : 'build';
       const tool = readTool(view, o + 4, type, version);
       return { command: { type, x, y, tool: tool.value }, next: tool.next };
     }

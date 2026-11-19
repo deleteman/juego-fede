@@ -3,7 +3,7 @@
   "shadeRadius": 1,
   "reach": 1.5,
   "tools": {
-    "hands": ["plant", "water", "harvest", "pickup", "lime", "ignite"],
+    "hands": ["plant", "water", "harvest", "pickup", "lime", "ignite", "build"],
     "shovel": ["till"],
     "axe": ["chop"]
   },

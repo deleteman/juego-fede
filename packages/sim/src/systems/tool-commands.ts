@@ -27,9 +27,13 @@ export const TOOL_REJECT = {
   unknownTool: 6,
   /** Con el hacha, donde no hay un árbol en pie. */
   noTree: 7,
+  /** Levantar donde no hay ningún solar. */
+  noSite: 8,
+  /** Levantar un solar que ya está en pie. */
+  built: 9,
 } as const;
 
-type ToolCommand = Extract<Command, { type: 'ignite' | 'lime' | 'chop' }>;
+type ToolCommand = Extract<Command, { type: 'ignite' | 'lime' | 'chop' | 'build' }>;
 
 /** Tile del comando si está en el mapa y al alcance; si no, emite el rechazo y devuelve −1. */
 export function targetTile(world: World, ctx: TickCtx, cmd: ToolCommand): number {

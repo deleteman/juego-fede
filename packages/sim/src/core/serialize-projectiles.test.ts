@@ -3,6 +3,7 @@ import { TEST_CONTENT, worldWith } from '../../tests/builders';
 import { createCtx } from '../tick';
 import { deserialize, serialize } from './serialize';
 import { projectilesBytes } from './serialize-projectiles';
+import { sitesBytes } from './serialize-sites';
 import { treesBytes } from './serialize-trees';
 
 describe('serialize-projectiles', () => {
@@ -27,7 +28,7 @@ describe('serialize-projectiles', () => {
     const world = worldWith();
     const full = new Uint8Array(serialize(world));
     // Tras el bloque projectiles solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
-    const cut = projectilesBytes(world.projectiles) + treesBytes(world.trees);
+    const cut = projectilesBytes(world.projectiles) + treesBytes(world.trees) + sitesBytes(world.sites);
     const end = full.byteLength - 2 - 4;
     const out = new Uint8Array(full.byteLength - cut);
     out.set(full.subarray(0, end - cut));

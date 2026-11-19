@@ -34,7 +34,7 @@ const toolRejection = (events: readonly SimEvent[]): SimEvent | undefined =>
   );
 
 describe('tool-verbs', () => {
-  it('la pala labra; las manos siembran, riegan, cosechan, recogen, encalan y prenden; el hacha tala', () => {
+  it('la pala labra; las manos siembran, riegan, cosechan, recogen, encalan, prenden y levantan; el hacha tala', () => {
     expect(FARM_VERBS.filter((v) => allows(TEST_CONTENT, 'shovel', v))).toEqual(['till']);
     expect(FARM_VERBS.filter((v) => allows(TEST_CONTENT, HANDS, v))).toEqual([
       'plant',
@@ -43,6 +43,7 @@ describe('tool-verbs', () => {
       'pickup',
       'lime',
       'ignite',
+      'build',
     ]);
     expect(FARM_VERBS.filter((v) => allows(TEST_CONTENT, 'axe', v))).toEqual(['chop']);
     for (const tool of ['slingshot', 'firecracker', 'nada'])
