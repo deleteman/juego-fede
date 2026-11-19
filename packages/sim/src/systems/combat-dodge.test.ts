@@ -9,7 +9,7 @@ import { applyCommand, type World } from '../world/world';
 import { COMBAT_EVENTS, COMBAT_REJECT, updateCombat } from './combat';
 import { updateMovement } from './movement';
 
-const GOLDEN_DODGE = 4246557786;
+const GOLDEN_DODGE = 311755200;
 const DODGE = TEST_CONTENT.combat.dodge;
 
 type Run = { world: World; ctx: TickCtx; events: SimEvent[] };

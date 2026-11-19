@@ -13,9 +13,21 @@ const pack = z.strictObject({
   rows: z.int().positive().describe('Filas'),
 });
 
+const sitePiece = z.strictObject({
+  ref: frameRef,
+  dx: z.number().multipleOf(0.5).describe('Columna desde el origen del solar, en tiles (medio tile para puertas 2×2)'),
+  dy: z.number().multipleOf(0.5).describe('Fila desde el origen del solar; negativa = sobresale por arriba (tejado)'),
+  flipX: z.boolean().default(false).describe('Espejo horizontal (faldón izquierdo del tejado)'),
+  layer: z
+    .enum(['floor', 'wall', 'roof'])
+    .describe('floor: suelo, sin sombra; wall: a la altura del jugador, con sombra; roof: tapa al que pasa detrás'),
+});
+
 export const renderSchema = z
   .strictObject({
-    packs: z.record(entityId, pack).describe('Hojas de 16 px (todas Kenney, CC0); se combinan en una al arrancar'),
+    packs: z
+      .record(entityId, pack)
+      .describe('Hojas de 16 px (Kenney CC0 y Craftpix free, docs/tilesets); se combinan en una al arrancar'),
     mapTileset: entityId.describe('Pack que usa el mapa de Tiled (data/maps)'),
     player: frameRef.describe('Sprite del jugador'),
     zombie: z
@@ -65,6 +77,14 @@ export const renderSchema = z
           .describe('Textura del Kenney Particle Pack (docs/particulas.md)'),
       )
       .describe('Arco que dibuja cada arma cuerpo a cuerpo al golpear (data/weapons); las de distancia no llevan'),
+    sites: z
+      .record(
+        z.string(),
+        z
+          .array(z.array(sitePiece))
+          .describe('Piezas por etapa: [0] ruina, [k] tras terminar k etapas; la última es el solar en pie'),
+      )
+      .describe('Cómo se monta cada solar (data/sites) por etapas; cambiar de tileset es cambiar estas piezas'),
     ui: z
       .strictObject({
         panel: frameRef.describe('Fondo de los menús (9-slice de un tile, márgenes de 5 px)'),

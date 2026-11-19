@@ -13,6 +13,7 @@
   "ui.action.lime": "Encalar",
   "ui.action.ignite": "Prender",
   "ui.action.chop": "Talar",
+  "ui.action.build": "Levantar",
   "ui.action.choose": "Elegir…",
   "ui.action.attack": "Golpear",
   "ui.action.struggle": "¡Suéltate!",
@@ -45,5 +46,6 @@
   "ui.menu.no-crops": "Nada se siembra en {season}",
   "ui.dusk.title": "Cae la noche",
   "ui.dusk.sleep": "Refugiarse hasta el amanecer",
+  "ui.dusk.far": "Para refugiarte, ve a la puerta de casa",
   "ui.dusk.stay": "Salir"
 }

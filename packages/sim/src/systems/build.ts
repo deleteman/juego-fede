@@ -13,13 +13,13 @@ import { storageTables } from './storage-tables';
 import { targetTile, TOOL_EVENTS, TOOL_REJECT } from './tool-commands';
 
 export const SITE_EVENTS = {
-  /** Golpe que aporta leña (actors: [solar en siteOrder, etapa, leña que falta]). */
+  /** Golpe que aporta leña (actors: [solar en siteOrder, etapa, leña que falta, tile golpeado]). */
   supplied: 'site.supplied',
-  /** Martillazo que no termina la etapa (actors: [solar, etapa, golpes que quedan]). */
+  /** Martillazo que no termina la etapa (actors: [solar, etapa, golpes que quedan, tile]). */
   hit: 'site.hit',
-  /** Etapa terminada, no la última (actors: [solar, etapa terminada, 1 si con ella se alzan los muros]). */
+  /** Etapa terminada, no la última (actors: [solar, etapa terminada, 1 si con ella se alzan los muros, tile]). */
   stage: 'site.stage',
-  /** Última etapa terminada: el solar está en pie (actors: [solar, etapa terminada]). */
+  /** Última etapa terminada: el solar está en pie (actors: [solar, etapa terminada, 0, tile]). */
   built: 'site.built',
 } as const;
 
@@ -50,18 +50,18 @@ export function applyBuild(world: World, ctx: TickCtx, cmd: Extract<Command, { t
     }
     takeUnits(world.storage, def.item, carried, NO_TILE, 1);
     sites.progress[k] = done + 1;
-    id = ctx.emit({ type: SITE_EVENTS.supplied, actors: [k, stage, step.wood - done - 1], cause: null });
+    id = ctx.emit({ type: SITE_EVENTS.supplied, actors: [k, stage, step.wood - done - 1, i], cause: null });
   } else if (done + 1 < step.wood + step.hits) {
     sites.progress[k] = done + 1;
-    id = ctx.emit({ type: SITE_EVENTS.hit, actors: [k, stage, step.wood + step.hits - done - 1], cause: null });
+    id = ctx.emit({ type: SITE_EVENTS.hit, actors: [k, stage, step.wood + step.hits - done - 1, i], cause: null });
   } else {
     const next = stage + 1;
     sites.stage[k] = next;
     sites.progress[k] = 0;
     const raised = wallsUp(def, next) && !wallsUp(def, stage);
     id = isBuilt(def, next)
-      ? ctx.emit({ type: SITE_EVENTS.built, actors: [k, stage], cause: null })
-      : ctx.emit({ type: SITE_EVENTS.stage, actors: [k, stage, raised ? 1 : 0], cause: null });
+      ? ctx.emit({ type: SITE_EVENTS.built, actors: [k, stage, 0, i], cause: null })
+      : ctx.emit({ type: SITE_EVENTS.stage, actors: [k, stage, raised ? 1 : 0, i], cause: null });
     if (raised) {
       stampWalls(sites, world.trees, content);
       markLightDirty(world.fields);

@@ -35,6 +35,12 @@ function actionAt(world: World, tx = TX, ty = TY, tool = 'hands'): ReturnType<ty
   return contextAction(frame, TEST_CONTENT, tx, ty, createContextAction(), tool);
 }
 
+const HOUSE = TEST_CONTENT.sites['house'];
+if (HOUSE === undefined) throw new Error('falta el solar house en content');
+const [DX, DY] = HOUSE.door;
+/** Un muro de la fachada (no la puerta, que es la cocina): ahí se levanta. */
+const [WX, WY] = HOUSE.walls.find(([x, y]) => y === DY && x !== DX) ?? [0, 0];
+
 /** Mediodía: de madrugada, sin nada que hacer, la acción sería refugiarse. */
 const NOON = TEST_CONTENT.config.ticksPerDay / 2;
 const nextTo = (): World => worldWith({ tick: NOON, player: { x: TX - 1, y: TY } });
@@ -130,12 +136,22 @@ describe('contextAction', () => {
     expect(actionAt(world, -5, -5).place?.id).toBeDefined();
   });
 
-  it('propone refugiarse de noche cuando no hay otra cosa que hacer', () => {
+  it('propone refugiarse de noche junto a la puerta de la casa y nada lejos de ella', () => {
     const { ticksPerDay, duskHour } = TEST_CONTENT.config;
-    const world = worldWith({ tick: Math.round((duskHour / 24) * ticksPerDay), player: { x: TX - 1, y: TY } });
-    expect(actionAt(world, TX + 3, TY).kind).toBe(CONTEXT.sleep);
-    expect(actionAt(world, TX, TY, 'shovel').kind).toBe(CONTEXT.till);
-    expect(actionAt(world).kind).toBe(CONTEXT.sleep);
+    const dusk = Math.round((duskHour / 24) * ticksPerDay);
+    const far = worldWith({ tick: dusk, player: { x: TX - 1, y: TY } });
+    expect(actionAt(far, TX + 3, TY).kind).toBe(CONTEXT.none);
+    expect(actionAt(far, TX, TY, 'shovel').kind).toBe(CONTEXT.till);
+    const atDoor = worldWith({ tick: dusk, player: { x: DX, y: DY + 1 } });
+    expect(actionAt(atDoor, DX, DY + 3).kind).toBe(CONTEXT.sleep);
+  });
+
+  it('propone levantar un solar sin terminar con las manos y nada cuando está en pie', () => {
+    const world = worldWith({ tick: NOON, player: { x: WX, y: WY + 1 } });
+    expect(actionAt(world, WX, WY)).toMatchObject({ kind: CONTEXT.build, x: WX, y: WY });
+    expect(actionAt(world, WX, WY, 'shovel').kind).not.toBe(CONTEXT.till);
+    world.sites.stage[0] = HOUSE.stages.length;
+    expect(actionAt(world, WX, WY).kind).not.toBe(CONTEXT.build);
   });
 
   it('no propone nada mientras el jugador duerme', () => {

@@ -29,6 +29,9 @@ export function checkFrames(render: RenderConfig): Issue[] {
       ...c.growing.map((v, i): [string, string] => [`crops.${k}.growing.${i}`, v]),
       [`crops.${k}.ready`, c.ready],
     ]),
+    ...Object.entries(render.sites).flatMap(([k, stages]): [string, string][] =>
+      stages.flatMap((pieces, st) => pieces.map((p, j): [string, string] => [`sites.${k}.${st}.${j}`, p.ref])),
+    ),
   ];
   for (const [path, ref] of refs) {
     const [pack = '', index = ''] = ref.split(':');

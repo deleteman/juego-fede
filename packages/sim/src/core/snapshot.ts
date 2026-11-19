@@ -1,6 +1,6 @@
 // Snapshot de lo visible para el render, en un ArrayBuffer transferible (ADR 0003).
-// v12 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×5 · mochila · trabajos · almacenes · agentes
-// · proyectiles · luces · campos.
+// v13 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×5 · mochila · trabajos · almacenes · agentes
+// · proyectiles · luces · campos · solares.
 //   0 version u16 · 2 flags u16 (bit0 dormido, bit1 lluvia, bit2 noche) · 4 tick u32 · 8 x f32 · 12 y f32
 //  16 coins u32 · 20 windDir u8 · 21 backpackCount u8 · 22 jobCount u8 · 23 storedCount u8
 //  24 width u16 · 26 height u16 · 28 playerFlags u8 (PLAYER_FLAG) · 29 stamina u8 (/ max × 255)
@@ -11,7 +11,8 @@
 //  trabajos, MAX_JOB_VIEWS × (station u8 · recipe u8 = índices + 1 · hoursLeft u16)
 //  almacenes fijos, MAX_STORED × entrada (store u8 = índice + 1 en storeOrder · item · fresh · — · qty)
 //  Ambas tablas van agregadas por (almacén, objeto). Agentes: ver snapshot-agents.ts; proyectiles: snapshot-projectiles.ts;
-//  luces: snapshot-lights.ts; campos: snapshot-fields.ts.
+//  luces: snapshot-lights.ts; campos: snapshot-fields.ts;
+//  solares: snapshot-sites.ts.
 import type { Content } from '@barbecho/content';
 import { isNightAt, ticksPerHour } from './calendar';
 import { aggregate, ENTRY } from './snapshot-entries';
@@ -21,12 +22,13 @@ import { AGENTS_BYTES, readAgents, writeAgents } from './snapshot-agents';
 import { PROJECTILES_BYTES, readProjectiles, writeProjectiles } from './snapshot-projectiles';
 import { LIGHTS_BYTES, readLights, writeLights } from './snapshot-lights';
 import { FIELDS_BYTES, readFields, writeFields } from './snapshot-fields';
+import { readSites, SITES_BYTES, writeSites } from './snapshot-sites';
 import { MAX_BACKPACK, MAX_JOB_VIEWS, MAX_STORED, type SnapshotFrame } from './snapshot-frame';
 import { processingTables } from '../systems/processing-tables';
 import { storageTables } from '../systems/storage-tables';
 import type { World } from '../world/world';
 
-export const SNAPSHOT_VERSION = 12;
+export const SNAPSHOT_VERSION = 13;
 const HEADER = 32;
 
 export const SNAP_FLAG = { sleeping: 1 << 0, raining: 1 << 1, night: 1 << 2 } as const;
@@ -43,7 +45,8 @@ export function snapshotBytes(width: number, height: number): number {
     AGENTS_BYTES +
     PROJECTILES_BYTES +
     LIGHTS_BYTES +
-    FIELDS_BYTES
+    FIELDS_BYTES +
+    SITES_BYTES
   );
 }
 
@@ -120,7 +123,9 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
   writeAgents(view, agents, world);
   writeProjectiles(view, agents + AGENTS_BYTES, world);
   writeLights(view, agents + AGENTS_BYTES + PROJECTILES_BYTES, world);
-  writeFields(view, agents + AGENTS_BYTES + PROJECTILES_BYTES + LIGHTS_BYTES, world);
+  const fields = agents + AGENTS_BYTES + PROJECTILES_BYTES + LIGHTS_BYTES;
+  writeFields(view, fields, world);
+  writeSites(view, fields + FIELDS_BYTES, world);
 }
 
 /** Lee `buf` sobre `out`; false si la versión o el tamaño del mapa no coinciden (cliente y worker desfasados). */
@@ -167,6 +172,8 @@ export function readSnapshot(buf: ArrayBuffer, out: SnapshotFrame): boolean {
   readAgents(view, agents, out.agents);
   readProjectiles(view, agents + AGENTS_BYTES, out.projectiles);
   readLights(view, agents + AGENTS_BYTES + PROJECTILES_BYTES, out.lights);
-  readFields(view, agents + AGENTS_BYTES + PROJECTILES_BYTES + LIGHTS_BYTES, out.fields);
+  const fields = agents + AGENTS_BYTES + PROJECTILES_BYTES + LIGHTS_BYTES;
+  readFields(view, fields, out.fields);
+  readSites(view, fields + FIELDS_BYTES, out.sites);
   return true;
 }

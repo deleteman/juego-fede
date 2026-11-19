@@ -21,6 +21,8 @@ const HOUSE = C.sites['house'];
 if (HOUSE === undefined) throw new Error('falta el solar house en content');
 const [DX, DY] = HOUSE.door;
 const WOOD = HOUSE.item;
+/** Tile golpeado (el último actor de los eventos de obra): la puerta. */
+const DOOR_TILE = DY * W + DX;
 const CARRIED = storageTables(C).carried;
 /** Golpes que pide cada etapa: los de leña más los martillazos. */
 const TAPS = HOUSE.stages.map((s) => s.wood + s.hits);
@@ -54,13 +56,13 @@ function buildWith(cmds: readonly Command[], world: World = worldAtDoor(WOOD_ALL
 const wallsAcross = (world: World): number => wallsBetweenTiles(treeLayers(world.trees, C), DX, DY - 3, DX, DY + 1, 8);
 
 /** Golden de determinismo: cambia solo con intención (el commit explica por qué). */
-const GOLDEN = 968934902;
+const GOLDEN = 1187045824;
 
 describe('build', () => {
   it('aporta una leña de la mochila por golpe y suena donde golpea', () => {
     const { world, events } = buildWith(taps(1));
     const first = HOUSE.stages[0]?.wood ?? 0;
-    expect(events.find((e) => e.type === SITE_EVENTS.supplied)?.actors).toEqual([0, 0, first - 1]);
+    expect(events.find((e) => e.type === SITE_EVENTS.supplied)?.actors).toEqual([0, 0, first - 1, DOOR_TILE]);
     expect(unitsOf(world.storage, WOOD, CARRIED, NO_TILE)).toBe(WOOD_ALL - 1);
     expect(world.sites.progress[0]).toBe(1);
     expect(world.fields.soundCount).toBe(1);
@@ -85,7 +87,7 @@ describe('build', () => {
     const before = buildWith(taps(tapsUntil(WALLS_AT) - 1));
     expect(wallsAcross(before.world)).toBe(0);
     const { world, events } = buildWith(taps(tapsUntil(WALLS_AT)));
-    expect(events.at(-1)?.actors).toEqual([0, WALLS_AT - 1, 1]);
+    expect(events.at(-1)?.actors).toEqual([0, WALLS_AT - 1, 1, DOOR_TILE]);
     expect(wallsAcross(world)).toBe(1);
     const l = treeLayers(world.trees, C);
     for (const [x, y] of HOUSE.walls) expect(l.blocked[y * W + x]).toBe(1);
@@ -95,7 +97,7 @@ describe('build', () => {
   it('deja la casa en pie con la última etapa y rechaza seguir levantando', () => {
     const { world, events } = buildWith(taps(tapsUntil(HOUSE.stages.length) + 1));
     const built = events.find((e) => e.type === SITE_EVENTS.built);
-    expect(built?.actors).toEqual([0, HOUSE.stages.length - 1]);
+    expect(built?.actors).toEqual([0, HOUSE.stages.length - 1, 0, DOOR_TILE]);
     expect(world.sites.stage[0]).toBe(HOUSE.stages.length);
     expect(events.at(-1)?.actors).toEqual([TOOL_REJECT.built]);
     expect(unitsOf(world.storage, WOOD, CARRIED, NO_TILE)).toBe(0);
@@ -105,7 +107,8 @@ describe('build', () => {
     const shovel = buildWith([build('shovel')]);
     expect(shovel.events[0]?.actors[0]).toBe(TOOL_REJECT.wrongTool);
     expect(shovel.world.sites.progress[0]).toBe(0);
-    const outside = buildWith([build('hands', DX, DY + 1)]);
+    // Primer tile bajo la huella (el escalón de la puerta ya es solar).
+    const outside = buildWith([build('hands', DX, HOUSE.origin[1] + HOUSE.size[1])]);
     expect(outside.events[0]?.actors).toEqual([TOOL_REJECT.noSite]);
     const far = buildWith([build()], worldAtDoor(WOOD_ALL, { x: DX + 4, y: DY + 1 }));
     expect(far.events[0]?.actors).toEqual([TOOL_REJECT.outOfReach]);

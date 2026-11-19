@@ -159,6 +159,16 @@ export function loadContent(root: string): LoadResult {
         issues.push({ file: 'data/config/render.json', path: `crops.${id}`, message: 'cultivo sin sprites' });
       }
     }
+    for (const s of Object.values(sites)) {
+      const stages = render.sites[s.id];
+      if (stages?.length !== s.stages.length + 1) {
+        issues.push({
+          file: 'data/config/render.json',
+          path: `sites.${s.id}`,
+          message: `hacen falta ${s.stages.length + 1} listas de piezas (ruina y una por etapa)`,
+        });
+      }
+    }
     issues.push(...checkFrames(render));
   }
 

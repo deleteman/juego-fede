@@ -1,7 +1,15 @@
 // Cola anillo de los eventos `combat.*` que llegan del worker, para que World dispare sus efectos en el
 // siguiente frame. Preasignada: guardar o vaciar no crea objetos. Solo traduce lo que dice el evento
 // (arma, tile); qué pasó lo decidió la sim.
-import { BURN_EVENTS, COMBAT_EVENTS, GRAB_EVENTS, TREE_EVENTS, WHISTLE_EVENTS, type SimEvent } from '@barbecho/sim';
+import {
+  BURN_EVENTS,
+  COMBAT_EVENTS,
+  GRAB_EVENTS,
+  SITE_EVENTS,
+  TREE_EVENTS,
+  WHISTLE_EVENTS,
+  type SimEvent,
+} from '@barbecho/sim';
 
 export const CFX = {
   stunned: 0,
@@ -24,6 +32,10 @@ export const CFX = {
   burned: 12,
   /** La lluvia apaga a un zombie en llamas. */
   doused: 13,
+  /** Golpe en un solar (leña o martillazo): polvo y astillas. */
+  hammered: 14,
+  /** Etapa de un solar terminada (o el solar en pie). */
+  raised: 15,
 } as const;
 export type CombatFxKind = (typeof CFX)[keyof typeof CFX];
 
@@ -67,6 +79,14 @@ export function decodeCombat(e: Readonly<SimEvent>, out: CombatEntry): boolean {
       out.kind = e.type === TREE_EVENTS.hit ? CFX.chopped : CFX.felled;
       out.weapon = NO_WEAPON;
       out.tile = a[0] ?? AT_PLAYER;
+      return true;
+    case SITE_EVENTS.supplied:
+    case SITE_EVENTS.hit:
+    case SITE_EVENTS.stage:
+    case SITE_EVENTS.built:
+      out.kind = e.type === SITE_EVENTS.stage || e.type === SITE_EVENTS.built ? CFX.raised : CFX.hammered;
+      out.weapon = NO_WEAPON;
+      out.tile = a[3] ?? AT_PLAYER;
       return true;
     case WHISTLE_EVENTS.whistled:
       out.kind = CFX.whistled;

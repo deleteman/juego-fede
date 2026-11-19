@@ -1,4 +1,4 @@
-import { BURN_EVENTS, COMBAT_EVENTS, GRAB_EVENTS, WHISTLE_EVENTS, type SimEvent } from '@barbecho/sim';
+import { BURN_EVENTS, COMBAT_EVENTS, GRAB_EVENTS, SITE_EVENTS, WHISTLE_EVENTS, type SimEvent } from '@barbecho/sim';
 import { describe, expect, it } from 'vitest';
 import { AT_PLAYER, CFX, createCombatQueue, decodeCombat, NO_WEAPON, type CombatEntry } from './combat-queue';
 
@@ -24,6 +24,18 @@ describe('decodeCombat', () => {
     const o = out();
     expect(decodeCombat(ev(COMBAT_EVENTS.landed, [3, 250]), o)).toBe(true);
     expect(o).toEqual({ kind: CFX.landed, weapon: 3, tile: 250 });
+  });
+
+  it('un golpe en un solar martilla en su tile y terminar una etapa levanta la nube', () => {
+    const o = out();
+    expect(decodeCombat(ev(SITE_EVENTS.supplied, [0, 0, 1, 81]), o)).toBe(true);
+    expect(o).toEqual({ kind: CFX.hammered, weapon: NO_WEAPON, tile: 81 });
+    decodeCombat(ev(SITE_EVENTS.hit, [0, 1, 3, 82]), o);
+    expect(o).toEqual({ kind: CFX.hammered, weapon: NO_WEAPON, tile: 82 });
+    decodeCombat(ev(SITE_EVENTS.stage, [0, 1, 1, 83]), o);
+    expect(o).toEqual({ kind: CFX.raised, weapon: NO_WEAPON, tile: 83 });
+    decodeCombat(ev(SITE_EVENTS.built, [0, 2, 0, 84]), o);
+    expect(o).toEqual({ kind: CFX.raised, weapon: NO_WEAPON, tile: 84 });
   });
 
   it('el silbido sale del jugador, sin arma', () => {

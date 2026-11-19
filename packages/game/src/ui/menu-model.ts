@@ -3,6 +3,7 @@
 import { SEASONS, type Content, type Translate } from '@barbecho/content';
 import {
   calendarAt,
+  canShelter,
   CHOICE,
   createCalendar,
   cropsInSeason,
@@ -48,7 +49,9 @@ export function buildMenu(open: OpenMenu, frame: Readonly<SnapshotFrame>, conten
   };
 
   if (open.kind === 'dusk') {
-    row(t('ui.dusk.sleep'), { type: 'sleep' }, 0, true);
+    // Solo se duerme junto a la puerta de un refugio (lo dice la sim); lejos, la fila lo cuenta sin despachar.
+    if (canShelter(frame, content)) row(t('ui.dusk.sleep'), { type: 'sleep' }, 0, true);
+    else row(t('ui.dusk.far'), null);
     row(t('ui.dusk.stay'), null, 0, true);
     return { title: t('ui.dusk.title'), columns: null, rows };
   }

@@ -1,8 +1,8 @@
 {
   "id": "house",
   "nameKey": "site.house.name",
-  "origin": [1, 4],
-  "size": [3, 2],
+  "origin": [0, 3],
+  "size": [5, 4],
   "walls": [
     [1, 4],
     [2, 4],

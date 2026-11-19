@@ -6,7 +6,7 @@ import { cellOf } from '../world/fields';
 import type { World } from '../world/world';
 import { EXPOSURE_EVENTS, EXPOSURE_SOURCE, raiseExposure, updateExposure } from './exposure';
 
-const GOLDEN_EXPOSURE = 3620499595;
+const GOLDEN_EXPOSURE = 3592007145;
 const E = TEST_CONTENT.body.exposure;
 const PER_HOUR = TEST_CONTENT.config.ticksPerDay / 24;
 

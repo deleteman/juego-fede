@@ -13,4 +13,10 @@ describe('render', () => {
     const result = renderSchema.safeParse({ ...(example as object), pile: 74 });
     expect(result.error?.issues[0]?.path[0]).toBe('pile');
   });
+
+  it('falla cuando una pieza de solar va a un cuarto de tile o a una capa que no existe', () => {
+    const piece = { ref: 'craftpix-house:41', dx: 0.25, dy: 0, layer: 'sky' };
+    const result = renderSchema.safeParse({ ...(example as object), sites: { house: [[piece]] } });
+    expect(result.error?.issues.map((i) => i.path.slice(-1)[0]).sort()).toEqual(['dx', 'layer']);
+  });
 });

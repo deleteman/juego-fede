@@ -21,6 +21,7 @@ export {
   type SnapshotFrame,
 } from './core/snapshot';
 export {
+  canShelter,
   contextAction,
   createContextAction,
   cropsInSeason,
@@ -61,6 +62,8 @@ export { ZSTATE, ZKIND } from './world/zombies';
 export { AGENT_FLAG, MAX_AGENT_VIEWS, type AgentView } from './core/snapshot-agents';
 export { createProjectileView, MAX_PROJECTILE_VIEWS, type ProjectileView } from './core/snapshot-projectiles';
 export { createLightView, MAX_LIGHT_VIEWS, type LightView } from './core/snapshot-lights';
+export { MAX_SITE_VIEWS, type SiteView } from './core/snapshot-sites';
+export { isBuilt, siteDef, wallsUp, type SiteDef } from './world/sites';
 export { createFieldView, MAX_FIELD_CELLS, type FieldView } from './core/snapshot-fields';
 export type { Farm } from './world/farm';
 export {

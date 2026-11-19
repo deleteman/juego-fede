@@ -5,6 +5,7 @@ import { createRenderFrame } from '../bridge/client';
 import { createAgentsView, type AgentsView } from '../render/agents-view';
 import { createFarmView, type FarmView } from '../render/farm-view';
 import { createFieldsOverlay, type FieldsOverlay } from '../render/fields-overlay';
+import { createHouseView, type HouseView } from '../render/house-view';
 import { createCombatFx, type CombatFx } from '../render/fx/combat-fx';
 import { createGroundFx, type GroundFx } from '../render/fx/ground-fx';
 import { createPlayerFx, type PlayerFx } from '../render/fx/player-fx';
@@ -23,6 +24,8 @@ const AIM_DOT = 4;
 
 const DEPTH = {
   ground: 0,
+  /** Suelo de los solares (cimientos): sobre el mapa, bajo los cultivos y las sombras. */
+  siteFloor: 0.4,
   crops: 0.5,
   /** Ondas y huellas en el agua: sobre los charcos (crops + 0.04), bajo los cultivos y los muebles. */
   water: 0.545,
@@ -63,11 +66,13 @@ export class WorldScene extends Phaser.Scene {
   private playerFx!: PlayerFx;
   private projectiles!: ProjectileFx;
   private trees!: TreeView;
+  private house!: HouseView;
   private fields!: FieldsOverlay;
   /** Posición del jugador sin efectos (px); playerFx le suma temblor, empujón y cojera. */
   private playerX = TILE / 2;
   private playerY = TILE / 2;
   private drawnTick = -1;
+  private repaintShadows: () => void = () => undefined;
 
   constructor(private readonly app: App) {
     super(SCENES.world);
@@ -95,7 +100,9 @@ export class WorldScene extends Phaser.Scene {
     this.combat = createCombatFx(this, DEPTH.fx, DEPTH.scorch);
     this.projectiles = createProjectileFx(this, DEPTH.fx, DEPTH.shadows);
     this.playerFx = createPlayerFx(this, DEPTH.fx);
-    const repaintShadows = createShadows(this, map, pack, this.placeBuildings(), DEPTH.shadows);
+    this.house = createHouseView(this, { floor: DEPTH.siteFloor, wall: DEPTH.objects, roof: DEPTH.occlusion });
+    const repaintShadows = createShadows(this, map, pack, [this.placeBuildings(), this.house.casters], DEPTH.shadows);
+    this.repaintShadows = repaintShadows;
     this.trees = createTreeView(this, map, { objects, occlusion }, repaintShadows);
     this.playerShadow = createSpriteShadow(this, frameOf(CONTENT.render.player), DEPTH.shadows);
     this.target = this.add.sprite(0, 0, SHEET_KEY, frameOf(CONTENT.render.ui.target)).setDepth(DEPTH.target);
@@ -174,16 +181,26 @@ export class WorldScene extends Phaser.Scene {
       this.water.onSnapshot(latest);
       this.playerFx.onSnapshot(latest);
       this.trees.onSnapshot(latest);
+      this.house.onSnapshot(latest, this.repaintShadows);
       const fo = this.app.fieldsOverlay;
       fo.max = this.fields.update(latest.fields, fo.mode);
     }
-    this.combat.drain(this.app.combat, this.playerX, this.playerY, this.playerFx, this.projectiles, this.trees);
+    this.combat.drain(
+      this.app.combat,
+      this.playerX,
+      this.playerY,
+      this.playerFx,
+      this.projectiles,
+      this.trees,
+      this.house,
+    );
     this.playerFx.apply(this.player, this.playerX, this.playerY, delta);
     this.agents.update(this.app.client.previous(), latest, this.frame.alpha, this.frame.tick);
     this.combat.update(delta, this.frame.tick);
     this.projectiles.draw(latest.projectiles, this.frame.tick);
     this.fx.update(delta);
     this.trees.update(delta);
+    this.house.update(delta);
     this.water.update(delta, this.frame.playerX, this.frame.playerY);
     this.drawTarget();
     this.weather.update(latest, delta);

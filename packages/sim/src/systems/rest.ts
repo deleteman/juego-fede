@@ -5,7 +5,7 @@
 import { isNightAt, tickOfHour } from '../core/calendar';
 import type { TickCtx } from '../tick';
 import type { World } from '../world/world';
-import { isBuilt, NO_SITE, siteDef } from '../world/sites';
+import { isBuilt, shelterAt, siteDef } from '../world/sites';
 import { healOvernight, isGrabbed } from './grab';
 
 export const REST_EVENTS = { slept: 'player.slept', woke: 'player.woke', rejected: 'rest.rejected' } as const;
@@ -14,14 +14,7 @@ export const REST_REJECT = { day: 0, grabbed: 1, noShelter: 2 } as const;
 
 /** Solar con refugio cuya puerta queda al alcance del jugador (farm.reach), o NO_SITE. */
 export function shelterNear(world: World, ctx: TickCtx): number {
-  const p = world.player;
-  const { siteOrder, farm } = ctx.content;
-  for (let k = 0; k < siteOrder.length; k++) {
-    const d = siteDef(ctx.content, k);
-    if (d?.shelter !== true) continue;
-    if (Math.hypot(p.x - d.door[0], p.y - d.door[1]) <= farm.reach) return k;
-  }
-  return NO_SITE;
+  return shelterAt(ctx.content, world.player.x, world.player.y);
 }
 
 /** De noche = desde el atardecer hasta el amanecer. */

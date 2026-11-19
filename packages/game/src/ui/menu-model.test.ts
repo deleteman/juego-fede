@@ -91,8 +91,21 @@ describe('menu-model', () => {
     }
   });
 
-  it('ofrece refugiarse o salir al atardecer', () => {
-    const m = buildMenu({ kind: 'dusk' }, frameWith([]), CONTENT, t);
+  it('ofrece refugiarse o salir al atardecer cuando está junto a la puerta de casa', () => {
+    const f = frameWith([]);
+    [f.playerX, f.playerY] = CONTENT.sites['house']?.door ?? [0, 0];
+    const m = buildMenu({ kind: 'dusk' }, f, CONTENT, t);
     expect(m.rows.map((r) => r.command?.type ?? null)).toEqual(['sleep', null]);
+  });
+
+  it('no ofrece dormir al atardecer cuando está lejos de la puerta: lo dice y deja salir', () => {
+    const f = frameWith([]);
+    f.playerX = 40;
+    f.playerY = 40;
+    const m = buildMenu({ kind: 'dusk' }, f, CONTENT, t);
+    expect(m.rows.map((r) => [r.label, r.command])).toEqual([
+      [t('ui.dusk.far'), null],
+      [t('ui.dusk.stay'), null],
+    ]);
   });
 });

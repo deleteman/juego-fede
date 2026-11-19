@@ -7,6 +7,7 @@ import { farmTables } from '../systems/farm-tables';
 import { fireTables } from '../systems/fire-tables';
 import { storageTables } from '../systems/storage-tables';
 import { verbBit, verbMask } from '../systems/tool-verbs';
+import { isBuilt, NO_SITE, shelterAt, siteAtTile, siteDef } from '../world/sites';
 
 export const CONTEXT = {
   none: 0,
@@ -27,6 +28,8 @@ export const CONTEXT = {
   struggle: 13,
   /** Hay un árbol en pie y el hacha en mano: un hachazo. */
   chop: 14,
+  /** Hay un solar sin terminar en el tile y las manos libres: aportar leña o martillar. */
+  build: 15,
 } as const;
 export type ContextKind = (typeof CONTEXT)[keyof typeof CONTEXT];
 
@@ -124,6 +127,7 @@ const TILL = verbBit('till');
 const CHOP = verbBit('chop');
 const LIME = verbBit('lime');
 const IGNITE = verbBit('ignite');
+const BUILD = verbBit('build');
 
 const KIND_OF_CHOICE: readonly ContextKind[] = [
   CONTEXT.none,
@@ -146,7 +150,8 @@ function set(out: ContextAction, kind: ContextKind, x: number, y: number, place:
  * Qué toca en (tx, ty): un lugar en ese tile se abre; si no, la labor de granja que admite el tile
  * (recoger, cosechar, regar, sembrar) o, en suelo vacío o un nodo, lo que quepa entre labrar, encalar (con cal)
  * y prender (con cerillas, si arde): una sola se hace, varias se eligen; si no hay ninguna, el lugar más cercano al alcance;
- * y sin nada de eso, de noche refugiarse y de día silbar (cualquier cosa que suene es una herramienta).
+ * y sin nada de eso, de noche refugiarse si la puerta de un refugio queda a alcance. La huella de un solar sin
+ * terminar ofrece levantar con las manos.
  * Antes que todo eso: agarrado, forcejear; con un arma cuerpo a cuerpo en mano y un zombie a su alcance, golpear.
  * Solo se ofrecen las labores que admite la herramienta en mano (`tool`, content farm.tools); si el estado del tile
  * pide una que no admite, ese tile no ofrece nada y se pasa al lugar cercano, a dormir o a silbar.
@@ -171,7 +176,14 @@ export function contextAction(
   const py = frame.playerY;
   const inside = tx >= 0 && ty >= 0 && tx < frame.width && ty < frame.height;
   const verbs = verbMask(content, tool);
-  if (inside && verbs !== 0 && Math.hypot(px - tx, py - ty) <= reach) {
+  const near = Math.hypot(px - tx, py - ty) <= reach;
+  // La huella de un solar no se labra ni se siembra: sin terminar se levanta (con las manos); en pie, nada.
+  const site = inside ? siteAtTile(content, tx, ty) : NO_SITE;
+  if (site !== NO_SITE && near && (verbs & BUILD) !== 0) {
+    const d = siteDef(content, site);
+    if (d !== undefined && !isBuilt(d, frame.sites.stage[site] ?? 0)) return set(out, CONTEXT.build, tx, ty, null);
+  }
+  if (inside && site === NO_SITE && verbs !== 0 && near) {
     const i = ty * frame.width + tx;
     const flags = frame.farmFlags[i] ?? 0;
     const crop = frame.farmCrop[i] ?? 0;
@@ -215,6 +227,9 @@ export function contextAction(
     }
   }
 
+  // De noche junto a un refugio, dormir gana al lugar cercano (la cocina está en la puerta); apuntarla la abre.
+  const night = (frame.flags & SNAP_FLAG.night) !== 0;
+  if (night && canShelter(frame, content)) return set(out, CONTEXT.sleep, -1, -1, null);
   let best: Place | null = null;
   let bestD = reach;
   for (const p of places) {
@@ -225,5 +240,10 @@ export function contextAction(
     }
   }
   if (best !== null) return set(out, CONTEXT.open, best.x, best.y, best);
-  return set(out, (frame.flags & SNAP_FLAG.night) !== 0 ? CONTEXT.sleep : CONTEXT.none, -1, -1, null);
+  return set(out, CONTEXT.none, -1, -1, null);
+}
+
+/** true si el jugador está a alcance de la puerta de un solar con refugio: solo ahí se puede dormir. */
+export function canShelter(frame: Readonly<SnapshotFrame>, content: Content): boolean {
+  return shelterAt(content, frame.playerX, frame.playerY) !== NO_SITE;
 }

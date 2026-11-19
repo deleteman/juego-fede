@@ -5,7 +5,7 @@ import type { Command, SimContent, World } from '../../packages/sim/src/index';
 import { cropsInSeason, isNightAt } from '../../packages/sim/src/index';
 import type { Script } from './scripted-player';
 
-/** Parcela de 4×3 al sureste del buhonero (4, 4), toda de tierra labrable en el mapa de la granja. */
+/** Parcela de 4×3 junto al buhonero (6, 4), toda de tierra labrable en el mapa de la granja. */
 const PLOT = { x: 6, y: 5, w: 4, h: 3 } as const;
 const VENDOR = 'peddler';
 /** Solar junto a cuya puerta duerme (ADR 0004). */

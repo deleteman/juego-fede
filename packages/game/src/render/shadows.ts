@@ -15,8 +15,17 @@ export const SHADOW_SQUASH = 0.5;
 /** Corrimiento a la derecha por cada fila de tile por encima de la base (px). */
 const SKEW = 3;
 
-/** Un sprite suelto de un tile que proyecta sombra: su frame de la hoja combinada y su tile. */
-export type ShadowCaster = { readonly frame: number; readonly x: number; readonly y: number };
+/**
+ * Un sprite suelto de un tile que proyecta sombra: su frame de la hoja combinada y el tile de su base (x admite
+ * medio tile). `row` = filas por encima de la base (las piezas altas de un edificio); `flipX`, en espejo.
+ */
+export type ShadowCaster = {
+  readonly frame: number;
+  readonly x: number;
+  readonly y: number;
+  readonly row?: number;
+  readonly flipX?: boolean;
+};
 
 /** Pinta en `ctx` la silueta de `frame` reflejada bajo el tile base (bx, by), `row` filas por encima de él. */
 function cast(
@@ -27,26 +36,28 @@ function cast(
   bx: number,
   by: number,
   row: number,
+  flipX = false,
 ): void {
   const f = sheet.get(frame);
   const h = TILE * SHADOW_SQUASH;
   ctx.save();
   // Del pie de la base hacia abajo: la fila `row` del objeto cae `row` alturas de sombra más lejos.
-  ctx.translate(bx * TILE + row * SKEW, (by + 1) * TILE + (row + 1) * h);
-  ctx.scale(1, -SHADOW_SQUASH);
+  ctx.translate(bx * TILE + row * SKEW + (flipX ? TILE : 0), (by + 1) * TILE + (row + 1) * h);
+  ctx.scale(flipX ? -1 : 1, -SHADOW_SQUASH);
   ctx.drawImage(src, f.cutX, f.cutY, TILE, TILE, 0, 0, TILE, TILE);
   ctx.restore();
 }
 
 /**
  * `map` aporta las capas de Tiled `objects` (bases) y `occlusion` (lo alto que tapa al jugador); `pack` es el
- * tileset del mapa; `places` son los sprites sueltos de un tile (almacenes, estaciones, vendedores).
+ * tileset del mapa; `casters`, listas de sprites sueltos (almacenes, estaciones, vendedores, piezas de los solares)
+ * que se leen en cada repintado: quien las cambia llama a la función devuelta.
  */
 export function createShadows(
   scene: Phaser.Scene,
   map: Phaser.Tilemaps.Tilemap,
   pack: string,
-  places: readonly ShadowCaster[],
+  casters: readonly (readonly ShadowCaster[])[],
   depth: number,
 ): () => void {
   if (scene.textures.exists(KEY)) scene.textures.remove(KEY);
@@ -78,7 +89,7 @@ export function createShadows(
         }
       }
     }
-    for (const p of places) cast(ctx, sheet, src, p.frame, p.x, p.y, 0);
+    for (const list of casters) for (const p of list) cast(ctx, sheet, src, p.frame, p.x, p.y, p.row ?? 0, p.flipX);
 
     silhouette(ctx, map.widthInPixels, map.heightInPixels);
     tex.refresh();

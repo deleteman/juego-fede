@@ -62,6 +62,18 @@ export function siteAtTile(content: SiteContent, x: number, y: number): number {
   return NO_SITE;
 }
 
+/** Solar con refugio cuya puerta queda a `farm.reach` de (x, y), o NO_SITE. Lo usan rest y el botón contextual. */
+export function shelterAt(content: Pick<Content, 'sites' | 'siteOrder' | 'farm'>, x: number, y: number): number {
+  for (let k = 0; k < content.siteOrder.length; k++) {
+    const d = content.sites[content.siteOrder[k] ?? ''];
+    if (d?.shelter !== true) continue;
+    const dx = x - d.door[0];
+    const dy = y - d.door[1];
+    if (dx * dx + dy * dy <= content.farm.reach * content.farm.reach) return k;
+  }
+  return NO_SITE;
+}
+
 /** Rehace `trees.built` desde las etapas y tira la caché de capas vivas (blocked cambia). */
 export function stampWalls(s: Sites, trees: Trees, content: SiteContent): void {
   trees.built.fill(0);

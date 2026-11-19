@@ -2,6 +2,7 @@
 import { copyAgentView, createAgentView, type AgentView } from './snapshot-agents';
 import { copyFieldView, createFieldView, type FieldView } from './snapshot-fields';
 import { copyLightView, createLightView, type LightView } from './snapshot-lights';
+import { copySiteView, createSiteView, type SiteView } from './snapshot-sites';
 import { copyProjectileView, createProjectileView, type ProjectileView } from './snapshot-projectiles';
 
 export const MAX_BACKPACK = 32;
@@ -57,6 +58,8 @@ export type SnapshotFrame = {
   readonly lights: LightView;
   /** Rejillas de olor, esporas y luz de la sim, para el overlay de debug. */
   readonly fields: FieldView;
+  /** Etapa y avance de cada solar (siteOrder). */
+  readonly sites: SiteView;
 };
 
 export function createFrame(width: number, height: number): SnapshotFrame {
@@ -95,6 +98,7 @@ export function createFrame(width: number, height: number): SnapshotFrame {
     projectiles: createProjectileView(),
     lights: createLightView(),
     fields: createFieldView(),
+    sites: createSiteView(),
   };
 }
 
@@ -131,4 +135,5 @@ export function copyFrame(from: SnapshotFrame, to: SnapshotFrame): void {
   copyProjectileView(from.projectiles, to.projectiles);
   copyLightView(from.lights, to.lights);
   copyFieldView(from.fields, to.fields);
+  copySiteView(from.sites, to.sites);
 }

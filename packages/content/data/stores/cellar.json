@@ -5,5 +5,5 @@
   "accepts": ["grain", "produce", "processed", "fuel", "tool"],
   "capacity": 100,
   "humidity": 0.4,
-  "position": [1, 3]
+  "position": [5, 6]
 }
