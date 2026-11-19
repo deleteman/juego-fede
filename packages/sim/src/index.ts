@@ -60,6 +60,7 @@ export { ZSTATE, ZKIND } from './world/zombies';
 export { AGENT_FLAG, MAX_AGENT_VIEWS, type AgentView } from './core/snapshot-agents';
 export { createProjectileView, MAX_PROJECTILE_VIEWS, type ProjectileView } from './core/snapshot-projectiles';
 export { createLightView, MAX_LIGHT_VIEWS, type LightView } from './core/snapshot-lights';
+export { createFieldView, MAX_FIELD_CELLS, type FieldView } from './core/snapshot-fields';
 export type { Farm } from './world/farm';
 export {
   CHRONICLE_TEMPLATES,

@@ -12,6 +12,7 @@ import { createHud, type Hud } from '../ui/hud';
 import { createWeaponChip, type WeaponChip } from '../ui/weapon-chip';
 import { createWhistleButton, type WhistleButton } from '../ui/whistle-button';
 import { createNodesSummary, nodesLine, summarizeNodes } from '../ui/nodes-debug';
+import { FIELD_MODE, fieldLine, nextFieldMode } from '../render/fields-read';
 import { deviceName } from '../ui/perf-report';
 
 const BUTTON = { x: BASE_WIDTH - 44, y: BASE_HEIGHT - 44, r: 22 } as const;
@@ -70,7 +71,7 @@ export class UiScene extends Phaser.Scene {
       .text(4, 4, '', { fontFamily: 'monospace', fontSize: '8px', color: '#cfc6b8', backgroundColor: '#00000088' })
       .setVisible(false);
     this.measure = this.add
-      .text(4, 64, '', { fontFamily: 'monospace', fontSize: '8px', color: '#ffe9a8', backgroundColor: '#000000cc' })
+      .text(4, 76, '', { fontFamily: 'monospace', fontSize: '8px', color: '#ffe9a8', backgroundColor: '#000000cc' })
       .setPadding(4, 3, 4, 3)
       .setWordWrapWidth(BASE_WIDTH - 16)
       .setVisible(false);
@@ -95,6 +96,7 @@ export class UiScene extends Phaser.Scene {
         right: kb.addKey(K.RIGHT),
       };
       kb.addKey(K.F3).on('down', this.toggleDebug);
+      kb.addKey(K.F4).on('down', this.cycleField);
       kb.addKey(K.E).on('down', () => this.actions.press());
       kb.addKey(K.ESC).on('down', () => this.actions.close());
       kb.addKey(K.Q).on('down', () => this.chip.next());
@@ -107,6 +109,10 @@ export class UiScene extends Phaser.Scene {
   private readonly onDown = (p: Phaser.Input.Pointer): void => {
     this.down.add(p.id);
     if (this.down.size >= 3) this.toggleDebug();
+    if (this.debug.visible && this.debug.getBounds().contains(p.x, p.y)) {
+      this.cycleField();
+      return;
+    }
     if (this.measure.visible && this.measure.getBounds().contains(p.x, p.y)) {
       if (!this.app.perf.recording(performance.now())) this.app.perf.start(performance.now());
       return;
@@ -176,6 +182,15 @@ export class UiScene extends Phaser.Scene {
     this.debug.setVisible(!this.debug.visible);
     this.measure.setVisible(this.debug.visible);
     this.measureLabel = NaN;
+    if (!this.debug.visible) this.app.fieldsOverlay.mode = FIELD_MODE.off;
+  };
+
+  /** F4 o tocar el texto del debug: apagado → olor → esporas → luz. Solo con el debug abierto. */
+  private readonly cycleField = (): void => {
+    if (!this.debug.visible) return;
+    const fo = this.app.fieldsOverlay;
+    fo.mode = nextFieldMode(fo.mode);
+    this.lastDebug = -Infinity;
   };
 
   /** Alimenta la grabación con cada mensaje `stats` del worker y comparte el informe al terminar. */
@@ -253,6 +268,7 @@ export class UiScene extends Phaser.Scene {
         `agentes ${w?.agents ?? '—'}  draw calls ${this.app.probe.drawCalls}`,
         `snapshots saltados ${w?.dropped ?? 0}  tick sim ${this.app.client.latest().tick}`,
         nodesLine(summarizeNodes(this.app.client.latest(), this.nodes)),
+        fieldLine(this.app.fieldsOverlay.mode, this.app.fieldsOverlay.max),
       ].join('\n'),
     );
   }

@@ -14,6 +14,7 @@ import { BootScene } from './scenes/boot';
 import { PreloadScene } from './scenes/preload';
 import { UiScene } from './scenes/ui';
 import { WorldScene } from './scenes/world';
+import { FIELD_MODE } from './render/fields-read';
 import { createFrameStats } from './ui/frame-stats';
 import { createFeed } from './ui/feed';
 import { createPerfRecorder } from './ui/perf-report';
@@ -79,6 +80,7 @@ const app: App = {
   target: { x: 0, y: 0, visible: false },
   aim: { x: 0, y: 0, active: false },
   combat,
+  fieldsOverlay: { mode: FIELD_MODE.off, max: 0 },
 };
 
 const game = new Phaser.Game({

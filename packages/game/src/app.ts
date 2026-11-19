@@ -3,6 +3,7 @@ import type { Translate } from '@barbecho/content';
 import type { Describe } from '@barbecho/sim';
 import type { SimClient } from './bridge/client';
 import type { OrientationControl } from './platform/orientation';
+import type { FieldMode } from './render/fields-read';
 import type { CombatQueue } from './render/fx/combat-queue';
 import type { RenderProbe } from './render/render-probe';
 import type { Feed } from './ui/feed';
@@ -31,6 +32,8 @@ export type App = {
   readonly aim: { x: number; y: number; active: boolean };
   /** Eventos `combat.*` del worker pendientes de efecto; los vacía World (render/fx/combat-fx.ts). */
   readonly combat: CombatQueue;
+  /** Overlay de campos del debug: la UI escribe el campo, World pinta y devuelve su máximo crudo. */
+  readonly fieldsOverlay: { mode: FieldMode; max: number };
 };
 
 /** Resolución base (ADR 0001 / reglas de game): no cambiar sin ADR. */

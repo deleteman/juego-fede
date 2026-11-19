@@ -1,6 +1,6 @@
 // Snapshot de lo visible para el render, en un ArrayBuffer transferible (ADR 0003).
-// v11 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×5 · mochila · trabajos · almacenes · agentes
-// · proyectiles · luces.
+// v12 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×5 · mochila · trabajos · almacenes · agentes
+// · proyectiles · luces · campos.
 //   0 version u16 · 2 flags u16 (bit0 dormido, bit1 lluvia, bit2 noche) · 4 tick u32 · 8 x f32 · 12 y f32
 //  16 coins u32 · 20 windDir u8 · 21 backpackCount u8 · 22 jobCount u8 · 23 storedCount u8
 //  24 width u16 · 26 height u16 · 28 playerFlags u8 (PLAYER_FLAG) · 29 stamina u8 (/ max × 255)
@@ -11,50 +11,28 @@
 //  trabajos, MAX_JOB_VIEWS × (station u8 · recipe u8 = índices + 1 · hoursLeft u16)
 //  almacenes fijos, MAX_STORED × entrada (store u8 = índice + 1 en storeOrder · item · fresh · — · qty)
 //  Ambas tablas van agregadas por (almacén, objeto). Agentes: ver snapshot-agents.ts; proyectiles: snapshot-projectiles.ts;
-//  luces: snapshot-lights.ts.
+//  luces: snapshot-lights.ts; campos: snapshot-fields.ts.
 import type { Content } from '@barbecho/content';
 import { isNightAt, ticksPerHour } from './calendar';
 import { aggregate, ENTRY } from './snapshot-entries';
 import { FARM_FLAG, FARM_TILE_BYTES as TILE, readFarm, writeFarm } from './snapshot-farm';
 import { readPlayer, writePlayer } from './snapshot-player';
-import {
-  AGENTS_BYTES,
-  copyAgentView,
-  createAgentView,
-  readAgents,
-  writeAgents,
-  type AgentView,
-} from './snapshot-agents';
-import {
-  copyProjectileView,
-  createProjectileView,
-  PROJECTILES_BYTES,
-  readProjectiles,
-  writeProjectiles,
-  type ProjectileView,
-} from './snapshot-projectiles';
-import {
-  copyLightView,
-  createLightView,
-  LIGHTS_BYTES,
-  readLights,
-  writeLights,
-  type LightView,
-} from './snapshot-lights';
+import { AGENTS_BYTES, readAgents, writeAgents } from './snapshot-agents';
+import { PROJECTILES_BYTES, readProjectiles, writeProjectiles } from './snapshot-projectiles';
+import { LIGHTS_BYTES, readLights, writeLights } from './snapshot-lights';
+import { FIELDS_BYTES, readFields, writeFields } from './snapshot-fields';
+import { MAX_BACKPACK, MAX_JOB_VIEWS, MAX_STORED, type SnapshotFrame } from './snapshot-frame';
 import { processingTables } from '../systems/processing-tables';
 import { storageTables } from '../systems/storage-tables';
 import type { World } from '../world/world';
 
-export const SNAPSHOT_VERSION = 11;
-export const MAX_BACKPACK = 32;
-export const MAX_JOB_VIEWS = 8;
-/** Entradas (almacén, objeto) de los almacenes fijos: silo y bodega, agregadas por objeto. */
-export const MAX_STORED = 32;
+export const SNAPSHOT_VERSION = 12;
 const HEADER = 32;
 
 export const SNAP_FLAG = { sleeping: 1 << 0, raining: 1 << 1, night: 1 << 2 } as const;
 export { PLAYER_FLAG } from './snapshot-player';
 export { FARM_FLAG, GROUND_FLAG, NODE_CROP } from './snapshot-farm';
+export { copyFrame, createFrame, MAX_BACKPACK, MAX_JOB_VIEWS, MAX_STORED, type SnapshotFrame } from './snapshot-frame';
 
 export function snapshotBytes(width: number, height: number): number {
   return (
@@ -64,128 +42,9 @@ export function snapshotBytes(width: number, height: number): number {
     MAX_JOB_VIEWS * 4 +
     AGENTS_BYTES +
     PROJECTILES_BYTES +
-    LIGHTS_BYTES
+    LIGHTS_BYTES +
+    FIELDS_BYTES
   );
-}
-
-/** Frame plano que el lector rellena in place; se reutiliza, nunca se crea por tick. */
-export type SnapshotFrame = {
-  tick: number;
-  playerX: number;
-  playerY: number;
-  coins: number;
-  flags: number;
-  windDir: number;
-  /** PLAYER_FLAG. */
-  playerFlags: number;
-  /** Resistencia, 0–255 sobre combat.stamina.max. */
-  stamina: number;
-  /** Exposición, 0–255. */
-  exposure: number;
-  /** Toques dados en el agarrón en curso. */
-  grabTaps: number;
-  readonly width: number;
-  readonly height: number;
-  readonly farmCrop: Uint8Array;
-  readonly farmFlags: Uint8Array;
-  /** GROUND_FLAG por tile. */
-  readonly ground: Uint8Array;
-  /** Humedad del suelo por tile, 0–255. */
-  readonly moisture: Uint8Array;
-  /** Charco por tile: 0 = no hay; si no, profundidad relativa a farm.puddle.maxDepth, 1–255. */
-  readonly puddle: Uint8Array;
-  backpackCount: number;
-  readonly bpItem: Uint8Array;
-  readonly bpFresh: Uint8Array;
-  readonly bpQty: Uint16Array;
-  jobCount: number;
-  readonly jobStation: Uint8Array;
-  readonly jobRecipe: Uint8Array;
-  readonly jobHours: Uint16Array;
-  storedCount: number;
-  /** Índice + 1 en storeOrder (ids de content.stores ordenados). */
-  readonly stStore: Uint8Array;
-  readonly stItem: Uint8Array;
-  readonly stFresh: Uint8Array;
-  readonly stQty: Uint16Array;
-  /** Zombies de la región activa. */
-  readonly agents: AgentView;
-  /** Piedras y petardos en vuelo. */
-  readonly projectiles: ProjectileView;
-  /** Fuentes de luz de la sim (fuego), en tiles. */
-  readonly lights: LightView;
-};
-
-export function createFrame(width: number, height: number): SnapshotFrame {
-  return {
-    tick: 0,
-    playerX: 0,
-    playerY: 0,
-    coins: 0,
-    flags: 0,
-    windDir: 0,
-    playerFlags: 0,
-    stamina: 0,
-    exposure: 0,
-    grabTaps: 0,
-    width,
-    height,
-    farmCrop: new Uint8Array(width * height),
-    farmFlags: new Uint8Array(width * height),
-    ground: new Uint8Array(width * height),
-    moisture: new Uint8Array(width * height),
-    puddle: new Uint8Array(width * height),
-    backpackCount: 0,
-    bpItem: new Uint8Array(MAX_BACKPACK),
-    bpFresh: new Uint8Array(MAX_BACKPACK),
-    bpQty: new Uint16Array(MAX_BACKPACK),
-    jobCount: 0,
-    jobStation: new Uint8Array(MAX_JOB_VIEWS),
-    jobRecipe: new Uint8Array(MAX_JOB_VIEWS),
-    jobHours: new Uint16Array(MAX_JOB_VIEWS),
-    storedCount: 0,
-    stStore: new Uint8Array(MAX_STORED),
-    stItem: new Uint8Array(MAX_STORED),
-    stFresh: new Uint8Array(MAX_STORED),
-    stQty: new Uint16Array(MAX_STORED),
-    agents: createAgentView(),
-    projectiles: createProjectileView(),
-    lights: createLightView(),
-  };
-}
-
-export function copyFrame(from: SnapshotFrame, to: SnapshotFrame): void {
-  to.tick = from.tick;
-  to.playerX = from.playerX;
-  to.playerY = from.playerY;
-  to.coins = from.coins;
-  to.flags = from.flags;
-  to.windDir = from.windDir;
-  to.playerFlags = from.playerFlags;
-  to.stamina = from.stamina;
-  to.exposure = from.exposure;
-  to.grabTaps = from.grabTaps;
-  to.farmCrop.set(from.farmCrop);
-  to.farmFlags.set(from.farmFlags);
-  to.ground.set(from.ground);
-  to.moisture.set(from.moisture);
-  to.puddle.set(from.puddle);
-  to.backpackCount = from.backpackCount;
-  to.bpItem.set(from.bpItem);
-  to.bpFresh.set(from.bpFresh);
-  to.bpQty.set(from.bpQty);
-  to.jobCount = from.jobCount;
-  to.jobStation.set(from.jobStation);
-  to.jobRecipe.set(from.jobRecipe);
-  to.jobHours.set(from.jobHours);
-  to.storedCount = from.storedCount;
-  to.stStore.set(from.stStore);
-  to.stItem.set(from.stItem);
-  to.stFresh.set(from.stFresh);
-  to.stQty.set(from.stQty);
-  copyAgentView(from.agents, to.agents);
-  copyProjectileView(from.projectiles, to.projectiles);
-  copyLightView(from.lights, to.lights);
 }
 
 /** Índice + 1 en itemOrder / storeOrder por slot de los registros del World; se rellenan en cada escritura. */
@@ -257,9 +116,11 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
     view.setUint16(at + 2, Math.max(0, Math.ceil(((pr.doneTick[i] ?? 0) - world.tick) / hour)), true);
   }
   view.setUint8(22, jobs);
-  writeAgents(view, storedStart + MAX_STORED * ENTRY, world);
-  writeProjectiles(view, storedStart + MAX_STORED * ENTRY + AGENTS_BYTES, world);
-  writeLights(view, storedStart + MAX_STORED * ENTRY + AGENTS_BYTES + PROJECTILES_BYTES, world);
+  const agents = storedStart + MAX_STORED * ENTRY;
+  writeAgents(view, agents, world);
+  writeProjectiles(view, agents + AGENTS_BYTES, world);
+  writeLights(view, agents + AGENTS_BYTES + PROJECTILES_BYTES, world);
+  writeFields(view, agents + AGENTS_BYTES + PROJECTILES_BYTES + LIGHTS_BYTES, world);
 }
 
 /** Lee `buf` sobre `out`; false si la versión o el tamaño del mapa no coinciden (cliente y worker desfasados). */
@@ -302,8 +163,10 @@ export function readSnapshot(buf: ArrayBuffer, out: SnapshotFrame): boolean {
     out.stFresh[j] = view.getUint8(at + 2);
     out.stQty[j] = view.getUint16(at + 4, true);
   }
-  readAgents(view, storedStart + MAX_STORED * ENTRY, out.agents);
-  readProjectiles(view, storedStart + MAX_STORED * ENTRY + AGENTS_BYTES, out.projectiles);
-  readLights(view, storedStart + MAX_STORED * ENTRY + AGENTS_BYTES + PROJECTILES_BYTES, out.lights);
+  const agents = storedStart + MAX_STORED * ENTRY;
+  readAgents(view, agents, out.agents);
+  readProjectiles(view, agents + AGENTS_BYTES, out.projectiles);
+  readLights(view, agents + AGENTS_BYTES + PROJECTILES_BYTES, out.lights);
+  readFields(view, agents + AGENTS_BYTES + PROJECTILES_BYTES + LIGHTS_BYTES, out.fields);
   return true;
 }

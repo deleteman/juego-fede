@@ -4,6 +4,7 @@ import { SCENES, TILE, type App } from '../app';
 import { createRenderFrame } from '../bridge/client';
 import { createAgentsView, type AgentsView } from '../render/agents-view';
 import { createFarmView, type FarmView } from '../render/farm-view';
+import { createFieldsOverlay, type FieldsOverlay } from '../render/fields-overlay';
 import { createCombatFx, type CombatFx } from '../render/fx/combat-fx';
 import { createGroundFx, type GroundFx } from '../render/fx/ground-fx';
 import { createPlayerFx, type PlayerFx } from '../render/fx/player-fx';
@@ -38,6 +39,8 @@ const DEPTH = {
   fx: 2.5,
   occlusion: 3,
   sky: 10,
+  /** Overlay de campos del debug: sobre la noche, para leerlo también de noche. */
+  debug: 11,
 } as const;
 
 /** Dibuja el mundo a partir del snapshot interpolado. Sin reglas de juego. */
@@ -60,6 +63,7 @@ export class WorldScene extends Phaser.Scene {
   private playerFx!: PlayerFx;
   private projectiles!: ProjectileFx;
   private trees!: TreeView;
+  private fields!: FieldsOverlay;
   /** Posición del jugador sin efectos (px); playerFx le suma temblor, empujón y cojera. */
   private playerX = TILE / 2;
   private playerY = TILE / 2;
@@ -84,6 +88,9 @@ export class WorldScene extends Phaser.Scene {
     this.water = createWaterFx(this, DEPTH.water, DEPTH.fx);
     this.agents = createAgentsView(this, DEPTH.agents, DEPTH.shadows);
     this.weather = createWeatherView(this, CONTENT, DEPTH.sky);
+    const cell = CONTENT.fields.cellTiles;
+    const { width, height } = CONTENT.terrain;
+    this.fields = createFieldsOverlay(this, Math.ceil(width / cell), Math.ceil(height / cell), cell, DEPTH.debug);
     this.fx = createGroundFx(this, CONTENT.terrain.width, CONTENT.terrain.height, DEPTH.fx);
     this.combat = createCombatFx(this, DEPTH.fx, DEPTH.scorch);
     this.projectiles = createProjectileFx(this, DEPTH.fx, DEPTH.shadows);
@@ -167,6 +174,8 @@ export class WorldScene extends Phaser.Scene {
       this.water.onSnapshot(latest);
       this.playerFx.onSnapshot(latest);
       this.trees.onSnapshot(latest);
+      const fo = this.app.fieldsOverlay;
+      fo.max = this.fields.update(latest.fields, fo.mode);
     }
     this.combat.drain(this.app.combat, this.playerX, this.playerY, this.playerFx, this.projectiles, this.trees);
     this.playerFx.apply(this.player, this.playerX, this.playerY, delta);
