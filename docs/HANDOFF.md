@@ -4,7 +4,7 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 
 **Hecho:** 2.7d Overlay de debug de los campos (fbf7272). Snapshot v12 con `core/snapshot-fields.ts` (olor, esporas, luz en Float32 crudos, tope 256 celdas = 16×16); `SnapshotFrame` movido a `core/snapshot-frame.ts`. Game: `render/fields-overlay.ts` (CanvasTexture 16×16 escalada, filtro lineal, profundidad 11 sobre la noche) y `render/fields-read.ts` (color, normalización al máximo, línea del debug). Con F3 abierto: F4 o tocar el texto del debug cicla apagado → olor → esporas → luz; estado en `app.fieldsOverlay`. writeSnapshot 0,031 → 0,035 ms.
 
-**Siguiente:** 2.7e huella de la granja: ventanas que se encienden de noche como fuentes de la sim (`addLight`, nada de luz solo visual) y humo de chimenea. Luego 2.7f efectos diegéticos pendientes (labrar, regar, sembrar, cosechar, silbar, lluvia, grito; auditar antes qué falta).
+**Siguiente:** 2.7e1 casa en la sim (ver `docs/plan.md`, bajo 2.7): empezar por el ADR de estructuras construidas y medir en el mapa real dónde cabe el solar 3×2 (propuesta: junto a la cocina en (2,5), con la cocina dentro de la casa). Después 2.7e2 (casa en game) y 2.7e3 (ventana y humo del hogar). Luego 2.7f efectos diegéticos pendientes (labrar, regar, sembrar, cosechar, silbar, lluvia, grito; auditar antes qué falta).
 
 **Decisiones vigentes:**
 - 2.7 se parte en entregas a–f; la casilla del plan se marca al cerrar la 2.7f.
