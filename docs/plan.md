@@ -68,7 +68,7 @@ El hito más largo y el que decide el rendimiento. Se mide en el teléfono en ca
   - **2.7e1 Casa en la sim.** ADR de estructuras construidas. Las ruinas de la casa en un solar fijo de content; verbo «levantar» (aportar leña y martillar, cada golpe emite sonido) por etapas (cimientos, paredes, tejado); al terminar, muros reales (línea de visión y sonido) con puerta y chimenea. Descansar solo junto a la puerta de una estructura con `shelter`; la ruina cuenta como refugio pobre hasta reconstruirla. Serialización con migración.
   - **2.7e2 Casa en game.** Render de ruina, obra y casa por etapas, con sombra; botón contextual de levantar; polvo y astillas en cada martillazo.
   - **2.7e3 Huella del hogar.** Refugiado, el hogar arde: ventana encendida con `addLight` (los zombies te ven) y humo de chimenea que deja olor y viaja con el viento.
-  - Refugio pobre, efectos futuros (cuando existan los sistemas del cuerpo): frío, hambre, sed, cansancio que no se recupera del todo, daño. Con lo que ya existe se podría usar: la noche en la ruina no cuenta para curar la herida (`wound.nightsToHeal`) y la exposición a esporas baja más despacio (`exposure.restPerHour`).
+  - Refugio pobre, efectos futuros (cuando existan los sistemas del cuerpo): frío, hambre, sed, cansancio que no se recupera del todo, daño. La herida del agarrón y la exposición a esporas no sirven hoy como coste: el jugador no las nota.
 - [ ] **2.8 Cierre en teléfono.** `/perf` con baseline, mediciones anotadas, ajuste de resolución de campos o de presupuesto de agentes si hace falta. Hecho cuando en el teléfono una horda se forma, la desvías con un petardo y la Crónica lo explica en una frase.
 
 ## Hito 3 — Trampas (4 sesiones)

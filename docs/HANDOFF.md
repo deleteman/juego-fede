@@ -24,4 +24,5 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 - Medición de draw calls solo headless; falta la fila en el teléfono con el overlay F3.
 - El jugador nace en (0,0) con 0 monedas: para probar el fuego hay que vender algo y comprar cerillas al buhonero (4,4).
 - Baseline de bench vieja (avisos de +35 % a +4.500 %): regrabarla. `bench:alloc` sin combate, tala ni fuego.
+- La herida del agarrón apenas se nota y la exposición a esporas ni se ve ni afecta: no valen como consecuencia de nada hasta que se noten en el mundo.
 - Siguen de antes: labrado sin surcos; la granja atrae demasiados agarrones; petardo sin mecha; riesgo de estación sin hordas.
