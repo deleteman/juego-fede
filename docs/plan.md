@@ -4,7 +4,7 @@ Exportado el 14 de noviembre de 2026 · Fernando Doglio
 
 > Copia estática de la pestaña Plan del documento vivo en Claude. Las casillas se pueden marcar aquí (en el repo) o en el doc; conviene elegir uno de los dos como fuente de verdad. Cada tarea está escrita para pegarla tal cual como objetivo de una sesión de Claude Code.
 
-Siete hitos y 46 tareas, cada una pensada para una sesión de Claude Code. El orden es el de dependencia: una tarea no empieza hasta que la anterior tiene su casilla marcada. Las estimaciones son sesiones de trabajo concentrado, no horas.
+Siete hitos y 47 tareas, cada una pensada para una sesión de Claude Code. El orden es el de dependencia: una tarea no empieza hasta que la anterior tiene su casilla marcada. Las estimaciones son sesiones de trabajo concentrado, no horas.
 
 | Hito | Sesiones | Estado | Sale cuando |
 | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Siete hitos y 46 tareas, cada una pensada para una sesión de Claude Code. El or
 | 3. Trampas | 4 | Pendiente | La receta del foco señuelo funciona sin código específico; el aspersor de la granja usa los mismos componentes |
 | 4. Bandidos | 5 | Pendiente | Defender la granja de cuatro bandidos con zombies llegando por el ruido es tenso y divertido en el teléfono |
 | 5. Economía | 5 | Pendiente | El tablón genera razones para salir sin una misión; los invariantes económicos aguantan 100 días con tres seeds |
-| 6. Colonos y Crónica | 5 | Pendiente | Tu hijo juega tres días sin explicación y cuenta lo que pasó con sus palabras |
+| 6. Colonos y Crónica | 6 | Pendiente | Tu hijo juega tres días sin explicación y cuenta lo que pasó con sus palabras |
 
 ## Antes de empezar
 
@@ -95,7 +95,7 @@ La Guardia y los Chatarreros como agregados simulados; el vendedor placeholder d
 - [ ] **5.4 Modos de trato.** Economato de la Guardia con precios fijos y racionamiento; feria itinerante de los Chatarreros con ubicación semanal, regateo como minijuego corto y una subasta simple de objeto raro. Hecho cuando los dos modos se juegan distinto en el teléfono y la habilidad de Comercio cambia el margen del regateo.
 - [ ] **5.5 Logística y UI de comercio.** Carretilla con peso y volumen; UI de dos bandejas con barra de equilibrio y venta rápida; capa de demanda en el mapa según habilidad. Hecho cuando el tablón genera razones para salir sin una sola misión y `/day100` con tres seeds pasa con los invariantes económicos.
 
-## Hito 6 — Colonos y Crónica (5 sesiones)
+## Hito 6 — Colonos y Crónica (6 sesiones)
 
 Lo que convierte la slice en algo que se puede enseñar a un jugador de 14 años sin explicarle nada.
 
@@ -103,7 +103,8 @@ Lo que convierte la slice en algo que se puede enseñar a un jugador de 14 años
 - [ ] **6.2 El perro.** Acercamiento con cono de percepción y ciclos de distracción, ofrenda, minijuego de vínculo con latido y patrón doble; oficio: olfatea esporas y avisa de hordas. Hecho cuando domarlo cuesta entre dos y cuatro intentos a un jugador nuevo y el aviso de horda llega antes que la horda.
 - [ ] **6.3 Crónica completa.** Plantillas para todos los tipos de evento, cadenas causales de hasta tres saltos, resumen al amanecer, libro por estaciones en casa. Hecho cuando el golden de un seed conocido se lee como una historia y cada entrada importante tiene su "porque".
 - [ ] **6.4 Un misterio.** Los móviles de los vecinos: encontrar teléfonos, leer fotos y mensajes de 2010, reconocer al vecino errante y darle descanso, su casa queda para el jugador. Hecho cuando se descubre sin marcador y cambia algo (la casa) al resolverse.
-- [ ] **6.5 Pulido y entrega.** Controles afinados en teléfono, onboarding sin texto (el primer día enseña jugando), audio básico, icono, build de TestFlight o APK firmado. Hecho cuando tu hijo juega tres días sin explicación y te cuenta lo que pasó con sus palabras.
+- [ ] **6.5 Rosa de los vientos.** Indicador de puntos cardinales en el HUD que marca hacia dónde sopla el viento (`windDir` del snapshot), para leer hacia dónde viajan el olor, las esporas y el humo. Hecho cuando, con el overlay de olor abierto, la cola del olor sale hacia donde marca la rosa y la marca gira cuando cambia el viento.
+- [ ] **6.6 Pulido y entrega.** Controles afinados en teléfono, onboarding sin texto (el primer día enseña jugando), audio básico, icono, build de TestFlight o APK firmado. Hecho cuando tu hijo juega tres días sin explicación y te cuenta lo que pasó con sus palabras.
 
 ## Cómo seguir el plan
 
