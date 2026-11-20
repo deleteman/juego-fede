@@ -18,6 +18,7 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 **Pendientes conocidos:**
 - Hordas: 30 días seed 7 dan 85 (antes 39). Todas vienen de gritos de gritón y dependen de la ruta del guion: según la parcela, de 25 (rompe «una por estación») a 117.
 - Sin pathfinding: un zombie que persigue al jugador dentro de casa rebota contra el muro y solo entra si da con la puerta.
+- Nada en pantalla muestra lo que pide la acción en curso (p. ej. cuánta leña falta para la etapa de la casa); el aviso de rechazo no basta. Falta una indicación contextual junto al verbo, a ser posible diegética (pilar 4).
 - La cocina usa el sprite de Tiny Town dentro de un interior de Craftpix; la mesa del pack lleva frascos de alquimia.
 - La sombra del muro del fondo sobresale medio tile a la derecha; el patio queda oscuro bajo la sombra de la fachada.
 - La casa es de madera pero el fuego no la quema (fire-tables no conoce los solares).
