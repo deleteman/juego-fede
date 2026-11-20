@@ -34,6 +34,25 @@ function withSpawn(count: number, minDistanceTiles: number): SimContent {
 const a = (run: Run): number => run.world.zombies.agents.state[0] ?? -1;
 
 describe('zombies', () => {
+  it('no atraviesa los muros alzados de la casa aunque el jugador esté dentro', () => {
+    const house = TEST_CONTENT.sites['house'];
+    if (house === undefined) throw new Error('falta la casa');
+    const ring: [number, number][] = [];
+    for (let x = 1; x < 9; x++) ring.push([x + 0.5, 0.5], [x + 0.5, 9.5]);
+    const run = setup({ player: { x: 4.5, y: 5.5 }, zombies: ring, tick: MIDNIGHT });
+    run.world.sites.stage[0] = house.stages.length;
+    run.ctx = createCtx(run.world, run.content);
+    const built = run.world.trees.built;
+    for (let k = 0; k < 600; k++) {
+      step(run, 1);
+      const t = run.world.zombies.agents;
+      for (let i = 0; i < t.count; i++) {
+        const tile = Math.floor(t.y[i] ?? 0) * 64 + Math.floor(t.x[i] ?? 0);
+        expect(built[tile], `zombie ${i} en el tick ${k}`).not.toBe(1);
+      }
+    }
+  });
+
   it('agrupa 15 de 20 errantes a menos de 4 tiles del silbido cuando pasan 600 ticks', () => {
     const ring: [number, number][] = [];
     for (let k = 0; k < 20; k++) {

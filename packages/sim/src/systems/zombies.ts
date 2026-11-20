@@ -146,9 +146,13 @@ export function causeRef(eventId: number): number {
 /** Resolución del giro aleatorio al derivar: pasos por lado. */
 const TURN_STEPS = 1024;
 
-/** Velocidad según el estado e integración; los bordes del mapa rebotan. Sin colisiones con muros aún. */
+/**
+ * Velocidad según el estado e integración; los bordes del mapa y los muros alzados de los solares rebotan (los
+ * árboles no). El muro del tile donde ya está no lo retiene, como al jugador.
+ */
 function moveZombies(world: World, ctx: TickCtx): void {
   const t = world.zombies.agents;
+  const built = world.trees.built;
   const f = world.fields;
   const e = ctx.content.zombies.errante;
   const { width, height } = ctx.content.terrain;
@@ -205,6 +209,20 @@ function moveZombies(world: World, ctx: TickCtx): void {
       nx = x;
     }
     if (ny < 0 || ny >= height) {
+      vy = -vy;
+      ny = y;
+    }
+    // Muros: cada eje por separado, con índices enteros (sin doubles sueltos en el bucle por agente).
+    const fx = Math.floor(x);
+    const fy = Math.floor(y);
+    const tx = Math.floor(nx);
+    if (tx !== fx && built[fy * width + tx] === 1) {
+      vx = -vx;
+      nx = x;
+    }
+    const ty = Math.floor(ny);
+    const cx = Math.floor(nx);
+    if ((ty !== fy || cx !== fx) && built[ty * width + cx] === 1) {
       vy = -vy;
       ny = y;
     }
