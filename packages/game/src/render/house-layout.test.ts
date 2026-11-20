@@ -71,7 +71,7 @@ describe('house-layout', () => {
       pieces.forEach((p, j) => {
         const row = (p.y - TILE / 2) / TILE;
         const b = bases[j] ?? Number.NaN;
-        if (p.layer === 'floor' || p.layer === 'roof') return expect(b, `etapa ${st} pieza ${j}`).toBeNaN();
+        if (p.flat || p.layer === 'floor' || p.layer === 'roof') return expect(b, `etapa ${st} pieza ${j}`).toBeNaN();
         expect(b, `etapa ${st} pieza ${j}`).toBeGreaterThanOrEqual((row + 1) * TILE);
         if (p.layer === 'shell' && row <= front) expect(b, `etapa ${st} fachada ${j}`).toBe((front + 1) * TILE);
       });
@@ -91,5 +91,26 @@ describe('house-layout', () => {
     expect(bases[at(2, 4)]).toBe(bed);
     expect(bases[at(3, 5)]).toBe(bed);
     expect(bases[at(2, 6)]).toBe((HOUSE.origin[1] + 7) * TILE + 11);
+  });
+
+  it('pone la puerta a la altura de la fachada y deja fuera del orden el suelo del interior', () => {
+    const pieces = sitePieces(K, BUILT);
+    const bases = siteSortBases(K, BUILT, (f) => f % 16);
+    const shellAt = (dx: number, dy: number): number =>
+      pieces.findIndex(
+        (p) =>
+          p.layer === 'shell' &&
+          p.x === (HOUSE.origin[0] + dx) * TILE + TILE / 2 &&
+          p.y === (HOUSE.origin[1] + dy) * TILE + TILE / 2,
+      );
+    // La puerta (otro pack, medio tile corrida) se solapa con la fachada: mismo objeto, misma base, y va después.
+    const door = shellAt(5.5, 8);
+    const wall = shellAt(5, 8);
+    expect(door).toBeGreaterThan(wall);
+    expect(bases[door]).toBe(bases[wall]);
+    // El suelo que rellena donde estaban los muros no se ordena por Y.
+    const flat = pieces.flatMap((p, j) => (p.flat ? [j] : []));
+    expect(flat.length).toBeGreaterThan(0);
+    for (const j of flat) expect(bases[j]).toBeNaN();
   });
 });

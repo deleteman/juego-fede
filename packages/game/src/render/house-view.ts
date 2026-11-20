@@ -19,6 +19,8 @@ const SHAKE_TURNS = 3;
 const UNSEEN = 255;
 /** Segundos que tarda el tejado en desvanecerse al entrar (y en volver al salir). */
 const FADE_S = 0.25;
+/** Lo `flat` sobre el suelo del solar: por encima de sus baldosas, por debajo de cultivos y sombras. */
+const FLAT_OVER_FLOOR = 0.01;
 
 /** Capas fijas: el suelo y el tejado. Muros, fachada y muebles se ordenan por la Y desde la que se alzan. */
 export type HouseDepths = Readonly<{ floor: number; roof: number }>;
@@ -76,7 +78,15 @@ export function createHouseView(scene: Phaser.Scene, depths: HouseDepths): House
       }
       xs[j] = p.x;
       out[j] = OUTSIDE_LAYERS.includes(p.layer) ? 1 : INNER_LAYERS.includes(p.layer) ? -1 : 0;
-      const depth = p.layer === 'floor' ? depths.floor : p.layer === 'roof' ? depths.roof : ySort(bases[j] ?? 0);
+      // Lo `flat` (suelo del interior donde estaban los muros) va justo sobre el suelo del solar.
+      const depth =
+        p.layer === 'roof'
+          ? depths.roof
+          : p.flat
+            ? depths.floor + FLAT_OVER_FLOOR
+            : p.layer === 'floor'
+              ? depths.floor
+              : ySort(bases[j] ?? 0);
       s.setFrame(p.frame).setPosition(p.x, p.y).setFlipX(p.flipX).setDepth(depth).setVisible(true);
       s.setAlpha(opacity(out[j] ?? 0, alpha[k] ?? 1));
     }
@@ -148,10 +158,10 @@ export function createHouseView(scene: Phaser.Scene, depths: HouseDepths): House
       const dx = Math.round(Math.sin((1 - k) * SHAKE_TURNS * 2 * Math.PI) * SHAKE_PX * k * 2) / 2;
       const pool = pools[shaking] ?? [];
       const xs = baseX[shaking] ?? [];
-      // El suelo no tiembla: solo lo que se alza.
+      // El suelo (y lo `flat`) no tiembla: solo lo que se alza.
       for (let j = 0; j < pool.length; j++) {
         const s = pool[j];
-        if (s?.visible === true && s.depth !== depths.floor) s.setX(Math.round((xs[j] ?? 0) + dx));
+        if (s?.visible === true && s.depth > depths.floor + FLAT_OVER_FLOOR) s.setX(Math.round((xs[j] ?? 0) + dx));
       }
     },
   };

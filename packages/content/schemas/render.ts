@@ -29,6 +29,13 @@ const sitePiece = z.strictObject({
         'inner desde su propia fila y shell y roof desde la fila de delante de los muros. Un objeto de varias ' +
         'filas (roca, cama) lleva la de abajo en todas sus piezas',
     ),
+  flat: z
+    .boolean()
+    .default(false)
+    .describe(
+      'A ras de suelo aunque su capa sea otra (el suelo del interior donde estaban los muros): se dibuja con el ' +
+        'suelo y no entra en el orden por Y; conserva el fundido de su capa',
+    ),
   layer: z
     .enum(['floor', 'wall', 'inner', 'shell', 'roof'])
     .describe(
