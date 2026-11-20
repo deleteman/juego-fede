@@ -97,6 +97,22 @@ describe('build', () => {
     expect(l.blocked[DY * W + DX]).toBe(0);
   });
 
+  it('saca a la casilla libre más cercana a quien estaba sobre un muro al alzarse', () => {
+    // Un zombie en medio del muro del fondo (tres filas) y el jugador en la fachada, a alcance de la puerta.
+    const world = worldAtDoor(WOOD_ALL, { x: DX - 0.5, y: DY + 0.5 });
+    const [bx] = HOUSE.bed;
+    const fresh = worldWith({ zombies: [[bx + 0.5, 2.5]] });
+    Object.assign(world.zombies, fresh.zombies);
+    buildWith(taps(tapsUntil(WALLS_AT)), world);
+    const l = treeLayers(world.trees, C);
+    const on = (x: number, y: number): number => l.blocked[Math.floor(y) * W + Math.floor(x)] ?? 0;
+    expect(on(world.player.x, world.player.y)).toBe(0);
+    const z = world.zombies.agents;
+    expect(z.count).toBe(1);
+    expect(on(z.x[0] ?? 0, z.y[0] ?? 0)).toBe(0);
+    expect(z.y[0]).toBeLessThan(1); // sale por detrás (fuera), no al interior
+  });
+
   it('deja la casa en pie con la última etapa y rechaza seguir levantando', () => {
     const { world, events } = buildWith(taps(tapsUntil(HOUSE.stages.length) + 1));
     const built = events.find((e) => e.type === SITE_EVENTS.built);

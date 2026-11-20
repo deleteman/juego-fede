@@ -5,7 +5,7 @@
 import type { Command } from '../core/commands';
 import type { TickCtx } from '../tick';
 import { emitSound, markLightDirty } from '../world/fields';
-import { isBuilt, siteAtTile, siteDef, stampWalls, wallsUp } from '../world/sites';
+import { isBuilt, siteAtTile, siteDef, stampWalls, wallsUp, type SiteDef } from '../world/sites';
 import { NO_TILE, unitsOf } from '../world/storage';
 import type { World } from '../world/world';
 import { takeUnits } from './storage-ops';
@@ -65,7 +65,60 @@ export function applyBuild(world: World, ctx: TickCtx, cmd: Extract<Command, { t
     if (raised) {
       stampWalls(sites, world.trees, content);
       markLightDirty(world.fields);
+      clearWalls(world, def);
     }
   }
   if (def.hitNoise > 0) emitSound(world.fields, content.fields.sound, cmd.x + 0.5, cmd.y + 0.5, def.hitNoise, id);
+}
+
+/** Radio máximo (tiles) en que se busca una casilla libre para quien queda dentro de un muro al alzarse. */
+const CLEAR_RADIUS = 4;
+const CLEAR_OUT = { x: 0, y: 0 };
+
+/**
+ * Al alzarse los muros, quien estaba de pie sobre una de sus casillas (el jugador o un zombie) sale a la casilla
+ * libre más cercana, mejor fuera de la casa que dentro: un muro de tres filas no deja salir a pie. Solo pasa una vez
+ * por obra; lo explica el `site.stage` que alzó los muros.
+ */
+function clearWalls(world: World, def: SiteDef): void {
+  const p = world.player;
+  if (freeTileFor(world, def, p.x, p.y, CLEAR_OUT)) {
+    p.x = CLEAR_OUT.x;
+    p.y = CLEAR_OUT.y;
+  }
+  const t = world.zombies.agents;
+  for (let i = 0; i < t.count; i++) {
+    if (!freeTileFor(world, def, t.x[i] ?? 0, t.y[i] ?? 0, CLEAR_OUT)) continue;
+    t.x[i] = CLEAR_OUT.x;
+    t.y[i] = CLEAR_OUT.y;
+  }
+}
+
+/** Si (x, y) cae en un muro, deja en `out` el centro de la casilla libre más cercana y devuelve true. */
+function freeTileFor(world: World, def: SiteDef, x: number, y: number, out: { x: number; y: number }): boolean {
+  const { width, height, built } = world.trees;
+  const fx = Math.floor(x);
+  const fy = Math.floor(y);
+  if (built[fy * width + fx] !== 1) return false;
+  const [ix, iy, iw, ih] = def.interior;
+  let best = -1;
+  let bestScore = Infinity;
+  for (let dy = -CLEAR_RADIUS; dy <= CLEAR_RADIUS; dy++) {
+    for (let dx = -CLEAR_RADIUS; dx <= CLEAR_RADIUS; dx++) {
+      const tx = fx + dx;
+      const ty = fy + dy;
+      if (tx < 0 || ty < 0 || tx >= width || ty >= height || built[ty * width + tx] === 1) continue;
+      const inside = tx >= ix && ty >= iy && tx < ix + iw && ty < iy + ih;
+      // Fuera gana a dentro con la misma distancia o hasta dos casillas más lejos.
+      const score = dx * dx + dy * dy + (inside ? 8 : 0);
+      if (score < bestScore) {
+        bestScore = score;
+        best = ty * width + tx;
+      }
+    }
+  }
+  if (best < 0) return false;
+  out.x = (best % width) + 0.5;
+  out.y = Math.floor(best / width) + 0.5;
+  return true;
 }
