@@ -14,3 +14,4 @@ paths:
 - Valores que son verbos (una capacidad nueva) se modelan como enums o flags; evitar modificadores porcentuales salvo que el GDD lo pida explícitamente.
 - Un nombre que se inserta con artículo usa su clave `.definite` («la primavera»); la plantilla nunca fija el artículo.
 - Fija el peso de un término nuevo del micelio a partir de su máximo (peso × valor máximo) frente a `saturation`; nunca a ojo. (puddle 400 → 60)
+- Tras editar un JSON de `data/` con un script, pásale `pnpm exec prettier --write`. (render.json 2.7e2c)

@@ -23,3 +23,6 @@ Una línea por regla, imperativa: qué hacer la próxima vez, no qué pasó. Má
 - [2026-11-19] Antes de proponer un sistema existente como coste o consecuencia, comprueba que el jugador lo nota en el mundo; si no se ve ni cambia lo que puede hacer, no cuenta. (refugio pobre 2.7e)
 - [2026-11-20] Guarda en `packages/tools` los generadores de archivos versionados; el scratchpad se puede borrar a mitad de tarea. (generador perdido)
 - [2026-11-20] No expliques en un commit una cifra que no has medido; da el número y di que la causa está sin medir. (commit 2.7e2b)
+- [2026-11-20] Haz que choque todo lo que se alza a la altura del jugador; lo que se puede pisar no debe tapar al que se mete dentro. (sólidos 2.7e2c)
+- [2026-11-20] Haz que lo pasable (plantas, cultivos) se mueva al rozarlo: cada cosa del mundo responde al jugador. (roce 2.7e2c)
+- [2026-11-20] En el scratchpad, escribe en carpetas nuevas en vez de borrar con `rm -rf`. (permiso denegado)

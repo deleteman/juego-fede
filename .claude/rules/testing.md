@@ -23,3 +23,5 @@ paths:
 - Compara con `toBeCloseTo` cualquier valor leído de un `Float32Array`.
 - Antes de atribuir a un cambio un fallo de smoke medido en reloj real, repítelo dos veces en reposo, con el cambio y sin él.
 - En los tests de `game`, comprueba que existen los archivos de `public/` con `import.meta.glob`; `game` no tiene tipos de node.
+- Coloca al jugador de las capturas de orden solapando el objeto, con los pies a ±2 px de su base; a una casilla no prueba nada. (capturas 2.7e2c)
+- Pasa a `page.evaluate` un string, no una función, en los scripts que corre `pnpm probe`: tsx mete `__name` y el navegador no lo conoce. (probe 2.7e2c)

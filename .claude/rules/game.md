@@ -35,3 +35,5 @@ paths:
 - Antes de componer un edificio con un tileset, reproduce la composición de su `.tmx` de ejemplo y parte de ella. (casa 2.7e2b)
 - Si el tileset no trae la variante rota o gastada de una pieza, genérala desde la original con un script de `packages/tools`. (ruina 2.7e2b)
 - Rompe las piezas de pixel art en escalones de bloque de 2–6 px, con el contorno gris del propio tile y sin píxeles sueltos. (ruina 2.7e2b)
+- Ordena por Y con la última fila opaca del dibujo (`opaqueBottom`), nunca con el borde inferior del tile. (rocas y tronco 2.7e2c)
+- Agrupa las piezas de un objeto por pack, capa y fila de base, nunca solo por contigüidad vertical. (cama 2.7e2c)
