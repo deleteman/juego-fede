@@ -34,6 +34,10 @@ const DEPTH = {
   /** Sombras proyectadas (objetos y jugador): sobre el suelo y los cultivos, bajo los objetos. */
   shadows: 0.9,
   objects: 1,
+  /** Muebles y muros del interior de un solar: sobre sus muros. */
+  inner: 1.05,
+  /** Fachada de un solar: tapa los muros del interior vistos desde fuera; el jugador va delante. */
+  shell: 1.1,
   places: 1.5,
   target: 1.8,
   agents: 1.9,
@@ -100,7 +104,13 @@ export class WorldScene extends Phaser.Scene {
     this.combat = createCombatFx(this, DEPTH.fx, DEPTH.scorch);
     this.projectiles = createProjectileFx(this, DEPTH.fx, DEPTH.shadows);
     this.playerFx = createPlayerFx(this, DEPTH.fx);
-    this.house = createHouseView(this, { floor: DEPTH.siteFloor, wall: DEPTH.objects, roof: DEPTH.occlusion });
+    this.house = createHouseView(this, {
+      floor: DEPTH.siteFloor,
+      wall: DEPTH.objects,
+      inner: DEPTH.inner,
+      shell: DEPTH.shell,
+      roof: DEPTH.occlusion,
+    });
     const repaintShadows = createShadows(this, map, pack, [this.placeBuildings(), this.house.casters], DEPTH.shadows);
     this.repaintShadows = repaintShadows;
     this.trees = createTreeView(this, map, { objects, occlusion }, repaintShadows);

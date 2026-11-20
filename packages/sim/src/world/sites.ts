@@ -62,14 +62,28 @@ export function siteAtTile(content: SiteContent, x: number, y: number): number {
   return NO_SITE;
 }
 
-/** Solar con refugio cuya puerta queda a `farm.reach` de (x, y), o NO_SITE. Lo usan rest y el botón contextual. */
+/** Solar con refugio cuya cama queda a `farm.reach` de (x, y), o NO_SITE. Lo usan rest y el botón contextual. */
 export function shelterAt(content: Pick<Content, 'sites' | 'siteOrder' | 'farm'>, x: number, y: number): number {
   for (let k = 0; k < content.siteOrder.length; k++) {
     const d = content.sites[content.siteOrder[k] ?? ''];
     if (d?.shelter !== true) continue;
-    const dx = x - d.door[0];
-    const dy = y - d.door[1];
+    const dx = x - d.bed[0];
+    const dy = y - d.bed[1];
     if (dx * dx + dy * dy <= content.farm.reach * content.farm.reach) return k;
+  }
+  return NO_SITE;
+}
+
+/**
+ * Solar con los muros alzados en cuyo interior está el tile (tx, ty), o NO_SITE. Sin muros no hay «dentro»: la
+ * ruina se ve desde fuera. El render lo usa para desvanecer el tejado y la fachada.
+ */
+export function insideSite(s: Sites, content: SiteContent, tx: number, ty: number): number {
+  for (let k = 0; k < s.stage.length; k++) {
+    const d = siteDef(content, k);
+    if (d === undefined || !wallsUp(d, s.stage[k] ?? 0)) continue;
+    const [ix, iy, iw, ih] = d.interior;
+    if (tx >= ix && ty >= iy && tx < ix + iw && ty < iy + ih) return k;
   }
   return NO_SITE;
 }

@@ -18,9 +18,23 @@ const sitePiece = z.strictObject({
   dx: z.number().multipleOf(0.5).describe('Columna desde el origen del solar, en tiles (medio tile para puertas 2×2)'),
   dy: z.number().multipleOf(0.5).describe('Fila desde el origen del solar; negativa = sobresale por arriba (tejado)'),
   flipX: z.boolean().default(false).describe('Espejo horizontal (faldón izquierdo del tejado)'),
+  w: z.int().min(1).max(16).default(1).describe('Repite la pieza en tantas columnas hacia la derecha'),
+  h: z.int().min(1).max(16).default(1).describe('Repite la pieza en tantas filas hacia abajo'),
+  castFrom: z
+    .number()
+    .multipleOf(0.5)
+    .optional()
+    .describe(
+      'Fila (como dy) desde la que se alza para la sombra; por defecto, wall desde su propia fila y shell y roof ' +
+        'desde la fila de delante de los muros',
+    ),
   layer: z
-    .enum(['floor', 'wall', 'roof'])
-    .describe('floor: suelo, sin sombra; wall: a la altura del jugador, con sombra; roof: tapa al que pasa detrás'),
+    .enum(['floor', 'wall', 'inner', 'shell', 'roof'])
+    .describe(
+      'floor: suelo, sin sombra; wall: muro a la altura del jugador, con sombra; inner: muebles y muros del ' +
+        'interior, solo con el jugador dentro, sin sombra; shell: fachada y hastial vistos desde fuera, con ' +
+        'sombra, se desvanecen con el jugador dentro; roof: tejado que tapa al que pasa detrás, igual que shell',
+    ),
 });
 
 export const renderSchema = z

@@ -136,14 +136,15 @@ describe('contextAction', () => {
     expect(actionAt(world, -5, -5).place?.id).toBeDefined();
   });
 
-  it('propone refugiarse de noche junto a la puerta de la casa y nada lejos de ella', () => {
+  it('propone refugiarse de noche junto a la cama de la casa y nada lejos de ella', () => {
     const { ticksPerDay, duskHour } = TEST_CONTENT.config;
     const dusk = Math.round((duskHour / 24) * ticksPerDay);
     const far = worldWith({ tick: dusk, player: { x: TX - 1, y: TY } });
     expect(actionAt(far, TX + 3, TY).kind).toBe(CONTEXT.none);
     expect(actionAt(far, TX, TY, 'shovel').kind).toBe(CONTEXT.till);
-    const atDoor = worldWith({ tick: dusk, player: { x: DX, y: DY + 1 } });
-    expect(actionAt(atDoor, DX, DY + 3).kind).toBe(CONTEXT.sleep);
+    const [BX, BY] = HOUSE.bed;
+    const atBed = worldWith({ tick: dusk, player: { x: BX, y: BY } });
+    expect(actionAt(atBed, BX + 4, BY).kind).toBe(CONTEXT.sleep);
   });
 
   it('propone levantar un solar sin terminar con las manos y nada cuando está en pie', () => {

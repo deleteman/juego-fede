@@ -1,6 +1,6 @@
 // Mueve al jugador según su intención saneada y la velocidad de content, o con el impulso de un esquive.
 // Agarrado no se mueve; con la pierna herida cojea (grab.ts). Toca: fields (chapoteo al entrar en un charco
-// de farm, que oyen los zombies).
+// de farm, que oyen los zombies) y sites (no se atraviesan los muros alzados de un solar; los árboles, sí).
 import type { TickCtx } from '../tick';
 import type { World } from '../world/world';
 import { isGrabbed } from './grab';
@@ -12,15 +12,23 @@ export function updateMovement(world: World, ctx: TickCtx): void {
   const speed = ctx.content.config.playerSpeed * (p.wound === 1 ? ctx.content.body.wound.limpSpeed : 1);
   const fromX = Math.floor(p.x);
   const fromY = Math.floor(p.y);
-  if (world.tick < p.dodgeUntil) {
-    // Esquivando: el impulso manda sobre el joystick (combat-dodge.ts).
-    p.x += p.dodgeX;
-    p.y += p.dodgeY;
-  } else {
-    p.x += p.intentX * speed;
-    p.y += p.intentY * speed;
-  }
+  const dodging = world.tick < p.dodgeUntil;
+  // Esquivando: el impulso manda sobre el joystick (combat-dodge.ts).
+  const stepX = dodging ? p.dodgeX : p.intentX * speed;
+  const stepY = dodging ? p.dodgeY : p.intentY * speed;
+  // Contra un muro se resbala: cada eje se prueba por separado y el que choca no avanza.
+  const nx = p.x + stepX;
+  if (!wallAt(world, Math.floor(nx), fromY)) p.x = nx;
+  const ny = p.y + stepY;
+  if (!wallAt(world, Math.floor(p.x), Math.floor(ny))) p.y = ny;
   const tx = Math.floor(p.x);
   const ty = Math.floor(p.y);
   if (tx !== fromX || ty !== fromY) splashAt(world, ctx, tx, ty);
+}
+
+/** true si (tx, ty) es un muro alzado de un solar (`trees.built`); fuera del mapa no hay muros. */
+function wallAt(world: World, tx: number, ty: number): boolean {
+  const t = world.trees;
+  if (tx < 0 || ty < 0 || tx >= t.width || ty >= t.height) return false;
+  return t.built[ty * t.width + tx] === 1;
 }

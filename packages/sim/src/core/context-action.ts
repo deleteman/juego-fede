@@ -150,7 +150,7 @@ function set(out: ContextAction, kind: ContextKind, x: number, y: number, place:
  * Qué toca en (tx, ty): un lugar en ese tile se abre; si no, la labor de granja que admite el tile
  * (recoger, cosechar, regar, sembrar) o, en suelo vacío o un nodo, lo que quepa entre labrar, encalar (con cal)
  * y prender (con cerillas, si arde): una sola se hace, varias se eligen; si no hay ninguna, el lugar más cercano al alcance;
- * y sin nada de eso, de noche refugiarse si la puerta de un refugio queda a alcance. La huella de un solar sin
+ * y sin nada de eso, de noche refugiarse si la cama de un refugio queda a alcance. La huella de un solar sin
  * terminar ofrece levantar con las manos.
  * Antes que todo eso: agarrado, forcejear; con un arma cuerpo a cuerpo en mano y un zombie a su alcance, golpear.
  * Solo se ofrecen las labores que admite la herramienta en mano (`tool`, content farm.tools); si el estado del tile
@@ -227,7 +227,7 @@ export function contextAction(
     }
   }
 
-  // De noche junto a un refugio, dormir gana al lugar cercano (la cocina está en la puerta); apuntarla la abre.
+  // De noche junto a la cama de un refugio, dormir gana al lugar cercano; apuntar la cocina la abre.
   const night = (frame.flags & SNAP_FLAG.night) !== 0;
   if (night && canShelter(frame, content)) return set(out, CONTEXT.sleep, -1, -1, null);
   let best: Place | null = null;
@@ -243,7 +243,7 @@ export function contextAction(
   return set(out, CONTEXT.none, -1, -1, null);
 }
 
-/** true si el jugador está a alcance de la puerta de un solar con refugio: solo ahí se puede dormir. */
+/** true si el jugador está a alcance de la cama de un solar con refugio: solo ahí se puede dormir. */
 export function canShelter(frame: Readonly<SnapshotFrame>, content: Content): boolean {
   return shelterAt(content, frame.playerX, frame.playerY) !== NO_SITE;
 }

@@ -44,7 +44,7 @@ function chopWith(cmds: readonly Command[], world: World = worldWith({ player: {
 }
 
 /** Golden de determinismo: cambia solo con intención (el commit explica por qué). */
-const GOLDEN = 4039172259;
+const GOLDEN = 2380861599;
 
 const fellAll = (): Command[] => Array.from({ length: FELL.hits }, () => chop());
 

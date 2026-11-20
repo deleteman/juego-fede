@@ -6,7 +6,7 @@ import { cropsInSeason, isNightAt } from '../../packages/sim/src/index';
 import type { Script } from './scripted-player';
 
 /** Parcela de 4×3 junto al buhonero (6, 4), toda de tierra labrable en el mapa de la granja. */
-const PLOT = { x: 6, y: 5, w: 4, h: 3 } as const;
+const PLOT = { x: 12, y: 10, w: 4, h: 3 } as const;
 const VENDOR = 'peddler';
 /** Solar junto a cuya puerta duerme (ADR 0004). */
 const HOME = 'house';
@@ -85,7 +85,7 @@ export function farmer(content: SimContent, options: FarmerOptions): Script {
   const home = content.sites[HOME];
   if (carriedStore === undefined || vendor === undefined || home === undefined)
     throw new Error('farmer: falta mochila, buhonero o casa');
-  const doorAt: Target = { x: home.door[0], y: home.door[1] };
+  const bedAt: Target = { x: home.bed[0], y: home.bed[1] };
   const carriedId = carriedStore.id;
   const vendorAt: Target = { x: vendor.position[0], y: vendor.position[1] };
   const maxYield = Math.max(...Object.values(content.crops).map((c) => c.yield));
@@ -112,7 +112,7 @@ export function farmer(content: SimContent, options: FarmerOptions): Script {
   return (t, world) => {
     if (world.player.sleeping === 1) return null;
     if (world.player.grabbedBy !== NO_GRAB) return STRUGGLE; // agarrado: toques rápidos hasta soltarse
-    if (isNightAt(t, content.config)) return at(world, doorAt) ? { type: 'sleep' } : go(world, doorAt);
+    if (isNightAt(t, content.config)) return at(world, bedAt) ? { type: 'sleep' } : go(world, bedAt);
     const day = Math.floor(t / ticksPerDay);
     if (options.restEvery > 0 && day % options.restEvery >= options.restEvery - options.restDays) return stop(world);
 

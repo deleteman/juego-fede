@@ -19,7 +19,7 @@ import { putUnits } from './storage-ops';
 import { TOOL_EVENTS, TOOL_REJECT } from './tool-commands';
 import { updateWeather } from './weather';
 
-const GOLDEN_FIRE = 2470531757;
+const GOLDEN_FIRE = 4266541001;
 const MEADOW = TEST_CONTENT.soilOrder.indexOf('meadow');
 const GRAVEL = TEST_CONTENT.soilOrder.indexOf('gravel');
 const WIND_FROM_WEST = 6; // sopla hacia +x

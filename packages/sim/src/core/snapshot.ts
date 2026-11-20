@@ -1,5 +1,5 @@
 // Snapshot de lo visible para el render, en un ArrayBuffer transferible (ADR 0003).
-// v13 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×5 · mochila · trabajos · almacenes · agentes
+// v14 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×5 · mochila · trabajos · almacenes · agentes
 // · proyectiles · luces · campos · solares.
 //   0 version u16 · 2 flags u16 (bit0 dormido, bit1 lluvia, bit2 noche) · 4 tick u32 · 8 x f32 · 12 y f32
 //  16 coins u32 · 20 windDir u8 · 21 backpackCount u8 · 22 jobCount u8 · 23 storedCount u8
@@ -28,7 +28,7 @@ import { processingTables } from '../systems/processing-tables';
 import { storageTables } from '../systems/storage-tables';
 import type { World } from '../world/world';
 
-export const SNAPSHOT_VERSION = 13;
+export const SNAPSHOT_VERSION = 14;
 const HEADER = 32;
 
 export const SNAP_FLAG = { sleeping: 1 << 0, raining: 1 << 1, night: 1 << 2 } as const;
@@ -125,7 +125,7 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
   writeLights(view, agents + AGENTS_BYTES + PROJECTILES_BYTES, world);
   const fields = agents + AGENTS_BYTES + PROJECTILES_BYTES + LIGHTS_BYTES;
   writeFields(view, fields, world);
-  writeSites(view, fields + FIELDS_BYTES, world);
+  writeSites(view, fields + FIELDS_BYTES, world, content);
 }
 
 /** Lee `buf` sobre `out`; false si la versión o el tamaño del mapa no coinciden (cliente y worker desfasados). */

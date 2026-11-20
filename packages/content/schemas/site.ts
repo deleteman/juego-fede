@@ -23,7 +23,11 @@ export const siteSchema = z
       .array(tileXY)
       .min(1)
       .describe('Tiles (x, y) que se vuelven muro al alzar los muros: cortan vista y sonido'),
-    door: tileXY.describe('Tile (x, y) de la puerta: dentro de la huella y no es muro; junto a ella se descansa'),
+    door: tileXY.describe('Tile (x, y) de la puerta: dentro de la huella y no es muro; por ahí se entra'),
+    interior: z
+      .tuple([z.int().nonnegative(), z.int().nonnegative(), z.int().min(1).max(16), z.int().min(1).max(16)])
+      .describe('Rectángulo (x, y, ancho, alto) de suelo dentro de los muros: ahí el jugador está «dentro»'),
+    bed: tileXY.describe('Tile (x, y) de la cama, dentro del interior: a su alcance se duerme'),
     chimney: tileXY.describe('Tile (x, y) de la chimenea, dentro de la huella: de ahí sale el humo del hogar'),
     item: entityId.describe('Objeto (data/items) que se aporta en cada etapa: la leña'),
     stages: z
@@ -32,7 +36,7 @@ export const siteSchema = z
       .max(8)
       .describe('Etapas de la obra en orden; terminadas todas, está en pie'),
     wallsAfter: entityId.describe('Id de la etapa tras la cual los muros ya cortan vista y sonido'),
-    shelter: z.boolean().describe('true = se puede descansar junto a la puerta; sin terminar, es refugio pobre'),
+    shelter: z.boolean().describe('true = se puede dormir junto a la cama; sin terminar, es refugio pobre'),
     hitNoise: z.number().min(0).max(4).describe('Sonido de cada golpe (aportar o martillar) en el campo de sonido'),
   })
   .refine((s) => s.stages.some((st) => st.id === s.wallsAfter), {

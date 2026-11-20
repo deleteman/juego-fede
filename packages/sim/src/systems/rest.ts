@@ -1,4 +1,4 @@
-// Refugiarse: dormir de noche hasta el amanecer, junto a la puerta de un solar con `shelter` (ADR 0004).
+// Refugiarse: dormir de noche hasta el amanecer, junto a la cama de un solar con `shelter` (ADR 0004).
 // El host avanza a ráfagas mientras `sleeping` (sin snapshots).
 // Toca: weather (hora del amanecer y atardecer), movement (dormido no se mueve), las heridas (se curan
 // noche a noche, grab.ts), sites (sin terminar es refugio pobre) y, más adelante, la noche fuera.
@@ -12,7 +12,7 @@ export const REST_EVENTS = { slept: 'player.slept', woke: 'player.woke', rejecte
 /** actors[0] de `rest.rejected`. */
 export const REST_REJECT = { day: 0, grabbed: 1, noShelter: 2 } as const;
 
-/** Solar con refugio cuya puerta queda al alcance del jugador (farm.reach), o NO_SITE. */
+/** Solar con refugio cuya cama queda al alcance del jugador (farm.reach), o NO_SITE. */
 export function shelterNear(world: World, ctx: TickCtx): number {
   return shelterAt(ctx.content, world.player.x, world.player.y);
 }

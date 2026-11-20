@@ -12,7 +12,7 @@ import { updateProjectiles } from './projectiles';
 import { updateFields } from './fields';
 import { updateZombies } from './zombies';
 
-const GOLDEN_THROW = 2684551615;
+const GOLDEN_THROW = 881695736;
 const HEARING = TEST_CONTENT.zombies.errante.hearing;
 const weapon = (id: string) => TEST_CONTENT.weapons[id];
 

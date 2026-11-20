@@ -52,11 +52,14 @@ function buildWith(cmds: readonly Command[], world: World = worldAtDoor(WOOD_ALL
   return { world, events };
 }
 
-/** Línea de (DX, DY − 3) a (DX, DY + 1): atraviesa la pared de atrás y la puerta. */
-const wallsAcross = (world: World): number => wallsBetweenTiles(treeLayers(world.trees, C), DX, DY - 3, DX, DY + 1, 8);
+/** Línea de lado a lado de la huella por la cama: atraviesa los dos muros laterales. */
+const [OX] = HOUSE.origin;
+const BY = HOUSE.bed[1];
+const wallsAcross = (world: World): number =>
+  wallsBetweenTiles(treeLayers(world.trees, C), OX, BY, OX + HOUSE.size[0] - 1, BY, 8);
 
 /** Golden de determinismo: cambia solo con intención (el commit explica por qué). */
-const GOLDEN = 1187045824;
+const GOLDEN = 1325066085;
 
 describe('build', () => {
   it('aporta una leña de la mochila por golpe y suena donde golpea', () => {
@@ -88,7 +91,7 @@ describe('build', () => {
     expect(wallsAcross(before.world)).toBe(0);
     const { world, events } = buildWith(taps(tapsUntil(WALLS_AT)));
     expect(events.at(-1)?.actors).toEqual([0, WALLS_AT - 1, 1, DOOR_TILE]);
-    expect(wallsAcross(world)).toBe(1);
+    expect(wallsAcross(world)).toBe(2);
     const l = treeLayers(world.trees, C);
     for (const [x, y] of HOUSE.walls) expect(l.blocked[y * W + x]).toBe(1);
     expect(l.blocked[DY * W + DX]).toBe(0);
@@ -107,8 +110,9 @@ describe('build', () => {
     const shovel = buildWith([build('shovel')]);
     expect(shovel.events[0]?.actors[0]).toBe(TOOL_REJECT.wrongTool);
     expect(shovel.world.sites.progress[0]).toBe(0);
-    // Primer tile bajo la huella (el escalón de la puerta ya es solar).
-    const outside = buildWith([build('hands', DX, HOUSE.origin[1] + HOUSE.size[1])]);
+    // Primer tile a la derecha de la huella, con el jugador al lado.
+    const east = HOUSE.origin[0] + HOUSE.size[0];
+    const outside = buildWith([build('hands', east, DY + 2)], worldAtDoor(WOOD_ALL, { x: east, y: DY + 1 }));
     expect(outside.events[0]?.actors).toEqual([TOOL_REJECT.noSite]);
     const far = buildWith([build()], worldAtDoor(WOOD_ALL, { x: DX + 4, y: DY + 1 }));
     expect(far.events[0]?.actors).toEqual([TOOL_REJECT.outOfReach]);
@@ -127,7 +131,7 @@ describe('build', () => {
     if (!back.ok) throw new Error(back.reason);
     createCtx(back.world, C);
     expect([back.world.sites.stage[0], back.world.sites.progress[0]]).toEqual([WALLS_AT, 2]);
-    expect(wallsAcross(back.world)).toBe(1);
+    expect(wallsAcross(back.world)).toBe(2);
     expect(hashWorld(back.world)).toBe(hashWorld(world));
   });
 

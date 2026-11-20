@@ -6,7 +6,7 @@ import { applyCommand, type World } from '../world/world';
 import { updateMovement } from './movement';
 
 // Golden de movement solo, 1.000 ticks, seed 7, wanderScript. Si cambia, el commit explica por qué.
-const GOLDEN_MOVEMENT = 2019141331;
+const GOLDEN_MOVEMENT = 1539134454;
 
 function stepWith(world: World, dx: number, dy: number): void {
   applyCommand(world, { type: 'setMoveIntent', dx, dy });
@@ -18,6 +18,30 @@ describe('movement', () => {
     const world = worldWith({ player: { x: 2, y: 3 } });
     stepWith(world, 1, 0);
     expect([world.player.x, world.player.y]).toEqual([2 + TEST_CONTENT.config.playerSpeed, 3]);
+  });
+
+  it('no atraviesa un muro alzado y resbala a lo largo de él', () => {
+    // La fachada de la casa en pie (fila y 8) delante del jugador, que sube en diagonal.
+    const world = worldWith({ player: { x: 2.5, y: 9.1 } });
+    world.sites.stage[0] = TEST_CONTENT.sites['house']?.stages.length ?? 0;
+    stepWith(world, 1, -1);
+    const k = TEST_CONTENT.config.playerSpeed * Math.SQRT1_2;
+    expect(world.player.x).toBeCloseTo(2.5 + k);
+    expect(world.player.y).toBeCloseTo(9.1);
+  });
+
+  it('entra por la puerta: el tile de la puerta no es muro', () => {
+    const [dx, dy] = TEST_CONTENT.sites['house']?.door ?? [0, 0];
+    const world = worldWith({ player: { x: dx + 0.5, y: dy + 1.1 } });
+    world.sites.stage[0] = TEST_CONTENT.sites['house']?.stages.length ?? 0;
+    for (let k = 0; k < 4; k++) stepWith(world, 0, -1);
+    expect(world.player.y).toBeLessThan(dy);
+  });
+
+  it('sale del mapa sin chocar: fuera no hay muros', () => {
+    const world = worldWith({ player: { x: 0.1, y: 0.1 } });
+    stepWith(world, -1, 0);
+    expect(world.player.x).toBeLessThan(0);
   });
 
   it('sigue moviéndose cuando no llega un comando nuevo', () => {

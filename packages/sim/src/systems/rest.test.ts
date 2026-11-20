@@ -11,13 +11,13 @@ const DUSK = tickOfHour(duskHour, TPD);
 const DAWN = tickOfHour(dawnHour, TPD);
 const HOUSE = TEST_CONTENT.sites['house'];
 if (HOUSE === undefined) throw new Error('falta el solar house en content');
-const [DOOR_X, DOOR_Y] = HOUSE.door;
+const [BED_X, BED_Y] = HOUSE.bed;
 
 function run(
   startTick: number,
   ticks: number,
   sleepAt = 0,
-  at: { x: number; y: number } = { x: DOOR_X, y: DOOR_Y },
+  at: { x: number; y: number } = { x: BED_X, y: BED_Y },
   stage = 0,
 ): { events: SimEvent[]; world: ReturnType<typeof worldWith> } {
   const world = worldWith({ tick: startTick, player: at });
@@ -34,18 +34,18 @@ function run(
 }
 
 describe('rest', () => {
-  it('duerme de noche junto a la puerta, no se mueve y despierta en el tick del amanecer', () => {
+  it('duerme de noche junto a la cama, no se mueve y despierta en el tick del amanecer', () => {
     const { events, world } = run(DUSK, TPD - DUSK + DAWN + 1);
     const woke = events.find((e) => e.type === REST_EVENTS.woke);
     const dawn = events.find((e) => e.type === 'day.dawn');
     expect(events.some((e) => e.type === REST_EVENTS.slept)).toBe(true);
     expect(woke?.tick).toBe(dawn?.tick);
     expect(world.player.sleeping).toBe(0);
-    expect(world.player.x).toBe(DOOR_X);
+    expect(world.player.x).toBe(BED_X);
   });
 
-  it('rechaza dormir lejos de la puerta de un refugio', () => {
-    const { events, world } = run(DUSK, 1, 0, { x: DOOR_X + 4, y: DOOR_Y });
+  it('rechaza dormir lejos de la cama de un refugio', () => {
+    const { events, world } = run(DUSK, 1, 0, { x: BED_X + 4, y: BED_Y });
     const rejected = events.find((e) => e.type === REST_EVENTS.rejected);
     expect(rejected?.actors[0]).toBe(REST_REJECT.noShelter);
     expect(world.player.sleeping).toBe(0);

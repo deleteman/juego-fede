@@ -1,10 +1,12 @@
 // Solares (la casa): las piezas de cada etapa (house-layout.ts) en un pool fijo de sprites por solar. Cuando el
-// snapshot cambia la etapa se recolocan y se repintan las sombras; cada golpe hace temblar el solar.
-// Qué etapa toca lo decide la sim (snapshot v13, `sites`); el polvo y las astillas, combat-fx.ts.
+// snapshot cambia la etapa se recolocan y se repintan las sombras; cada golpe hace temblar el solar. Con el jugador
+// dentro, el tejado y la fachada se desvanecen y se ve el interior.
+// Qué etapa toca y si el jugador está dentro lo decide la sim (snapshot v14, `sites`); el polvo y las astillas,
+// combat-fx.ts.
 import { CONTENT } from '@barbecho/content';
 import type { SnapshotFrame } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
-import { maxPieces, siteCasters, sitePieces, type SiteLayer } from './house-layout';
+import { INNER_LAYERS, maxPieces, OUTSIDE_LAYERS, siteCasters, sitePieces, type SiteLayer } from './house-layout';
 import type { ShadowCaster } from './shadows';
 import { SHEET_KEY } from './sheet';
 
@@ -14,6 +16,8 @@ const SHAKE_PX = 1;
 const SHAKE_TURNS = 3;
 /** Sin etapa leída todavía. */
 const UNSEEN = 255;
+/** Segundos que tarda el tejado en desvanecerse al entrar (y en volver al salir). */
+const FADE_S = 0.25;
 
 export type HouseDepths = Readonly<Record<SiteLayer, number>>;
 
@@ -25,6 +29,11 @@ export type HouseView = {
   shake(tile: number): void;
   update(deltaMs: number): void;
 };
+
+/** Opacidad de un sprite según su lado (1 fuera, −1 dentro, 0 siempre) y la opacidad de lo de fuera. */
+function opacity(side: number, outsideAlpha: number): number {
+  return side > 0 ? outsideAlpha : side < 0 ? 1 - outsideAlpha : 1;
+}
 
 export function createHouseView(scene: Phaser.Scene, depths: HouseDepths): HouseView {
   const n = CONTENT.siteOrder.length;
@@ -38,12 +47,20 @@ export function createHouseView(scene: Phaser.Scene, depths: HouseDepths): House
   }
   const shown = new Uint8Array(n).fill(UNSEEN);
   const casters: ShadowCaster[] = [];
+  /**
+   * Por solar y sprite: 1 si es tejado o fachada (se ve fuera), −1 si es interior (se ve dentro), 0 si siempre;
+   * y la opacidad de lo de fuera, actual y buscada (0 = jugador dentro). Lo de dentro lleva la contraria.
+   */
+  const outside: Int8Array[] = pools.map((pool) => new Int8Array(pool.length));
+  const alpha = new Float32Array(n).fill(1);
+  const want = new Float32Array(n).fill(1);
   let shaking = -1;
   let left = 0;
 
   const place = (k: number, stage: number): void => {
     const pool = pools[k] ?? [];
     const xs = baseX[k] ?? [];
+    const out = outside[k] ?? new Int8Array(0);
     const pieces = sitePieces(k, stage);
     for (let j = 0; j < pool.length; j++) {
       const s = pool[j];
@@ -51,10 +68,30 @@ export function createHouseView(scene: Phaser.Scene, depths: HouseDepths): House
       if (s === undefined) continue;
       if (p === undefined) {
         s.setVisible(false);
+        out[j] = 0;
         continue;
       }
       xs[j] = p.x;
+      out[j] = OUTSIDE_LAYERS.includes(p.layer) ? 1 : INNER_LAYERS.includes(p.layer) ? -1 : 0;
       s.setFrame(p.frame).setPosition(p.x, p.y).setFlipX(p.flipX).setDepth(depths[p.layer]).setVisible(true);
+      s.setAlpha(opacity(out[j] ?? 0, alpha[k] ?? 1));
+    }
+  };
+  const fade = (deltaMs: number): void => {
+    const step = deltaMs / 1000 / FADE_S;
+    for (let k = 0; k < n; k++) {
+      const a = alpha[k] ?? 1;
+      const to = want[k] ?? 1;
+      if (a === to) continue;
+      const next = a < to ? Math.min(to, a + step) : Math.max(to, a - step);
+      alpha[k] = next;
+      const pool = pools[k] ?? [];
+      const out = outside[k];
+      if (out === undefined) continue;
+      for (let j = 0; j < pool.length; j++) {
+        const side = out[j] ?? 0;
+        if (side !== 0) pool[j]?.setAlpha(opacity(side, next));
+      }
     }
   };
   const stop = (): void => {
@@ -69,6 +106,7 @@ export function createHouseView(scene: Phaser.Scene, depths: HouseDepths): House
     casters,
     onSnapshot(frame, repaintShadows) {
       let changed = false;
+      for (let k = 0; k < n; k++) want[k] = frame.sites.inside === k ? 0 : 1;
       for (let k = 0; k < n; k++) {
         const stage = k < frame.sites.count ? (frame.sites.stage[k] ?? 0) : 0;
         if (stage === shown[k]) continue;
@@ -98,6 +136,7 @@ export function createHouseView(scene: Phaser.Scene, depths: HouseDepths): House
       }
     },
     update(deltaMs) {
+      fade(deltaMs);
       if (shaking < 0) return;
       left -= deltaMs / 1000;
       if (left <= 0) return stop();
