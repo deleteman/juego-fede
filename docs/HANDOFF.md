@@ -2,25 +2,24 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 2.7e2 Casa en game (83d5f9c). Piezas por etapa en `render.json` `sites` (tileset craftpix-home, `docs/tilesets/craftpix-home.md`), montaje puro en `render/house-layout.ts`, pool en `render/house-view.ts`; sombra desde la fila de delante de los muros; temblor, polvo y astillas por golpe (`CFX.hammered`/`raised`). Snapshot v13 con `sites` (etapa y progreso). Botón contextual «levantar»; el menú del atardecer solo ofrece dormir junto a la puerta. Huella de la casa 5×4 en (0,3) para cubrir el zócalo dibujado; cocina (2,7), bodega (5,6), buhonero (6,4), arbusto del mapa en (0,8).
+**Hecho:** 2.7e2b Casa de verdad (a1239b3, f5b7df9, 3d8938b, 6cc5352, d1f8b5b). Muros 8×8 en x 1–8, y 1–8, interior 6×4 (x 2–7, y 4–7), puerta (6,8), cama (3,5); huella 10×11 en (0,0) con tejado y patio. Jugador y zombies chocan con los muros alzados (`trees.built`); al alzarse, quien está encima sale a la casilla libre más cercana. Se duerme junto a la cama. Snapshot v14 con `sites.inside`: dentro, tejado y fachada (capas `roof`, `shell`) se desvanecen y aparece `inner` (muros interiores y muebles). Ruina con piezas rotas propias (`craftpix-ruin`, generadas por `packages/tools/src/gen-ruin-tiles.py`).
 
-**Siguiente:** 2.7e2b casa de verdad (línea del plan): Fernando rechazó la casa 3×2 y la ruina por pequeñas y básicas. Aprobado: muros 8×6 con interior 6×4 visible, tejado que se desvanece al entrar, colisión del jugador con muros de solares, dormir en la cama, cocina dentro, esquina noroeste. Diccionario de piezas en `docs/tilesets/craftpix-home.md` (§1.6 tejado grande, §3 kit interior y muebles). Después, 2.7e3 (ventana y humo) y 2.7f.
+**Siguiente:** 2.7e2c Profundidad por Y (línea del plan): ordenar por la Y de la base todo lo que se alza, con copas y tejados tapando. Después, 2.7e3 (ventana y humo) y 2.7f.
 
 **Decisiones vigentes:**
 - 2.7 se parte en entregas a–f; la casilla del plan se marca al cerrar la 2.7f.
-- La huella del solar = todo lo que se dibuja en el suelo (zócalo incluido); los muros, la puerta y la chimenea son tiles concretos dentro. Ningún lugar (store, estación, vendedor) va dentro de una huella: el solar gana la acción contextual.
-- La chimenea de la sim está en (2,4); la del dibujo, en (2,1) (pieza de tejado `dy` −2). El humo de 2.7e3 sale de la pieza dibujada; el olor, de la de la sim.
-- Levantar va con las manos. Los muros cortan vista, sonido y luz desde que se terminan las paredes.
-- El jugador no choca con `blocked` (ni árboles ni muros): las colisiones son otra decisión.
-- Refugio pobre = solar sin terminar. Sin coste hasta que existan frío, hambre o cansancio que el jugador note.
-- La luz que se ve es la de la sim; cada luz se identifica por su `lightCause`. Los efectos salen de eventos o del snapshot.
-- Medir draw calls: build con `VITE_DEVTOOLS=1`, `?new=1&seed=7`; `globalThis.__barbecho` da `app.probe.drawCalls`.
+- Etapas de la casa en `render.json` `sites.house` (0 ruina, 1 cimiento, 2 paredes sin tejado con fachada y cornisa, 3 la casa de muestra del pack). Cada etapa conserva lo que ya estaba en pie. Las piezas admiten `w`/`h` (repetición) y `castFrom` (fila de la sombra); los muros sueltos proyectan desde su base, la casa con tejado desde la fila y 8.
+- La fila alta de la fachada en ruina va en la capa `roof` para tapar al que está detrás: parche hasta 2.7e2c.
+- Lugares: cocina dentro (7,4); silo (11,6), prensa (11,7), bodega (10,9), buhonero (8,12). Parcela del granjero scripteado (12,10).
+- La chimenea de la sim y la del dibujo están en (2,2); el humo de 2.7e3 sale de ahí.
+- Los árboles no chocan; solo los muros de los solares.
+- Medir draw calls: build con `VITE_DEVTOOLS=1`, `?new=1&seed=7`; `globalThis.__barbecho` da `app.probe.drawCalls`. Para capturas por etapa: generar guardados con `createWorld` + `serialize` y meterlos en IndexedDB (`barbecho`/`saves`/`current`) antes de cargar `/?seed=7`.
 
 **Pendientes conocidos:**
-- Hordas muy sensibles a la ruta del granjero scripteado: según dónde esté el buhonero, 30 días (seed 7) dan de 0 a 39 hordas y el invariante «una por estación» se rompe. El balance de hordas depende de por dónde pasa el jugador, no del mundo.
-- Desde la cocina (2,7) no se llega a la puerta (alcance 1,5): para dormir hay que subir al escalón (2,6).
-- El silo (3,1) roza la chimenea y el tejado dibujados. La sombra de la casa con tejado es larga a primera hora: revisar a ojo en el teléfono.
+- Hordas: 30 días seed 7 dan 85 (antes 39). Todas vienen de gritos de gritón y dependen de la ruta del guion: según la parcela, de 25 (rompe «una por estación») a 117.
+- Sin pathfinding: un zombie que persigue al jugador dentro de casa rebota contra el muro y solo entra si da con la puerta.
+- La cocina usa el sprite de Tiny Town dentro de un interior de Craftpix; la mesa del pack lleva frascos de alquimia.
+- La sombra del muro del fondo sobresale medio tile a la derecha; el patio queda oscuro bajo la sombra de la fachada.
 - La casa es de madera pero el fuego no la quema (fire-tables no conoce los solares).
-- Un zombie en llamas que agarra no quema. Nadie deposita esporas (capa del overlay vacía).
-- Baseline de bench vieja (avisos de +47 % a +4.300 %): regrabarla. `bench:alloc` sin combate, tala, fuego ni obra.
-- Siguen de antes: labrado sin surcos; la granja atrae demasiados agarrones; petardo sin mecha; sin orden por y entre zombies.
+- Baseline de bench vieja (avisos de +40 % a +4.000 %): regrabarla. `bench:alloc` sin combate, tala, fuego ni obra.
+- Siguen de antes: labrado sin surcos; la granja atrae demasiados agarrones; petardo sin mecha; un zombie en llamas que agarra no quema; nadie deposita esporas.

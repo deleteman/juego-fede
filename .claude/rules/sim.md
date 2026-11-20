@@ -21,3 +21,5 @@ paths:
 - Hot paths (`fields`, `zombies`, `spatial-hash`, `traps`) llevan `*.bench.ts` con presupuesto de `docs/PERF-BUDGETS.md`.
 - La API pública es `src/index.ts`: `createWorld`, `tick`, `applyCommand`, `snapshot`, `serialize`, `deserialize`. `game` y `tools` no importan nada más.
 - Decide los umbrales comparando con el valor ya guardado en el `Float32Array`, no con el double recién calculado: así sim, snapshot y chapoteo coinciden. (charco en minDepth 2.5c1)
+- Al alzar algo sólido sobre casillas transitables, saca en ese mismo tick a la casilla libre más cercana a quien esté encima (jugador y agentes). (atrapados 2.7e2b)
+- Aplica cada colisión nueva del jugador a todos los agentes que se mueven, en el mismo cambio. (zombies 2.7e2b)

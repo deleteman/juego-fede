@@ -21,3 +21,5 @@ Una línea por regla, imperativa: qué hacer la próxima vez, no qué pasó. Má
 - [2026-11-18] No metas acciones nuevas en la rotación del selector de herramientas: una acción que no depende de la herramienta va en un botón propio con su icono. (silbar 2.6f)
 - [2026-11-19] Diseña los edificios habitables a escala del jugador, con muros en los cuatro lados, interior visible y tejado que se oculta al entrar; enseña capturas de cada etapa a Fernando antes de cerrar. (casa básica 2.7e2)
 - [2026-11-19] Antes de proponer un sistema existente como coste o consecuencia, comprueba que el jugador lo nota en el mundo; si no se ve ni cambia lo que puede hacer, no cuenta. (refugio pobre 2.7e)
+- [2026-11-20] Guarda en `packages/tools` los generadores de archivos versionados; el scratchpad se puede borrar a mitad de tarea. (generador perdido)
+- [2026-11-20] No expliques en un commit una cifra que no has medido; da el número y di que la causa está sin medir. (commit 2.7e2b)

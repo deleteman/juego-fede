@@ -31,3 +31,7 @@ paths:
 - Muestra los selectores de la UI (arma, herramienta) como icono, con el texto solo como apoyo.
 - Antes de fijar un icono de Kenney, mira en una captura revisada por un subagente que se lea a su escala real y sobre su fondo; si se lee como otra cosa, dibújalo en `render/pixel-art.ts`.
 - Al proponer o cambiar UI (botones, selectores, gestos), incluye en el plan su efecto en el gameplay: qué se puede disparar sin querer al machacar, cuántos toques cuesta llegar a cada verbo, qué tapa en pantalla y cómo cambia el riesgo (ruido, agarrones, noche). (silbar 2.6f)
+- Mantén en cada etapa de una obra las piezas de lo que ya estaba en pie; la etapa siguiente solo añade o completa. (fachada 2.7e2b)
+- Antes de componer un edificio con un tileset, reproduce la composición de su `.tmx` de ejemplo y parte de ella. (casa 2.7e2b)
+- Si el tileset no trae la variante rota o gastada de una pieza, genérala desde la original con un script de `packages/tools`. (ruina 2.7e2b)
+- Rompe las piezas de pixel art en escalones de bloque de 2–6 px, con el contorno gris del propio tile y sin píxeles sueltos. (ruina 2.7e2b)
