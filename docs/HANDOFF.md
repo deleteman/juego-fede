@@ -8,7 +8,7 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 
 **Decisiones vigentes:**
 - 2.7 se parte en entregas a–f; la casilla del plan se marca al cerrar la 2.7f.
-- Todo lo nuevo que se alce sobre el suelo toma `ySort(base px)` o `ySortRow(fila)` de `render/depth.ts`; nunca una capa fija entre 1 y 2.
+- Todo lo nuevo que se alce sobre el suelo toma `ySort(base px)` o `ySortFrame(px de arriba, frame)` de `render/depth.ts` (base = última fila opaca); nunca una capa fija entre 1 y 2.
 - `castFrom` es la fila desde la que se alza una pieza, para la sombra y para el orden. Un objeto de varias filas (roca, cama, mueble) lleva la de abajo en todas sus piezas; los muros laterales no (cada tile en su fila). Sin `castFrom`: wall e inner desde su fila, shell y roof desde la base de los muros (y 8).
 - Ya no hay capa `roof` en la ruina ni en el cimiento: el tejado solo existe en la casa en pie.
 - Etapas de la casa en `render.json` `sites.house` (0 ruina, 1 cimiento, 2 paredes sin tejado, 3 casa de muestra). Cada etapa conserva lo que ya estaba en pie.
