@@ -132,7 +132,8 @@
           "ref": "craftpix-ruin:29",
           "dx": 8,
           "dy": 7,
-          "layer": "roof"
+          "layer": "wall",
+          "castFrom": 8
         },
         {
           "ref": "craftpix-ruin:1",
@@ -215,7 +216,8 @@
           "ref": "craftpix-ruin:24",
           "dx": 1,
           "dy": 7,
-          "layer": "roof"
+          "layer": "wall",
+          "castFrom": 8
         },
         {
           "ref": "craftpix-house:51",
@@ -227,7 +229,8 @@
           "ref": "craftpix-ruin:28",
           "dx": 2,
           "dy": 7,
-          "layer": "roof"
+          "layer": "wall",
+          "castFrom": 8
         },
         {
           "ref": "craftpix-house:52",
@@ -245,13 +248,15 @@
           "ref": "craftpix-ruin:30",
           "dx": 5.5,
           "dy": 7,
-          "layer": "roof"
+          "layer": "wall",
+          "castFrom": 8
         },
         {
           "ref": "craftpix-ruin:31",
           "dx": 6.5,
           "dy": 7,
-          "layer": "roof"
+          "layer": "wall",
+          "castFrom": 8
         },
         {
           "ref": "craftpix-house:141",
@@ -311,13 +316,15 @@
           "ref": "craftpix-exterior:518",
           "dx": 5,
           "dy": 4,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 5
         },
         {
           "ref": "craftpix-exterior:519",
           "dx": 6,
           "dy": 4,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 5
         },
         {
           "ref": "craftpix-exterior:535",
@@ -335,19 +342,22 @@
           "ref": "craftpix-exterior:720",
           "dx": 2,
           "dy": 5,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 6
         },
         {
           "ref": "craftpix-exterior:721",
           "dx": 3,
           "dy": 5,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 6
         },
         {
           "ref": "craftpix-exterior:722",
           "dx": 4,
           "dy": 5,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 6
         },
         {
           "ref": "craftpix-exterior:737",
@@ -371,13 +381,15 @@
           "ref": "craftpix-exterior:547",
           "dx": 3,
           "dy": 1,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 2
         },
         {
           "ref": "craftpix-exterior:548",
           "dx": 4,
           "dy": 1,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 2
         },
         {
           "ref": "craftpix-exterior:564",
@@ -431,13 +443,15 @@
           "ref": "craftpix-exterior:549",
           "dx": 0.5,
           "dy": 1.5,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 2.5
         },
         {
           "ref": "craftpix-exterior:550",
           "dx": 1.5,
           "dy": 1.5,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 2.5
         },
         {
           "ref": "craftpix-exterior:566",
@@ -455,13 +469,15 @@
           "ref": "craftpix-exterior:551",
           "dx": 7,
           "dy": 1.5,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 2.5
         },
         {
           "ref": "craftpix-exterior:552",
           "dx": 8,
           "dy": 1.5,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 2.5
         },
         {
           "ref": "craftpix-exterior:568",
@@ -479,13 +495,15 @@
           "ref": "craftpix-exterior:553",
           "dx": 2.5,
           "dy": 2,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-exterior:554",
           "dx": 3.5,
           "dy": 2,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-exterior:570",
@@ -503,13 +521,15 @@
           "ref": "craftpix-exterior:555",
           "dx": 5.5,
           "dy": 2.5,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 3.5
         },
         {
           "ref": "craftpix-exterior:556",
           "dx": 6.5,
           "dy": 2.5,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 3.5
         },
         {
           "ref": "craftpix-exterior:572",
@@ -527,13 +547,15 @@
           "ref": "craftpix-exterior:545",
           "dx": 0,
           "dy": 6.5,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 7.5
         },
         {
           "ref": "craftpix-exterior:546",
           "dx": 1,
           "dy": 6.5,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 7.5
         },
         {
           "ref": "craftpix-exterior:562",
@@ -551,13 +573,15 @@
           "ref": "craftpix-exterior:557",
           "dx": 8,
           "dy": 6.5,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 7.5
         },
         {
           "ref": "craftpix-exterior:558",
           "dx": 9,
           "dy": 6.5,
-          "layer": "wall"
+          "layer": "wall",
+          "castFrom": 7.5
         },
         {
           "ref": "craftpix-exterior:574",
@@ -577,7 +601,8 @@
           "ref": "craftpix-ruin:29",
           "dx": 8,
           "dy": 7,
-          "layer": "roof"
+          "layer": "wall",
+          "castFrom": 8
         },
         {
           "ref": "craftpix-ruin:1",
@@ -660,7 +685,8 @@
           "ref": "craftpix-ruin:24",
           "dx": 1,
           "dy": 7,
-          "layer": "roof"
+          "layer": "wall",
+          "castFrom": 8
         },
         {
           "ref": "craftpix-house:51",
@@ -672,7 +698,8 @@
           "ref": "craftpix-ruin:28",
           "dx": 2,
           "dy": 7,
-          "layer": "roof"
+          "layer": "wall",
+          "castFrom": 8
         },
         {
           "ref": "craftpix-house:52",
@@ -690,13 +717,15 @@
           "ref": "craftpix-ruin:30",
           "dx": 5.5,
           "dy": 7,
-          "layer": "roof"
+          "layer": "wall",
+          "castFrom": 8
         },
         {
           "ref": "craftpix-ruin:31",
           "dx": 6.5,
           "dy": 7,
-          "layer": "roof"
+          "layer": "wall",
+          "castFrom": 8
         },
         {
           "ref": "craftpix-house:141",
@@ -2015,13 +2044,15 @@
           "ref": "craftpix-walls:14",
           "dx": 1,
           "dy": 1,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:25",
           "dx": 1,
           "dy": 2,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:36",
@@ -2033,13 +2064,15 @@
           "ref": "craftpix-walls:23",
           "dx": 2,
           "dy": 1,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:34",
           "dx": 2,
           "dy": 2,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:45",
@@ -2051,13 +2084,15 @@
           "ref": "craftpix-walls:23",
           "dx": 3,
           "dy": 1,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:100",
           "dx": 3,
           "dy": 2,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:111",
@@ -2069,13 +2104,15 @@
           "ref": "craftpix-walls:23",
           "dx": 4,
           "dy": 1,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:101",
           "dx": 4,
           "dy": 2,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:112",
@@ -2087,13 +2124,15 @@
           "ref": "craftpix-walls:23",
           "dx": 5,
           "dy": 1,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:34",
           "dx": 5,
           "dy": 2,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:45",
@@ -2105,13 +2144,15 @@
           "ref": "craftpix-walls:23",
           "dx": 6,
           "dy": 1,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:101",
           "dx": 6,
           "dy": 2,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:112",
@@ -2123,13 +2164,15 @@
           "ref": "craftpix-walls:23",
           "dx": 7,
           "dy": 1,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:34",
           "dx": 7,
           "dy": 2,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:45",
@@ -2141,13 +2184,15 @@
           "ref": "craftpix-walls:15",
           "dx": 8,
           "dy": 1,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:26",
           "dx": 8,
           "dy": 2,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-walls:37",
@@ -2198,49 +2243,57 @@
           "ref": "craftpix-interior:18",
           "dx": 2,
           "dy": 4,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 5
         },
         {
           "ref": "craftpix-interior:19",
           "dx": 3,
           "dy": 4,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 5
         },
         {
           "ref": "craftpix-interior:32",
           "dx": 2,
           "dy": 5,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 5
         },
         {
           "ref": "craftpix-interior:33",
           "dx": 3,
           "dy": 5,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 5
         },
         {
           "ref": "craftpix-interior:48",
           "dx": 4,
           "dy": 4,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 6
         },
         {
           "ref": "craftpix-interior:49",
           "dx": 5,
           "dy": 4,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 6
         },
         {
           "ref": "craftpix-interior:62",
           "dx": 4,
           "dy": 5,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 6
         },
         {
           "ref": "craftpix-interior:63",
           "dx": 5,
           "dy": 5,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 6
         },
         {
           "ref": "craftpix-interior:76",
@@ -2258,13 +2311,15 @@
           "ref": "craftpix-interior:24",
           "dx": 2,
           "dy": 6,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 7
         },
         {
           "ref": "craftpix-interior:25",
           "dx": 3,
           "dy": 6,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 7
         },
         {
           "ref": "craftpix-interior:38",
@@ -2282,7 +2337,8 @@
           "ref": "craftpix-interior:26",
           "dx": 7,
           "dy": 5,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 6
         },
         {
           "ref": "craftpix-interior:40",
@@ -2294,13 +2350,15 @@
           "ref": "craftpix-doors:15",
           "dx": 4,
           "dy": 2,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-doors:16",
           "dx": 5,
           "dy": 2,
-          "layer": "inner"
+          "layer": "inner",
+          "castFrom": 3
         },
         {
           "ref": "craftpix-doors:32",

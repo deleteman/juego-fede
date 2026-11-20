@@ -25,8 +25,9 @@ const sitePiece = z.strictObject({
     .multipleOf(0.5)
     .optional()
     .describe(
-      'Fila (como dy) desde la que se alza para la sombra; por defecto, wall desde su propia fila y shell y roof ' +
-        'desde la fila de delante de los muros',
+      'Fila (como dy) desde la que se alza, para la sombra y el orden por Y con el jugador; por defecto, wall e ' +
+        'inner desde su propia fila y shell y roof desde la fila de delante de los muros. Un objeto de varias ' +
+        'filas (roca, cama) lleva la de abajo en todas sus piezas',
     ),
   layer: z
     .enum(['floor', 'wall', 'inner', 'shell', 'roof'])

@@ -1,7 +1,7 @@
 import { CONTENT } from '@barbecho/content';
 import { describe, expect, it } from 'vitest';
 import { TILE } from '../app';
-import { maxPieces, siteCasters, sitePieces } from './house-layout';
+import { maxPieces, siteCasters, sitePieces, siteRiseRows } from './house-layout';
 
 const K = CONTENT.siteOrder.indexOf('house');
 const HOUSE = CONTENT.sites['house'];
@@ -17,11 +17,8 @@ describe('house-layout', () => {
   it('pone el tejado en la casa en pie, y fachada e interior desde que hay paredes', () => {
     const has = (st: number, layer: string): boolean => sitePieces(K, st).some((p) => p.layer === layer);
     expect(has(BUILT, 'roof')).toBe(true);
-    // Sin terminar, lo único que tapa al que pasa detrás es la fila alta de la fachada en ruina, no un tejado.
-    const front = Math.max(...HOUSE.walls.map((w) => w[1])) - 1;
-    for (let st = 0; st < BUILT; st++)
-      for (const p of sitePieces(K, st).filter((q) => q.layer === 'roof'))
-        expect(Math.floor(p.y / TILE), `etapa ${st}`).toBe(HOUSE.origin[1] + front);
+    // Sin terminar no hay tejado: lo que tapa al que pasa detrás lo decide el orden por Y.
+    for (let st = 0; st < BUILT; st++) expect(has(st, 'roof'), `etapa ${st}`).toBe(false);
     // Desde que se terminan las paredes: fachada desde fuera e interior desde dentro.
     const wallsAt = HOUSE.stages.findIndex((s) => s.id === HOUSE.wallsAfter) + 1;
     for (let st = 0; st <= BUILT; st++) expect(has(st, 'shell'), `etapa ${st}`).toBe(st >= wallsAt);
@@ -63,5 +60,31 @@ describe('house-layout', () => {
     const files = Object.keys(import.meta.glob('../../public/assets/**/*.png'));
     for (const pack of Object.values(CONTENT.render.packs))
       expect(files, pack.path).toContain(`../../public/assets/${pack.path}`);
+  });
+  it('alza la fachada desde la fila de delante y cada objeto de varias filas desde la de abajo', () => {
+    const front = HOUSE.origin[1] + Math.max(...HOUSE.walls.map((w) => w[1]));
+    for (let st = 0; st <= BUILT; st++) {
+      const pieces = sitePieces(K, st);
+      const rise = siteRiseRows(K, st);
+      pieces.forEach((p, j) => {
+        const row = (p.y - TILE / 2) / TILE;
+        const r = rise[j] ?? Number.NaN;
+        // Nada se alza desde más arriba de donde está.
+        expect(r, `etapa ${st} pieza ${j}`).toBeGreaterThanOrEqual(row);
+        if (p.layer === 'shell' && row <= front) expect(r, `etapa ${st} fachada ${j}`).toBe(front);
+      });
+    }
+    // La cama (2×2 en dx 2, dy 4–5): sus dos filas se alzan desde la de abajo, para no partir al que pasa.
+    const pieces = sitePieces(K, BUILT);
+    const rise = siteRiseRows(K, BUILT);
+    const at = (dx: number, dy: number): number =>
+      pieces.findIndex(
+        (p) =>
+          p.layer === 'inner' &&
+          p.x === (HOUSE.origin[0] + dx) * TILE + TILE / 2 &&
+          p.y === (HOUSE.origin[1] + dy) * TILE + TILE / 2,
+      );
+    expect(rise[at(2, 4)]).toBe(HOUSE.origin[1] + 5);
+    expect(rise[at(2, 5)]).toBe(HOUSE.origin[1] + 5);
   });
 });

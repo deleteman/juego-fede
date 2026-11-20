@@ -66,24 +66,44 @@ export function maxPieces(k: number): number {
   );
 }
 
+/** Fila de base de los muros del solar `k`: la de delante (el patio de la huella no se alza). */
+function wallBase(k: number): number {
+  const def = CONTENT.sites[CONTENT.siteOrder[k] ?? ''];
+  if (def === undefined) return 0;
+  return def.walls.reduce((m, w) => Math.max(m, w[1]), def.origin[1]);
+}
+
+/**
+ * Fila de mundo desde la que se alza la pieza: la de `castFrom`; si no la trae, un muro o un mueble desde la suya y
+ * la fachada y el tejado desde la base de los muros. Lo que queda delante de esa fila (la jardinera), desde la suya.
+ * De aquí salen su sombra y su orden por Y.
+ */
+export function riseRow(p: PlacedPiece, baseY: number): number {
+  const y = (p.y - TILE / 2) / TILE;
+  const own = p.castFrom ?? (p.layer === 'wall' || p.layer === 'inner' ? y : baseY);
+  return Math.max(own, y);
+}
+
+/** Fila desde la que se alza cada pieza del solar `k` en su etapa, en el orden de `sitePieces`. */
+export function siteRiseRows(k: number, stage: number): number[] {
+  const baseY = wallBase(k);
+  return sitePieces(k, stage).map((p) => riseRow(p, baseY));
+}
+
 /**
  * Sombras del solar `k` en su etapa: cada pieza de muro, fachada o tejado proyecta su silueta desde la fila de base
  * de los muros (la de delante; el patio de la huella no se alza), tantas filas más lejos como esté por encima. El
  * suelo y los muebles no proyectan.
  */
 export function siteCasters(k: number, stage: number): ShadowCaster[] {
-  const def = CONTENT.sites[CONTENT.siteOrder[k] ?? ''];
-  if (def === undefined) return [];
-  const baseY = def.walls.reduce((m, w) => Math.max(m, w[1]), def.origin[1]);
+  if (CONTENT.sites[CONTENT.siteOrder[k] ?? ''] === undefined) return [];
+  const baseY = wallBase(k);
   return sitePieces(k, stage)
     .filter((p) => CASTS.includes(p.layer))
     .map((p) => {
       const x = (p.x - TILE / 2) / TILE;
       const y = (p.y - TILE / 2) / TILE;
-      // Un muro suelto (ruina, cuarto sin tejado) se alza desde su fila o la que diga `castFrom`; la casa con
-      // tejado, desde la fila de delante. Lo que queda delante de esa fila (la jardinera) proyecta desde la suya.
-      const own = p.castFrom ?? (p.layer === 'wall' ? y : baseY);
-      const base = Math.max(own, y);
+      const base = riseRow(p, baseY);
       return { frame: p.frame, x, y: base, row: base - y, flipX: p.flipX };
     });
 }

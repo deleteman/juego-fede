@@ -7,6 +7,7 @@ import { MAX_AGENT_VIEWS, type SnapshotFrame } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
 import { TILE } from '../app';
 import { agentLook, createAgentLook } from './agent-look';
+import { ySort } from './depth';
 import { SHEET_KEY, frameOf } from './sheet';
 import { spriteShadowKey, SHADOW_ALPHA } from './shadows';
 
@@ -20,6 +21,8 @@ const CROWN = 3;
 const FLAME_TICKS = 1;
 /** La llama sube medio tile sobre el cuerpo de pie; derribado, la tapa a ras de suelo. */
 const FLAME_RISE = 6;
+/** Cabeza del gritón y llama, justo delante de su cuerpo: menos que un píxel de la franja de orden por Y. */
+const OVER_BODY = 1e-6;
 
 export type AgentsView = {
   update(prev: Readonly<SnapshotFrame>, curr: Readonly<SnapshotFrame>, alpha: number, tick: number): void;
@@ -32,7 +35,8 @@ type Slot = {
   shadow: Phaser.GameObjects.Image;
 };
 
-export function createAgentsView(scene: Phaser.Scene, depth: number, shadowDepth: number): AgentsView {
+/** `starsDepth`: las estrellitas del aturdido, sobre todo lo que se alza; los cuerpos se ordenan por Y. */
+export function createAgentsView(scene: Phaser.Scene, starsDepth: number, shadowDepth: number): AgentsView {
   const art = CONTENT.render.zombie;
   const stand = frameOf(art.stand);
   const down = frameOf(art.down);
@@ -44,12 +48,11 @@ export function createAgentsView(scene: Phaser.Scene, depth: number, shadowDepth
   const slots: Slot[] = [];
   for (let i = 0; i < MAX_AGENT_VIEWS; i++) {
     slots.push({
-      body: scene.add.image(0, 0, SHEET_KEY, stand).setOrigin(0, 0).setDepth(depth).setVisible(false),
-      head: scene.add.image(0, 0, SHEET_KEY, head).setOrigin(0, 0).setDepth(depth).setVisible(false),
+      body: scene.add.image(0, 0, SHEET_KEY, stand).setOrigin(0, 0).setVisible(false),
+      head: scene.add.image(0, 0, SHEET_KEY, head).setOrigin(0, 0).setVisible(false),
       flame: scene.add
         .image(0, 0, SHEET_KEY, flames[0] ?? stand)
         .setOrigin(0, 0)
-        .setDepth(depth)
         .setVisible(false),
       shadow: scene.add
         .image(0, 0, standShadow)
@@ -60,7 +63,7 @@ export function createAgentsView(scene: Phaser.Scene, depth: number, shadowDepth
     });
   }
   // Solo las estrellitas: casi siempre vacío.
-  const stars = scene.add.graphics().setDepth(depth);
+  const stars = scene.add.graphics().setDepth(starsDepth);
   const look = createAgentLook();
   /** Postura que tiene cada hueco (0 de pie, 1 derribado): el frame y la sombra solo se cambian al cambiar. */
   const posture = new Uint8Array(MAX_AGENT_VIEWS);
@@ -84,6 +87,13 @@ export function createAgentsView(scene: Phaser.Scene, depth: number, shadowDepth
           s.head.setFrame(p === 1 ? headDown : head);
         }
         s.body.setTint(look.tint).setPosition(x, y).setVisible(true);
+        // Por la Y de los pies (origen arriba a la izquierda: un tile más abajo).
+        const depth = ySort(y + TILE);
+        if (s.body.depth !== depth) {
+          s.body.setDepth(depth);
+          s.head.setDepth(depth + OVER_BODY);
+          s.flame.setDepth(depth + 2 * OVER_BODY);
+        }
         s.shadow.setPosition(x + TILE / 2, y + TILE).setVisible(true);
         s.head.setVisible(look.griton);
         if (look.griton) s.head.setPosition(x, y);

@@ -12,43 +12,15 @@ import { createPlayerFx, type PlayerFx } from '../render/fx/player-fx';
 import { createProjectileFx, type ProjectileFx } from '../render/fx/projectile-fx';
 import { createWaterFx, type WaterFx } from '../render/fx/water-fx';
 import { createTreeView, type TreeView } from '../render/tree-view';
+import { DEPTH, MOVER_BIAS, ySort, ySortRow } from '../render/depth';
 import { createShadows, createSpriteShadow, type ShadowCaster } from '../render/shadows';
 import { frameOf, SHEET_KEY } from '../render/sheet';
 import { createSoilView, type SoilView } from '../render/soil-view';
 import { createWeatherView, type WeatherView } from '../render/weather-view';
 import { ASSETS } from './preload';
 
-/** Capas que tapan al jugador (copas, tejados). */
 /** Puntos de la línea de puntería: uno cada AIM_DOT px. */
 const AIM_DOT = 4;
-
-const DEPTH = {
-  ground: 0,
-  /** Suelo de los solares (cimientos): sobre el mapa, bajo los cultivos y las sombras. */
-  siteFloor: 0.4,
-  crops: 0.5,
-  /** Ondas y huellas en el agua: sobre los charcos (crops + 0.04), bajo los cultivos y los muebles. */
-  water: 0.545,
-  /** Marcas chamuscadas en el suelo: sobre el agua, bajo las sombras. */
-  scorch: 0.55,
-  /** Sombras proyectadas (objetos y jugador): sobre el suelo y los cultivos, bajo los objetos. */
-  shadows: 0.9,
-  objects: 1,
-  /** Muebles y muros del interior de un solar: sobre sus muros. */
-  inner: 1.05,
-  /** Fachada de un solar: tapa los muros del interior vistos desde fuera; el jugador va delante. */
-  shell: 1.1,
-  places: 1.5,
-  target: 1.8,
-  agents: 1.9,
-  player: 2,
-  /** Chispas, humo, ceniza, polvo y esporas: sobre el jugador, bajo copas y tejados. */
-  fx: 2.5,
-  occlusion: 3,
-  sky: 10,
-  /** Overlay de campos del debug: sobre la noche, para leerlo también de noche. */
-  debug: 11,
-} as const;
 
 /** Dibuja el mundo a partir del snapshot interpolado. Sin reglas de juego. */
 export class WorldScene extends Phaser.Scene {
@@ -89,13 +61,14 @@ export class WorldScene extends Phaser.Scene {
     const tileset = map.addTilesetImage(pack, pack);
     if (tileset === null) throw new Error(`tileset ${pack} no encontrado en el mapa`);
     map.createLayer('ground', tileset)?.setDepth(DEPTH.ground);
-    const objects = map.createLayer('objects', tileset)?.setDepth(DEPTH.objects);
+    // Los troncos se dibujan como sprites ordenados por Y (tree-view.ts); la capa queda como datos de sombras y tala.
+    const objects = map.createLayer('objects', tileset)?.setVisible(false).setActive(false);
     const occlusion = map.createLayer('occlusion', tileset)?.setDepth(DEPTH.occlusion) ?? null;
     if (objects == null) throw new Error('el mapa no tiene la capa objects');
     this.farm = createFarmView(this, CONTENT, DEPTH.crops);
     this.soil = createSoilView(this, CONTENT, DEPTH.crops);
     this.water = createWaterFx(this, DEPTH.water, DEPTH.fx);
-    this.agents = createAgentsView(this, DEPTH.agents, DEPTH.shadows);
+    this.agents = createAgentsView(this, DEPTH.fx, DEPTH.shadows);
     this.weather = createWeatherView(this, CONTENT, DEPTH.sky);
     const cell = CONTENT.fields.cellTiles;
     const { width, height } = CONTENT.terrain;
@@ -104,13 +77,7 @@ export class WorldScene extends Phaser.Scene {
     this.combat = createCombatFx(this, DEPTH.fx, DEPTH.scorch);
     this.projectiles = createProjectileFx(this, DEPTH.fx, DEPTH.shadows);
     this.playerFx = createPlayerFx(this, DEPTH.fx);
-    this.house = createHouseView(this, {
-      floor: DEPTH.siteFloor,
-      wall: DEPTH.objects,
-      inner: DEPTH.inner,
-      shell: DEPTH.shell,
-      roof: DEPTH.occlusion,
-    });
+    this.house = createHouseView(this, { floor: DEPTH.siteFloor, roof: DEPTH.occlusion });
     const repaintShadows = createShadows(this, map, pack, [this.placeBuildings(), this.house.casters], DEPTH.shadows);
     this.repaintShadows = repaintShadows;
     this.trees = createTreeView(this, map, { objects, occlusion }, repaintShadows);
@@ -118,7 +85,7 @@ export class WorldScene extends Phaser.Scene {
     this.target = this.add.sprite(0, 0, SHEET_KEY, frameOf(CONTENT.render.ui.target)).setDepth(DEPTH.target);
     this.aimLine = this.add.graphics().setDepth(DEPTH.target);
 
-    this.player = this.add.sprite(TILE / 2, TILE / 2, SHEET_KEY, frameOf(CONTENT.render.player)).setDepth(DEPTH.player);
+    this.player = this.add.sprite(TILE / 2, TILE / 2, SHEET_KEY, frameOf(CONTENT.render.player));
     const cam = this.cameras.main;
     cam.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.camAnchor = this.add.zone(TILE / 2, TILE / 2, 1, 1);
@@ -137,7 +104,7 @@ export class WorldScene extends Phaser.Scene {
       const ref = CONTENT.render.places[p.id];
       if (ref === undefined) continue;
       const [x, y] = p.position;
-      this.add.sprite(x * TILE + TILE / 2, y * TILE + TILE / 2, SHEET_KEY, frameOf(ref)).setDepth(DEPTH.places);
+      this.add.sprite(x * TILE + TILE / 2, y * TILE + TILE / 2, SHEET_KEY, frameOf(ref)).setDepth(ySortRow(y));
       placed.push({ frame: frameOf(ref), x, y });
     }
     return placed;
@@ -205,6 +172,9 @@ export class WorldScene extends Phaser.Scene {
       this.house,
     );
     this.playerFx.apply(this.player, this.playerX, this.playerY, delta);
+    // Por la Y de los pies, sin temblor: con un zombie o un tronco en su misma fila, el jugador va delante.
+    const depth = ySort(this.playerY + TILE / 2) + MOVER_BIAS;
+    if (this.player.depth !== depth) this.player.setDepth(depth);
     this.agents.update(this.app.client.previous(), latest, this.frame.alpha, this.frame.tick);
     this.combat.update(delta, this.frame.tick);
     this.projectiles.draw(latest.projectiles, this.frame.tick);

@@ -1,10 +1,13 @@
 // Árboles del mapa que se talan: cada hachazo sacude el árbol, y cuando el snapshot marca sus tiles como
 // talados (GROUND_FLAG.felled) se quitan de las capas objects y occlusion y se repintan las sombras.
+// Los troncos (capa objects, oculta: queda como datos) se dibujan como sprites estáticos ordenados por la Y de su
+// base, para que el jugador pase por delante o por detrás; las copas siguen en occlusion y tapan.
 // Qué árbol cae y cuándo lo decide la sim; aquí solo se lee el snapshot. El puff y las astillas, combat-fx.ts.
 import { CONTENT } from '@barbecho/content';
 import { GROUND_FLAG, type SnapshotFrame } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
 import { TILE } from '../app';
+import { ySortRow } from './depth';
 import { packOffset, SHEET_KEY } from './sheet';
 
 /** Duración de la sacudida (s), amplitud (px) y vueltas. */
@@ -34,28 +37,37 @@ export function createTreeView(
   const pack = CONTENT.render.mapTileset;
   const offset = packOffset(pack);
   const firstgid = map.getTileset(pack)?.firstgid ?? 1;
-  // Copia del árbol que tiembla: la base sobre objects y la copa sobre occlusion; los tiles se ocultan mientras.
+  // Un sprite por tile de la capa objects, creado una vez; null donde no hay tronco.
+  const trunks: (Phaser.GameObjects.Image | null)[] = new Array<Phaser.GameObjects.Image | null>(removed.length).fill(
+    null,
+  );
+  layers.objects.forEachTile((t) => {
+    if (t.index < firstgid) return;
+    trunks[t.y * width + t.x] = scene.add
+      .image(t.x * TILE + TILE / 2, t.y * TILE + TILE / 2, SHEET_KEY, offset + t.index - firstgid)
+      .setDepth(ySortRow(t.y));
+  });
+  // Copia de la copa que tiembla, sobre occlusion; sus tiles se ocultan mientras. El tronco tiembla él mismo.
   const sprites: Phaser.GameObjects.Sprite[] = [];
   const hidden: (Phaser.Tilemaps.Tile | null)[] = new Array<Phaser.Tilemaps.Tile | null>(MAX_ROWS + 1).fill(null);
-  for (let r = 0; r <= MAX_ROWS; r++) {
-    const depth = r === 0 ? layers.objects.depth : (layers.occlusion?.depth ?? layers.objects.depth);
-    sprites.push(
-      scene.add
-        .sprite(0, 0, SHEET_KEY, 0)
-        .setDepth(depth + 0.01)
-        .setVisible(false),
-    );
-  }
+  for (let r = 1; r <= MAX_ROWS; r++)
+    sprites[r] = scene.add
+      .sprite(0, 0, SHEET_KEY, 0)
+      .setDepth((layers.occlusion?.depth ?? 0) + 0.01)
+      .setVisible(false);
   let left = 0;
   let shakeX = 0;
+  let shaken: Phaser.GameObjects.Image | null = null;
 
   const stop = (): void => {
-    for (let r = 0; r <= MAX_ROWS; r++) {
+    for (let r = 1; r <= MAX_ROWS; r++) {
       sprites[r]?.setVisible(false);
       const t = hidden[r];
       if (t != null) t.setVisible(true);
       hidden[r] = null;
     }
+    shaken?.setX(shakeX);
+    shaken = null;
     left = 0;
   };
 
@@ -69,6 +81,7 @@ export function createTreeView(
         const y = (i - x) / width;
         layers.objects.removeTileAt(x, y);
         layers.occlusion?.removeTileAt(x, y);
+        trunks[i]?.setVisible(false);
         changed = true;
       }
       if (!changed) return;
@@ -79,8 +92,10 @@ export function createTreeView(
       stop();
       const x = tile % width;
       const y = (tile - x) / width;
-      for (let r = 0; r <= MAX_ROWS && y - r >= 0; r++) {
-        const t = r === 0 ? layers.objects.getTileAt(x, y) : (layers.occlusion?.getTileAt(x, y - r) ?? null);
+      shaken = trunks[tile] ?? null;
+      if (shaken === null) return;
+      for (let r = 1; r <= MAX_ROWS && y - r >= 0; r++) {
+        const t = layers.occlusion?.getTileAt(x, y - r) ?? null;
         if (t === null) break;
         hidden[r] = t;
         t.setVisible(false);
@@ -99,7 +114,8 @@ export function createTreeView(
       const k = left / SHAKE_S;
       // La copa se mueve más que la base: el tronco aguanta abajo.
       const dx = Math.sin((1 - k) * SHAKE_TURNS * 2 * Math.PI) * SHAKE_PX * k;
-      for (let r = 0; r <= MAX_ROWS; r++) {
+      shaken?.setX(Math.round(shakeX + dx * 0.5));
+      for (let r = 1; r <= MAX_ROWS; r++) {
         const s = sprites[r];
         if (s?.visible === true) s.setX(Math.round(shakeX + dx * (0.5 + r * 0.5)));
       }

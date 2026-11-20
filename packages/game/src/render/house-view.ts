@@ -6,7 +6,8 @@
 import { CONTENT } from '@barbecho/content';
 import type { SnapshotFrame } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
-import { INNER_LAYERS, maxPieces, OUTSIDE_LAYERS, siteCasters, sitePieces, type SiteLayer } from './house-layout';
+import { ySortRow } from './depth';
+import { INNER_LAYERS, maxPieces, OUTSIDE_LAYERS, siteCasters, sitePieces, siteRiseRows } from './house-layout';
 import type { ShadowCaster } from './shadows';
 import { SHEET_KEY } from './sheet';
 
@@ -19,7 +20,8 @@ const UNSEEN = 255;
 /** Segundos que tarda el tejado en desvanecerse al entrar (y en volver al salir). */
 const FADE_S = 0.25;
 
-export type HouseDepths = Readonly<Record<SiteLayer, number>>;
+/** Capas fijas: el suelo y el tejado. Muros, fachada y muebles se ordenan por la Y desde la que se alzan. */
+export type HouseDepths = Readonly<{ floor: number; roof: number }>;
 
 export type HouseView = {
   /** Sombras de todos los solares en su etapa actual; shadows.ts las lee en cada repintado. */
@@ -62,6 +64,7 @@ export function createHouseView(scene: Phaser.Scene, depths: HouseDepths): House
     const xs = baseX[k] ?? [];
     const out = outside[k] ?? new Int8Array(0);
     const pieces = sitePieces(k, stage);
+    const rise = siteRiseRows(k, stage);
     for (let j = 0; j < pool.length; j++) {
       const s = pool[j];
       const p = pieces[j];
@@ -73,7 +76,8 @@ export function createHouseView(scene: Phaser.Scene, depths: HouseDepths): House
       }
       xs[j] = p.x;
       out[j] = OUTSIDE_LAYERS.includes(p.layer) ? 1 : INNER_LAYERS.includes(p.layer) ? -1 : 0;
-      s.setFrame(p.frame).setPosition(p.x, p.y).setFlipX(p.flipX).setDepth(depths[p.layer]).setVisible(true);
+      const depth = p.layer === 'floor' ? depths.floor : p.layer === 'roof' ? depths.roof : ySortRow(rise[j] ?? 0);
+      s.setFrame(p.frame).setPosition(p.x, p.y).setFlipX(p.flipX).setDepth(depth).setVisible(true);
       s.setAlpha(opacity(out[j] ?? 0, alpha[k] ?? 1));
     }
   };
