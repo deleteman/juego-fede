@@ -157,6 +157,13 @@ Etapas: ruina = h51 + h58 + e518/guijarros · cimiento = e133 ×6 con anillo e11
 paredes = filas y4–y5 + arco abierto h131 h132 / h141 h142 a +8 px · casa = + tejado + puerta + chimenea.
 Con tejado de 2 filas (y2 h87…, y3 h117…) la chimenea queda en y1 y el humo en y0.
 
+### 1.10 Piezas rotas propias (`craftpix-ruin`, `craftpix-home/ruin.png`, 8 cols)
+No vienen del pack: las genera `packages/tools/src/gen-ruin-tiles.py` (Python 3 + Pillow) a partir de las
+originales, con cortes en escalones de bloque y el contorno gris del propio tile. Índice = posición en `PIECES`
+(base 0). Filas 0–1: muro del fondo del kit interior (w34 w100 w101 cara alta, w45 w111 w112 zócalo) roto arriba (T)
+o de lado (L/R); fila 2: fachada baja h51–h58 rota; fila 3: fachada alta h42–h45 rota y la parte alta del arco
+h131 h132 con corte superficial. Para cambiar una pieza, editar `PIECES` y volver a generar.
+
 ## 2. Exterior (secundario)
 **Valla** (exterior): e45 e46 e47 esquina sup. izq./tramo/esquina sup. der.; e62 / e64 lados; e79 e80 e81 abajo.
 e31 e32 postes de entrada abierta; puerta de valla 2×4 en e31 (1,14) (e48 e49, e65 e66, e82 e83).
