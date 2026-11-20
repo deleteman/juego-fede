@@ -14,7 +14,7 @@ describe('house-layout', () => {
     expect(maxPieces(K)).toBe(Math.max(...[0, 1, 2, 3].map((st) => sitePieces(K, st).length)));
   });
 
-  it('pone tejado, fachada e interior oculto solo cuando la casa está en pie', () => {
+  it('pone el tejado en la casa en pie, y fachada e interior desde que hay paredes', () => {
     const has = (st: number, layer: string): boolean => sitePieces(K, st).some((p) => p.layer === layer);
     expect(has(BUILT, 'roof')).toBe(true);
     // Sin terminar, lo único que tapa al que pasa detrás es la fila alta de la fachada en ruina, no un tejado.
@@ -22,8 +22,10 @@ describe('house-layout', () => {
     for (let st = 0; st < BUILT; st++)
       for (const p of sitePieces(K, st).filter((q) => q.layer === 'roof'))
         expect(Math.floor(p.y / TILE), `etapa ${st}`).toBe(HOUSE.origin[1] + front);
-    for (let st = 0; st <= BUILT; st++) expect(has(st, 'shell'), `etapa ${st}`).toBe(st === BUILT);
-    for (let st = 0; st <= BUILT; st++) expect(has(st, 'inner'), `etapa ${st}`).toBe(st === BUILT);
+    // Desde que se terminan las paredes: fachada desde fuera e interior desde dentro.
+    const wallsAt = HOUSE.stages.findIndex((s) => s.id === HOUSE.wallsAfter) + 1;
+    for (let st = 0; st <= BUILT; st++) expect(has(st, 'shell'), `etapa ${st}`).toBe(st >= wallsAt);
+    for (let st = 0; st <= BUILT; st++) expect(has(st, 'inner'), `etapa ${st}`).toBe(st >= wallsAt);
   });
 
   it('repite las piezas con w×h en su rectángulo', () => {
@@ -50,6 +52,7 @@ describe('house-layout', () => {
     expect(casters.length).toBeGreaterThan(0);
     expect(casters.some((c) => c.y < front)).toBe(true);
     for (const c of casters) expect(c.row ?? 0, `(${c.x},${c.y})`).toBeLessThanOrEqual(2);
+    expect(Math.max(...casters.map((c) => c.y))).toBe(front);
   });
 
   it('se queda en la última etapa cuando el snapshot trae una mayor', () => {

@@ -30,6 +30,14 @@ describe('movement', () => {
     expect(world.player.y).toBeCloseTo(9.1);
   });
 
+  it('sale de un muro que se alzó donde estaba', () => {
+    // De pie en el muro lateral derecho (x 8) cuando se terminan las paredes: camina hacia fuera.
+    const world = worldWith({ player: { x: 8.5, y: 5.5 } });
+    world.sites.stage[0] = TEST_CONTENT.sites['house']?.stages.length ?? 0;
+    for (let k = 0; k < 4; k++) stepWith(world, 1, 0);
+    expect(world.player.x).toBeGreaterThan(9);
+  });
+
   it('entra por la puerta: el tile de la puerta no es muro', () => {
     const [dx, dy] = TEST_CONTENT.sites['house']?.door ?? [0, 0];
     const world = worldWith({ player: { x: dx + 0.5, y: dy + 1.1 } });
