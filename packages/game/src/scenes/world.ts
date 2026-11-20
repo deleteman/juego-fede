@@ -12,7 +12,7 @@ import { createPlayerFx, type PlayerFx } from '../render/fx/player-fx';
 import { createProjectileFx, type ProjectileFx } from '../render/fx/projectile-fx';
 import { createWaterFx, type WaterFx } from '../render/fx/water-fx';
 import { createTreeView, type TreeView } from '../render/tree-view';
-import { DEPTH, MOVER_BIAS, ySort, ySortRow } from '../render/depth';
+import { DEPTH, MOVER_BIAS, ySort, ySortFrame } from '../render/depth';
 import { createShadows, createSpriteShadow, type ShadowCaster } from '../render/shadows';
 import { frameOf, SHEET_KEY } from '../render/sheet';
 import { createSoilView, type SoilView } from '../render/soil-view';
@@ -104,7 +104,9 @@ export class WorldScene extends Phaser.Scene {
       const ref = CONTENT.render.places[p.id];
       if (ref === undefined) continue;
       const [x, y] = p.position;
-      this.add.sprite(x * TILE + TILE / 2, y * TILE + TILE / 2, SHEET_KEY, frameOf(ref)).setDepth(ySortRow(y));
+      this.add
+        .sprite(x * TILE + TILE / 2, y * TILE + TILE / 2, SHEET_KEY, frameOf(ref))
+        .setDepth(ySortFrame(y * TILE, frameOf(ref)));
       placed.push({ frame: frameOf(ref), x, y });
     }
     return placed;

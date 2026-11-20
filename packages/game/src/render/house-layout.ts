@@ -14,6 +14,8 @@ export type PlacedPiece = {
   readonly y: number;
   readonly flipX: boolean;
   readonly layer: SiteLayer;
+  /** Pack de la pieza: dos piezas contiguas del mismo pack y fila de base son un mismo objeto. */
+  readonly pack: string;
   /** Fila de mundo desde la que se alza para la sombra (`castFrom`), o null para la de su capa. */
   readonly castFrom: number | null;
 };
@@ -47,6 +49,7 @@ export function sitePieces(k: number, stage: number): readonly PlacedPiece[] {
           y: (oy + p.dy + r) * TILE + TILE / 2,
           flipX: p.flipX,
           layer: p.layer,
+          pack: p.ref.split(':')[0] ?? '',
           castFrom: p.castFrom === undefined ? null : oy + p.castFrom,
         });
   }
@@ -84,10 +87,44 @@ export function riseRow(p: PlacedPiece, baseY: number): number {
   return Math.max(own, y);
 }
 
-/** Fila desde la que se alza cada pieza del solar `k` en su etapa, en el orden de `sitePieces`. */
-export function siteRiseRows(k: number, stage: number): number[] {
+/**
+ * Base en px de mundo de cada pieza del solar `k` en su etapa (orden de `sitePieces`), para el orden por Y: donde su
+ * objeto toca el suelo. Un objeto son las piezas contiguas (también en diagonal) de la misma capa, pack y fila de
+ * alzado; su base es la última fila opaca (`bottomOf`, 0–15) más baja de sus piezas en esa fila, o el borde de abajo
+ * de la fila si ninguna está en ella. NaN para el suelo y el tejado, que no se ordenan. Solo al cambiar de etapa.
+ */
+export function siteSortBases(k: number, stage: number, bottomOf: (frame: number) => number): number[] {
   const baseY = wallBase(k);
-  return sitePieces(k, stage).map((p) => riseRow(p, baseY));
+  const pieces = sitePieces(k, stage);
+  const rise = pieces.map((p) => riseRow(p, baseY));
+  const sorted = (j: number): boolean => {
+    const l = pieces[j]?.layer;
+    return l !== 'floor' && l !== 'roof';
+  };
+  // Unión de piezas vecinas en objetos.
+  const group = pieces.map((_, j) => j);
+  const root = (j: number): number => {
+    let r = j;
+    while (group[r] !== r) r = group[r] ?? r;
+    return r;
+  };
+  for (let a = 0; a < pieces.length; a++)
+    for (let b = a + 1; b < pieces.length; b++) {
+      const p = pieces[a];
+      const q = pieces[b];
+      if (p === undefined || q === undefined || !sorted(a) || !sorted(b)) continue;
+      if (p.layer !== q.layer || p.pack !== q.pack || rise[a] !== rise[b]) continue;
+      if (Math.abs(p.x - q.x) > TILE || Math.abs(p.y - q.y) > TILE) continue;
+      group[root(b)] = root(a);
+    }
+  const base = new Map<number, number>();
+  pieces.forEach((p, j) => {
+    const row = rise[j] ?? 0;
+    if (!sorted(j) || (p.y - TILE / 2) / TILE !== row) return;
+    const r = root(j);
+    base.set(r, Math.max(base.get(r) ?? 0, row * TILE + bottomOf(p.frame) + 1));
+  });
+  return pieces.map((_, j) => (sorted(j) ? (base.get(root(j)) ?? ((rise[j] ?? 0) + 1) * TILE) : Number.NaN));
 }
 
 /**

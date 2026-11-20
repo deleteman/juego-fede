@@ -1,7 +1,7 @@
 import { CONTENT } from '@barbecho/content';
 import { describe, expect, it } from 'vitest';
 import { TILE } from '../app';
-import { maxPieces, siteCasters, sitePieces, siteRiseRows } from './house-layout';
+import { maxPieces, siteCasters, sitePieces, siteSortBases } from './house-layout';
 
 const K = CONTENT.siteOrder.indexOf('house');
 const HOUSE = CONTENT.sites['house'];
@@ -61,22 +61,25 @@ describe('house-layout', () => {
     for (const pack of Object.values(CONTENT.render.packs))
       expect(files, pack.path).toContain(`../../public/assets/${pack.path}`);
   });
-  it('alza la fachada desde la fila de delante y cada objeto de varias filas desde la de abajo', () => {
+
+  it('ordena cada objeto por donde toca el suelo: la fachada en la fila de delante, la cama entera en la de abajo', () => {
     const front = HOUSE.origin[1] + Math.max(...HOUSE.walls.map((w) => w[1]));
+    // Con todo opaco hasta abajo, la base es el borde de abajo de la fila desde la que se alza.
     for (let st = 0; st <= BUILT; st++) {
       const pieces = sitePieces(K, st);
-      const rise = siteRiseRows(K, st);
+      const bases = siteSortBases(K, st, () => TILE - 1);
       pieces.forEach((p, j) => {
         const row = (p.y - TILE / 2) / TILE;
-        const r = rise[j] ?? Number.NaN;
-        // Nada se alza desde más arriba de donde está.
-        expect(r, `etapa ${st} pieza ${j}`).toBeGreaterThanOrEqual(row);
-        if (p.layer === 'shell' && row <= front) expect(r, `etapa ${st} fachada ${j}`).toBe(front);
+        const b = bases[j] ?? Number.NaN;
+        if (p.layer === 'floor' || p.layer === 'roof') return expect(b, `etapa ${st} pieza ${j}`).toBeNaN();
+        expect(b, `etapa ${st} pieza ${j}`).toBeGreaterThanOrEqual((row + 1) * TILE);
+        if (p.layer === 'shell' && row <= front) expect(b, `etapa ${st} fachada ${j}`).toBe((front + 1) * TILE);
       });
     }
-    // La cama (2×2 en dx 2, dy 4–5): sus dos filas se alzan desde la de abajo, para no partir al que pasa.
+    // Con el dibujo acabando en la fila 10 del tile, la cama (2×2 en dx 2, dy 4–5) se ordena entera por la fila 10
+    // de su fila de abajo; el barril de debajo (dy 6–7) es otro objeto, con su propia base.
     const pieces = sitePieces(K, BUILT);
-    const rise = siteRiseRows(K, BUILT);
+    const bases = siteSortBases(K, BUILT, () => 10);
     const at = (dx: number, dy: number): number =>
       pieces.findIndex(
         (p) =>
@@ -84,7 +87,9 @@ describe('house-layout', () => {
           p.x === (HOUSE.origin[0] + dx) * TILE + TILE / 2 &&
           p.y === (HOUSE.origin[1] + dy) * TILE + TILE / 2,
       );
-    expect(rise[at(2, 4)]).toBe(HOUSE.origin[1] + 5);
-    expect(rise[at(2, 5)]).toBe(HOUSE.origin[1] + 5);
+    const bed = (HOUSE.origin[1] + 5) * TILE + 11;
+    expect(bases[at(2, 4)]).toBe(bed);
+    expect(bases[at(3, 5)]).toBe(bed);
+    expect(bases[at(2, 6)]).toBe((HOUSE.origin[1] + 7) * TILE + 11);
   });
 });

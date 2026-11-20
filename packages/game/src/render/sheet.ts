@@ -24,6 +24,13 @@ function layoutOf(render: RenderConfig): Layout {
 
 const CUSTOM_IDS = Object.keys(CUSTOM_SPRITES).sort();
 const LAYOUT = layoutOf(CONTENT.render);
+/** Por frame, la última fila con algún píxel opaco (−1 si está vacío): donde el dibujo toca el suelo. */
+const BOTTOM = new Int8Array(Math.ceil(LAYOUT.total / COLS) * COLS).fill(TILE - 1);
+
+/** Última fila opaca del frame (0–15): la base visible de lo que dibuja. Hasta montar la hoja, 15. */
+export function opaqueBottom(frame: number): number {
+  return BOTTOM[frame] ?? TILE - 1;
+}
 
 /** Frame global para una referencia de render.json. */
 export function frameOf(ref: string): number {
@@ -63,8 +70,17 @@ export function buildSheet(textures: Phaser.Textures.TextureManager): void {
     paintSprite(ctx, CUSTOM_SPRITES[id] ?? [], x, y);
   });
   canvas.refresh();
+  const px = ctx.getImageData(0, 0, COLS * TILE, rows * TILE).data;
   for (let f = 0; f < rows * COLS; f++) {
     const [x, y] = at(f);
     canvas.add(f, 0, x, y, TILE, TILE);
+    BOTTOM[f] = lastOpaqueRow(px, COLS * TILE, x, y);
   }
+}
+
+/** Última fila del tile en (x, y) con algún píxel de alfa > 0, o −1. */
+function lastOpaqueRow(px: Uint8ClampedArray, width: number, x: number, y: number): number {
+  for (let r = TILE - 1; r >= 0; r--)
+    for (let c = 0; c < TILE; c++) if ((px[((y + r) * width + x + c) * 4 + 3] ?? 0) > 0) return r;
+  return -1;
 }

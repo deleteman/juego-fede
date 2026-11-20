@@ -7,7 +7,7 @@ import { CONTENT } from '@barbecho/content';
 import { GROUND_FLAG, type SnapshotFrame } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
 import { TILE } from '../app';
-import { ySortRow } from './depth';
+import { ySortFrame } from './depth';
 import { packOffset, SHEET_KEY } from './sheet';
 
 /** Duración de la sacudida (s), amplitud (px) y vueltas. */
@@ -43,9 +43,10 @@ export function createTreeView(
   );
   layers.objects.forEachTile((t) => {
     if (t.index < firstgid) return;
+    const frame = offset + t.index - firstgid;
     trunks[t.y * width + t.x] = scene.add
-      .image(t.x * TILE + TILE / 2, t.y * TILE + TILE / 2, SHEET_KEY, offset + t.index - firstgid)
-      .setDepth(ySortRow(t.y));
+      .image(t.x * TILE + TILE / 2, t.y * TILE + TILE / 2, SHEET_KEY, frame)
+      .setDepth(ySortFrame(t.y * TILE, frame));
   });
   // Copia de la copa que tiembla, sobre occlusion; sus tiles se ocultan mientras. El tronco tiembla él mismo.
   const sprites: Phaser.GameObjects.Sprite[] = [];

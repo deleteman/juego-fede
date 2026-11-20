@@ -1,14 +1,15 @@
 import { CONTENT } from '@barbecho/content';
 import { describe, expect, it } from 'vitest';
 import { TILE } from '../app';
-import { DEPTH, MOVER_BIAS, ySort, ySortRow } from './depth';
+import { DEPTH, MOVER_BIAS, ySort, ySortFrame } from './depth';
 
 const WORLD = CONTENT.terrain.height * TILE;
 
 describe('depth', () => {
   it('pone delante lo que tiene la base más abajo, píxel a píxel', () => {
     for (let y = 1; y <= WORLD; y++) expect(ySort(y)).toBeGreaterThan(ySort(y - 1));
-    expect(ySortRow(3)).toBe(ySort(4 * TILE));
+    // Sin hoja montada, un frame llega hasta el borde de abajo del tile.
+    expect(ySortFrame(3 * TILE, 0)).toBe(ySort(4 * TILE));
   });
 
   it('ordena entre las sombras y el marco del objetivo cuando la base está dentro o fuera del mapa', () => {

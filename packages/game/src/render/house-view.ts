@@ -6,10 +6,10 @@
 import { CONTENT } from '@barbecho/content';
 import type { SnapshotFrame } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
-import { ySortRow } from './depth';
-import { INNER_LAYERS, maxPieces, OUTSIDE_LAYERS, siteCasters, sitePieces, siteRiseRows } from './house-layout';
+import { ySort } from './depth';
+import { INNER_LAYERS, maxPieces, OUTSIDE_LAYERS, siteCasters, sitePieces, siteSortBases } from './house-layout';
 import type { ShadowCaster } from './shadows';
-import { SHEET_KEY } from './sheet';
+import { opaqueBottom, SHEET_KEY } from './sheet';
 
 /** Duración de la sacudida (s), amplitud (px) y vueltas: como un árbol al hachazo, pero más corta. */
 const SHAKE_S = 0.2;
@@ -64,7 +64,7 @@ export function createHouseView(scene: Phaser.Scene, depths: HouseDepths): House
     const xs = baseX[k] ?? [];
     const out = outside[k] ?? new Int8Array(0);
     const pieces = sitePieces(k, stage);
-    const rise = siteRiseRows(k, stage);
+    const bases = siteSortBases(k, stage, opaqueBottom);
     for (let j = 0; j < pool.length; j++) {
       const s = pool[j];
       const p = pieces[j];
@@ -76,7 +76,7 @@ export function createHouseView(scene: Phaser.Scene, depths: HouseDepths): House
       }
       xs[j] = p.x;
       out[j] = OUTSIDE_LAYERS.includes(p.layer) ? 1 : INNER_LAYERS.includes(p.layer) ? -1 : 0;
-      const depth = p.layer === 'floor' ? depths.floor : p.layer === 'roof' ? depths.roof : ySortRow(rise[j] ?? 0);
+      const depth = p.layer === 'floor' ? depths.floor : p.layer === 'roof' ? depths.roof : ySort(bases[j] ?? 0);
       s.setFrame(p.frame).setPosition(p.x, p.y).setFlipX(p.flipX).setDepth(depth).setVisible(true);
       s.setAlpha(opacity(out[j] ?? 0, alpha[k] ?? 1));
     }

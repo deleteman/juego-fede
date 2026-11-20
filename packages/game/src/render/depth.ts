@@ -3,6 +3,7 @@
 // franja [Y_FROM, Y_TO): más abajo en pantalla, más delante. Solo números: nada se crea por frame.
 import { CONTENT } from '@barbecho/content';
 import { TILE } from '../app';
+import { opaqueBottom } from './sheet';
 
 /** Franja del orden por Y: sobre las sombras, bajo el marco del objetivo y los efectos. */
 const Y_FROM = 1;
@@ -40,7 +41,7 @@ export function ySort(baseYpx: number): number {
   return Y_FROM + k * (Y_TO - Y_FROM) * 0.999;
 }
 
-/** Profundidad de lo que se alza desde la fila `row` (tiles, admite medios): su base es el borde de abajo. */
-export function ySortRow(row: number): number {
-  return ySort((row + 1) * TILE);
+/** Profundidad de un sprite de un tile cuyo borde de arriba está en `topPx`: su base es la última fila opaca. */
+export function ySortFrame(topPx: number, frame: number): number {
+  return ySort(topPx + opaqueBottom(frame) + 1);
 }
