@@ -2,7 +2,7 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 2.7e2c Profundidad por Y (49b9294, 93de96d). `render/depth.ts`: capas fijas (suelo 0, sombras 0.9, objetivo 2.2, fx 2.5, copas y tejados 3, cielo 10) y franja [1, 1.8) ordenada por la base: la última fila opaca del dibujo (`opaqueBottom` en `sheet.ts`), y en los solares la más baja de cada objeto (`siteSortBases`). Jugador y zombies por los pies en cada frame; troncos del mapa como sprites por tile (capa `objects` oculta, solo datos); lugares por su fila; piezas de solar por `riseRow` (la fila de su sombra). Draw calls seed 7: 12 → 9.
+**Hecho:** 2.7e2c Profundidad por Y (49b9294, 93de96d, 6bd27d1). `render/depth.ts`: capas fijas (suelo 0, sombras 0.9, objetivo 2.2, fx 2.5, copas y tejados 3, cielo 10) y franja [1, 1.8) ordenada por la base: la última fila opaca del dibujo (`opaqueBottom` en `sheet.ts`), y en los solares la más baja de cada objeto (`siteSortBases`). Jugador y zombies por los pies en cada frame; troncos del mapa como sprites por tile (capa `objects` oculta, solo datos); lugares por su fila; piezas de solar por `riseRow` (la fila de su sombra). Draw calls seed 7: 12 → 9.
 
 **Siguiente:** 2.7e2d Sólidos (línea del plan): ruina, escombros y troncos de árbol chocan. Después 2.7e2e Roce, 2.7e3 (ventana y humo, chimenea en (2,2)) y 2.7f.
 
@@ -10,6 +10,7 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 - 2.7 se parte en entregas a–f; la casilla del plan se marca al cerrar la 2.7f.
 - Todo lo nuevo que se alce sobre el suelo toma `ySort(base px)` o `ySortFrame(px de arriba, frame)` de `render/depth.ts` (base = última fila opaca); nunca una capa fija entre 1 y 2.
 - `castFrom` es la fila desde la que se alza una pieza, para la sombra y para el orden. Un objeto de varias filas (roca, cama, mueble) lleva la de abajo en todas sus piezas; los muros laterales no (cada tile en su fila). Sin `castFrom`: wall e inner desde su fila, shell y roof desde la base de los muros (y 8).
+- Piezas que se solapan (misma capa y fila de alzado) son un objeto aunque cambie el pack: la puerta va con la fachada. `flat: true` en render.json = a ras de suelo con el fundido de su capa, fuera del orden por Y.
 - Ya no hay capa `roof` en la ruina ni en el cimiento: el tejado solo existe en la casa en pie.
 - Etapas de la casa en `render.json` `sites.house` (0 ruina, 1 cimiento, 2 paredes sin tejado, 3 casa de muestra). Cada etapa conserva lo que ya estaba en pie.
 - Lugares: cocina dentro (7,4); silo (11,6), prensa (11,7), bodega (10,9), buhonero (8,12). Parcela del granjero scripteado (12,10).
