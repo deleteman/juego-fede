@@ -10,7 +10,7 @@ export type Trees = {
   height: number;
   /** Golpes de hacha recibidos por la base de cada árbol; llega a `fell.hits` al caer. */
   chopped: Uint8Array;
-  /** 1 = muro alzado de un solar (derivado de sites, no se guarda; ver world/sites.ts y ADR 0004). */
+  /** 1 = muro alzado de un solar, 2 = puerta cerrada (derivado de sites, no se guarda; ver world/sites.ts y ADR 0004). */
   built: Uint8Array;
 };
 
@@ -63,7 +63,7 @@ export function treeLayers(trees: Trees, content: TreeContent): TreeLayers {
   const { blocked, shade } = content.terrain;
   const k = content.farm.shadeEvaporation;
   for (let i = 0; i < n; i++) {
-    layers.blocked[i] = (blocked[i] ?? 0) | (trees.built[i] ?? 0);
+    layers.blocked[i] = (blocked[i] ?? 0) === 1 || (trees.built[i] ?? 0) !== 0 ? 1 : 0;
     layers.shade[i] = shade[i] ?? 0;
     layers.evapFactor[i] = 1 - (shade[i] ?? 0) * k;
   }

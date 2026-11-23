@@ -2,6 +2,7 @@
 // Agarrado no se mueve; con la pierna herida cojea (grab.ts). Toca: fields (chapoteo al entrar en un charco
 // de farm, que oyen los zombies) y sites (no se atraviesan los muros alzados de un solar; los árboles, sí).
 import type { TickCtx } from '../tick';
+import { BUILT_WALL } from '../world/sites';
 import type { World } from '../world/world';
 import { isGrabbed } from './grab';
 import { splashAt } from './puddles';
@@ -32,9 +33,9 @@ function blocks(world: World, tx: number, ty: number, fx: number, fy: number): b
   return (tx !== fx || ty !== fy) && wallAt(world, tx, ty);
 }
 
-/** true si (tx, ty) es un muro alzado de un solar (`trees.built`); fuera del mapa no hay muros. */
+/** true si (tx, ty) es un muro alzado de un solar (`trees.built`); la puerta cerrada no; fuera del mapa no hay muros. */
 function wallAt(world: World, tx: number, ty: number): boolean {
   const t = world.trees;
   if (tx < 0 || ty < 0 || tx >= t.width || ty >= t.height) return false;
-  return t.built[ty * t.width + tx] === 1;
+  return t.built[ty * t.width + tx] === BUILT_WALL;
 }

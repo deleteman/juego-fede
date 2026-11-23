@@ -147,8 +147,8 @@ export function causeRef(eventId: number): number {
 const TURN_STEPS = 1024;
 
 /**
- * Velocidad según el estado e integración; los bordes del mapa y los muros alzados de los solares rebotan (los
- * árboles no). El muro del tile donde ya está no lo retiene, como al jugador.
+ * Velocidad según el estado e integración; los bordes del mapa, los muros alzados y la puerta cerrada de los
+ * solares rebotan (los árboles no). El muro del tile donde ya está no lo retiene, como al jugador.
  */
 function moveZombies(world: World, ctx: TickCtx): void {
   const t = world.zombies.agents;
@@ -216,13 +216,13 @@ function moveZombies(world: World, ctx: TickCtx): void {
     const fx = Math.floor(x);
     const fy = Math.floor(y);
     const tx = Math.floor(nx);
-    if (tx !== fx && built[fy * width + tx] === 1) {
+    if (tx !== fx && built[fy * width + tx] !== 0) {
       vx = -vx;
       nx = x;
     }
     const ty = Math.floor(ny);
     const cx = Math.floor(nx);
-    if ((ty !== fy || cx !== fx) && built[ty * width + cx] === 1) {
+    if ((ty !== fy || cx !== fx) && built[ty * width + cx] !== 0) {
       vy = -vy;
       ny = y;
     }

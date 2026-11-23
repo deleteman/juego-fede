@@ -88,14 +88,24 @@ export function insideSite(s: Sites, content: SiteContent, tx: number, ty: numbe
   return NO_SITE;
 }
 
-/** Rehace `trees.built` desde las etapas y tira la caché de capas vivas (blocked cambia). */
+/** Valores de `trees.built`: muro (choca con todos) y puerta cerrada (choca con los zombies; el jugador la abre). */
+export const BUILT_WALL = 1;
+export const BUILT_DOOR = 2;
+
+/**
+ * Rehace `trees.built` desde las etapas y tira la caché de capas vivas (blocked cambia). Con el solar en pie la
+ * puerta queda cerrada: corta vista y sonido como un muro y no deja pasar a los zombies.
+ */
 export function stampWalls(s: Sites, trees: Trees, content: SiteContent): void {
   trees.built.fill(0);
   const w = trees.width;
   for (let k = 0; k < s.stage.length; k++) {
     const d = siteDef(content, k);
-    if (d === undefined || !wallsUp(d, s.stage[k] ?? 0)) continue;
-    for (const [x, y] of d.walls) if (x < w && y < trees.height) trees.built[y * w + x] = 1;
+    const stage = s.stage[k] ?? 0;
+    if (d === undefined || !wallsUp(d, stage)) continue;
+    for (const [x, y] of d.walls) if (x < w && y < trees.height) trees.built[y * w + x] = BUILT_WALL;
+    const [dx, dy] = d.door;
+    if (isBuilt(d, stage) && dx < w && dy < trees.height) trees.built[dy * w + dx] = BUILT_DOOR;
   }
   invalidateTreeLayers(trees);
 }

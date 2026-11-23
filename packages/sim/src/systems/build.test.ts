@@ -122,6 +122,19 @@ describe('build', () => {
     expect(unitsOf(world.storage, WOOD, CARRIED, NO_TILE)).toBe(0);
   });
 
+  it('cierra la puerta al dejar la casa en pie y saca hacia fuera al zombie que estaba en ella', () => {
+    const world = worldAtDoor(WOOD_ALL);
+    const fresh = worldWith({ zombies: [[DX + 0.5, DY + 0.5]] });
+    Object.assign(world.zombies, fresh.zombies);
+    buildWith(taps(tapsUntil(HOUSE.stages.length - 1)), world);
+    expect(treeLayers(world.trees, C).blocked[DOOR_TILE]).toBe(0);
+    buildWith(taps(TAPS.at(-1) ?? 0), world);
+    expect(treeLayers(world.trees, C).blocked[DOOR_TILE]).toBe(1);
+    const z = world.zombies.agents;
+    expect(Math.floor(z.y[0] ?? 0)).toBe(DY + 1); // fuera, delante de la puerta
+    expect([world.player.x, world.player.y]).toEqual([DX, DY + 1]);
+  });
+
   it('rechaza levantar con la pala, fuera del solar o fuera de alcance', () => {
     const shovel = buildWith([build('shovel')]);
     expect(shovel.events[0]?.actors[0]).toBe(TOOL_REJECT.wrongTool);
