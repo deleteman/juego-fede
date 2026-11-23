@@ -17,6 +17,8 @@ export type ToWorker =
       readonly timescale: number;
       /** Errantes iniciales en vez de los de content (`?zombies=`, solo devTools); null = los de content. */
       readonly zombies: number | null;
+      /** Objetos que se meten en la mochila al arrancar (`?backpack=`, solo devTools), con partida nueva o cargada. */
+      readonly backpack: readonly (readonly [string, number])[];
       readonly save: ArrayBuffer | null;
       readonly backup: ArrayBuffer | null;
     }

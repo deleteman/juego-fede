@@ -17,6 +17,7 @@ port.onmessage = (event) => {
   const host = createSimHost(port, msg.seed, withZombies(msg.zombies), TICK_HZ * scale, {
     save: msg.save,
     backup: msg.backup,
+    backpack: msg.backpack,
     onControl: (kind) => {
       paused = kind === 'pause';
       if (!paused) advance = newStep();

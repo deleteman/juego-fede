@@ -82,6 +82,25 @@ describe('host', () => {
     expect(sources).toEqual(['save', 'backup', 'new']);
   });
 
+  it('mete en la mochila lo de ?backpack al arrancar y salta lo que no existe', async () => {
+    const [main, worker] = channel();
+    let units = -1;
+    main.onmessage = (event: MessageEvent<FromWorker>) => {
+      if (event.data.kind !== 'save') return;
+      const loaded = deserialize(event.data.buf);
+      if (loaded.ok) units = loaded.world.storage.qty.reduce((a, q) => a + q, 0);
+    };
+    createSimHost(worker, 7, CONTENT, 10, {
+      backpack: [
+        ['firewood', 3],
+        ['wood', 5],
+      ],
+    });
+    main.postMessage({ kind: 'save' });
+    await until(() => units >= 0);
+    expect(units).toBe(3);
+  });
+
   it('manda un guardado que rota al amanecer y otro que no cuando se le pide', async () => {
     const [main, worker] = channel();
     const saves: { rotate: boolean; day: number; tick: number }[] = [];

@@ -5,6 +5,7 @@ import {
   createCtx,
   createWorld,
   deserialize,
+  grantCarried,
   serialize,
   snapshotBytes,
   WEATHER_EVENTS,
@@ -38,6 +39,8 @@ export type HostOptions = {
   /** Guardado actual y copia del día anterior; se prueba uno, luego el otro, luego partida nueva. */
   save?: ArrayBuffer | null;
   backup?: ArrayBuffer | null;
+  /** Objetos que se meten en la mochila al arrancar (`?backpack=`, solo devTools); lo que no existe o no cabe se salta. */
+  backpack?: readonly (readonly [string, number])[];
   /** Pausa y reanudación las gestiona quien lleva el reloj (sim.worker.ts). */
   onControl?: (kind: 'pause' | 'resume') => void;
 };
@@ -65,6 +68,7 @@ export function createSimHost(
 ): SimHost {
   const { world, source } = load(seed, content, options);
   const ctx = createCtx(world, content);
+  for (const [item, qty] of options.backpack ?? []) grantCarried(world, ctx, item, qty);
   const free: ArrayBuffer[] = [];
   let allocated = 0;
   let dropped = 0;

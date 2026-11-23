@@ -1,8 +1,8 @@
 // Operaciones sobre pilas que usan la cosecha y el comando move: meter, fusionar y sacar unidades.
 import type { Store } from '@barbecho/content';
 import type { TickCtx } from '../tick';
-import { removeStack, slotOf, unitsIn, type Storage } from '../world/storage';
-import type { World } from '../world/world';
+import { NO_TILE, removeStack, slotOf, unitsIn, type Storage } from '../world/storage';
+import { NO_EVENT, type World } from '../world/world';
 import { storageTables } from './storage-tables';
 
 export const STORAGE_EVENTS = {
@@ -105,4 +105,13 @@ export function depositOutput(
   if (rest <= 0) return;
   const dropped = putUnits(world, ctx, itemId, rest, t.ground, tile, cause, freshness);
   if (dropped > 0) ctx.emit({ type: STORAGE_EVENTS.dropped, actors: [order, dropped, tile], cause });
+}
+
+/**
+ * Herramienta de pruebas (`?backpack=` en devTools): mete `qty` unidades frescas de `itemId` en la mochila, fuera
+ * del tick y sin evento. Devuelve cuántas cupieron; 0 si el objeto no existe en content.
+ */
+export function grantCarried(world: World, ctx: TickCtx, itemId: string, qty: number): number {
+  if (ctx.content.items[itemId] === undefined) return 0;
+  return putUnits(world, ctx, itemId, Math.floor(qty), storageTables(ctx.content).carried, NO_TILE, NO_EVENT, 1);
 }

@@ -38,6 +38,8 @@ export type ClientOptions = {
   timescale?: number;
   /** Errantes al empezar una partida nueva en vez de los de content. Solo devTools (`?zombies=`), para medir. */
   zombies?: number;
+  /** Objetos para la mochila al arrancar (`?backpack=firewood:10`). Solo devTools, para probar. */
+  backpack?: readonly (readonly [string, number])[];
   now: () => number;
   onSnapshot?: (frame: Readonly<SnapshotFrame>) => void;
   /** Guardado y copia del día anterior para arrancar; sin ellos, partida nueva. */
@@ -105,6 +107,7 @@ export function createSimClient(port: Port, options: ClientOptions): SimClient {
       seed: options.seed,
       timescale: options.timescale ?? 1,
       zombies: options.zombies ?? null,
+      backpack: options.backpack ?? [],
       save,
       backup,
     },

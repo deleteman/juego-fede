@@ -39,7 +39,7 @@ export { calendarAt, createCalendar, isNightAt, tickOfHour, ticksPerHour, type C
 export { WEATHER_EVENTS } from './systems/weather';
 export { FARM_EVENTS, WITHER } from './systems/farm';
 export { REJECT } from './systems/farm-commands';
-export { STORAGE_EVENTS } from './systems/storage-ops';
+export { STORAGE_EVENTS, grantCarried } from './systems/storage-ops';
 export { STORAGE_REJECT } from './systems/storage-commands';
 export type { Storage } from './world/storage';
 export { PROCESS_EVENTS } from './systems/processing';

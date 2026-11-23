@@ -18,6 +18,7 @@ import { FIELD_MODE } from './render/fields-read';
 import { createFrameStats } from './ui/frame-stats';
 import { createFeed } from './ui/feed';
 import { createPerfRecorder } from './ui/perf-report';
+import { parseBackpack } from './bridge/backpack-param';
 
 const query = new URLSearchParams(location.search);
 const seed = Number(query.get('seed') ?? 7) >>> 0;
@@ -28,6 +29,8 @@ const timescale = devTools ? Number(query.get('timescale') ?? 1) || 1 : 1;
 // `?zombies=300` cambia los errantes de una partida nueva (medir draw calls); solo con devTools.
 const zombieParam = devTools ? query.get('zombies') : null;
 const zombies = zombieParam === null ? undefined : Number(zombieParam) || 0;
+// `?backpack=firewood:10,potato:3` mete esos objetos en la mochila al arrancar (partida nueva o cargada); solo devTools.
+const backpack = parseBackpack(devTools ? query.get('backpack') : null);
 
 // Guardado: se lee antes de arrancar la sim; `?new=1` (solo devTools) empieza de cero sin borrar nada.
 const store = platformSaveStore();
@@ -45,6 +48,7 @@ const client = startSim({
   height: CONTENT.terrain.height,
   timescale,
   ...(zombies === undefined ? {} : { zombies }),
+  backpack,
   save: files.current,
   backup: files.backup,
   onLoaded: (source, day) => {
