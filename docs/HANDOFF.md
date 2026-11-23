@@ -14,13 +14,13 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 - Ya no hay capa `roof` en la ruina ni en el cimiento: el tejado solo existe en la casa en pie.
 - Etapas de la casa en `render.json` `sites.house` (0 ruina, 1 cimiento, 2 paredes sin tejado, 3 casa de muestra). Cada etapa conserva lo que ya estaba en pie.
 - Lugares: cocina dentro (7,4); silo (11,6), prensa (11,7), bodega (10,9), buhonero (8,12). Parcela del granjero scripteado (12,10).
-- Decidido con Fernando: los árboles chocan (troncos vivos), los arbustos no (se atraviesan con roce, 2.7e2e). Hoy solo choca `trees.built` (muros alzados) en `movement.ts` y `zombies.ts`.
+- Decidido con Fernando: los árboles chocan (troncos vivos), los arbustos no (se atraviesan con roce, 2.7e2e). Hoy solo choca `trees.built`: 1 muro (todos), 2 puerta cerrada con la casa en pie (solo zombies; corta vista y sonido). Pruebas: `?backpack=firewood:10,potato:3` (devTools).
 - Un objeto bajo que se puede pisar tapa entero al que se mete dentro: por eso lo sólido debe chocar; ningún orden por Y lo arregla.
 - Comprobar el orden con datos: cargar un guardado en IndexedDB (`barbecho`/`saves`/`current`) y listar `scene.player` y los hijos que se solapan con su profundidad (`page.evaluate` con un string: tsx mete `__name` en las funciones). Medir draw calls: build con `VITE_DEVTOOLS=1`, `globalThis.__barbecho.app.probe.drawCalls`.
 
 **Pendientes conocidos:**
 - Hordas: 30 días seed 7 dan 85 (antes 39); todas de gritones y dependen de la ruta del guion (25 a 117 según la parcela).
-- Sin pathfinding: un zombie que persigue al jugador dentro de casa rebota contra el muro.
+- Sin pathfinding: un zombie que persigue al jugador dentro de casa rebota contra el muro. El zombie que choca con la puerta cerrada no deja marca (pilar 4): proponer golpe y polvo en 2.7e2d.
 - Nada en pantalla muestra lo que pide la acción en curso (p. ej. la leña que falta para la etapa); falta una indicación diegética junto al verbo.
 - La cocina usa el sprite de Tiny Town dentro de un interior de Craftpix; la mesa del pack lleva frascos de alquimia.
 - Sombra del muro del fondo medio tile de más a la derecha; patio oscuro bajo la sombra de la fachada; asoma una franja de hierba en la fila alta derecha de la plataforma de piedra de la puerta.
