@@ -23,7 +23,7 @@
     "probe": "tsx packages/tools/src/probe.ts",
     "balance": "tsx packages/tools/src/balance-report.ts",
     "map:gen": "node packages/tools/src/gen-map.mjs",
-    "sites:solids": "node packages/tools/src/gen-site-solids.mjs",
+    "sites:solids": "python3 packages/tools/src/gen-site-solids.py",
     "content:check": "pnpm --filter @barbecho/content check",
     "content:build": "pnpm --filter @barbecho/content build",
     "smoke": "playwright test -c tests/smoke/playwright.config.ts",

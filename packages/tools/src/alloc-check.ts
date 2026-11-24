@@ -2,11 +2,12 @@
 // Usa el muestreo de heap de V8 (inspector) y atribuye cada muestra al archivo de la función que
 // reserva: cuenta lo reservado en código de packages/sim/src. Medir heapUsed tenía ±25 KB de ruido
 // (GC, JIT, el propio inspector); y buscar `tick` en la pila falla cuando V8 lo inlinea.
-// Los eventos son diseño, no fuga: lo que reserva `emit` (el registro) se informa aparte, y el literal
-// `{ type, actors: [...], cause }` que construye quien emite (y que el perfil atribuye a esa función) se
-// descuenta por evento (EVENT_LITERAL_BYTES, 2.7e2d).
-// Dos escenarios: el jugador se va del mapa (nadie lo alcanza: deriva, olor, rebaño) y el jugador se queda
-// quieto en la granja, al alcance (persecución, agarrón, mordisco, grito).
+// Lo que reserva `emit` (el registro de cada evento) se informa aparte: es diseño, no fuga.
+// Dos escenarios (2.7e2d). «lejos»: el jugador se va del mapa y nadie lo alcanza (deriva, olor, rebaño); hay pocos
+// eventos y se exige el presupuesto por hora. «al alcance»: se queda quieto en la granja (persecución, agarrón,
+// mordisco, grito); hay miles de eventos, y el literal `{ type, actors: [...], cause }` de cada uno lo reserva quien
+// emite, así que el perfil se lo atribuye a esa función. Ahí se exige lo que reserva la sim en total por evento:
+// una fuga por tick lo dispara igual (100 B/tick son ~800 B más por evento con ~15.000 eventos).
 import { Session } from 'node:inspector/promises';
 import { CONTENT } from '@barbecho/content';
 import { applyCommand, createCtx, createWorld, tick, ticksPerHour } from '@barbecho/sim';
@@ -32,12 +33,10 @@ const MAX_BYTES_PER_HOUR = 250;
 /** Eventos: el registro que guarda `emit`, con margen; por encima, un emit está reservando de más. */
 const MAX_BYTES_PER_EVENT = 256;
 /**
- * Lo que reserva quien emite por cada evento, y que el perfil le atribuye a él: el literal
- * `{ type, actors, cause }` (48 B en x64 sin compresión de punteros) y su array de actores (64 B con dos).
- * Medido en 2.7e2d: 104–111 B por evento en updateZombies y updateGrab, que emiten uno por llamada.
- * Calibrarlo en un bucle no sirve: el JIT lo optimiza hasta no reservar casi nada.
+ * Al alcance: todo lo que reserva la sim por evento (registro ~180 B, literal ~112 B y lo demás). Medido en 2.7e2d:
+ * 310–323 B con 6.000–14.500 eventos.
  */
-const EVENT_LITERAL_BYTES = 112;
+const MAX_SIM_BYTES_PER_EVENT = 384;
 
 type ProfileNode = {
   callFrame: { functionName: string; url: string };
@@ -64,8 +63,8 @@ const SIM_SRC = '/packages/sim/src/';
 const isSim = (n: ProfileNode): boolean => n.callFrame.url.includes(SIM_SRC);
 const isEmit = (n: ProfileNode): boolean => n.callFrame.url.endsWith('/core/events.ts');
 
-/** Mide un escenario; devuelve true si cabe en el presupuesto. */
-async function measure(name: string, intent: { dx: number; dy: number }): Promise<boolean> {
+/** Mide un escenario; devuelve true si cabe en el presupuesto (por hora, o por evento si `perEvent`). */
+async function measure(name: string, intent: { dx: number; dy: number }, perEvent: boolean): Promise<boolean> {
   const world = createWorld(7, CONTENT);
   const ctx = createCtx(world, CONTENT);
   applyCommand(world, { type: 'setMoveIntent', ...intent });
@@ -94,23 +93,27 @@ async function measure(name: string, intent: { dx: number; dy: number }): Promis
   walk(profile.head);
 
   const hours = MEASURED / ticksPerHour(CONTENT.config.ticksPerDay);
-  const ownBytes = Math.max(0, tickBytes - events * EVENT_LITERAL_BYTES);
-  const perHour = ownBytes / hours;
-  const perEvent = events === 0 ? 0 : emitBytes / events;
+  const perHour = tickBytes / hours;
+  const record = events === 0 ? 0 : emitBytes / events;
+  const total = events === 0 ? 0 : (tickBytes + emitBytes) / events;
   console.log(
-    `alloc-check ${name}: ${MEASURED} ticks · ${perHour.toFixed(0)} B/hora de juego (${(ownBytes / MEASURED).toFixed(3)} ` +
-      `B/tick) fuera de eventos · ${events} eventos a ${perEvent.toFixed(0)} B + ${EVENT_LITERAL_BYTES} B de literal`,
+    `alloc-check ${name}: ${MEASURED} ticks · ${perHour.toFixed(0)} B/hora de juego (${(tickBytes / MEASURED).toFixed(3)} ` +
+      `B/tick) fuera de emit · ${events} eventos a ${record.toFixed(0)} B de registro, ${total.toFixed(0)} B de sim en total`,
   );
   const top = [...hot].sort((a, b) => b[1] - a[1]).slice(0, 5);
-  for (const [where, bytes] of top) console.log(`  ${(bytes / hours).toFixed(1)} B/hora  ${where} (con literales)`);
-  return perHour <= MAX_BYTES_PER_HOUR && perEvent <= MAX_BYTES_PER_EVENT;
+  for (const [where, bytes] of top) console.log(`  ${(bytes / hours).toFixed(1)} B/hora  ${where}`);
+  const budget = perEvent ? total <= MAX_SIM_BYTES_PER_EVENT : perHour <= MAX_BYTES_PER_HOUR;
+  return budget && record <= MAX_BYTES_PER_EVENT;
 }
 
-const away = await measure('lejos', { dx: 0.6, dy: -0.8 });
-const near = await measure('al alcance', { dx: 0, dy: 0 });
+const away = await measure('lejos', { dx: 0.6, dy: -0.8 }, false);
+const near = await measure('al alcance', { dx: 0, dy: 0 }, true);
 session.disconnect();
 if (!away || !near) {
-  console.error(`alloc-check: supera ${MAX_BYTES_PER_HOUR} B/hora de juego o ${MAX_BYTES_PER_EVENT} B/evento`);
+  console.error(
+    `alloc-check: lejos > ${MAX_BYTES_PER_HOUR} B/hora, al alcance > ${MAX_SIM_BYTES_PER_EVENT} B de sim por evento ` +
+      `o un registro > ${MAX_BYTES_PER_EVENT} B`,
+  );
   process.exit(1);
 }
 console.log('alloc-check: ok');

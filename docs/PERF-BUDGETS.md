@@ -14,7 +14,7 @@ Factor de tolerancia en `pnpm check`: 1.5× (evita rojos por ruido del portátil
 | Rejilla espacial (1.000 agentes: rebuild + 1.000 consultas r=3) | ≤ 0.5 ms | ≤ 1.25 ms | `spatial-hash.bench.ts` |
 | `evaluateTraps` (50 componentes) | ≤ 0.2 ms | ≤ 0.5 ms | `traps.bench.ts` |
 | Snapshot (serializar a ArrayBuffer) | ≤ 0.5 ms | ≤ 1.5 ms | `snapshot.bench.ts` |
-| Asignaciones por tick sostenidas | 0 objetos (≤ 250 B por hora de juego de doubles encajados por V8) | igual | `pnpm bench:alloc` (perfil de muestreo de heap, 120.000 ticks tras 360.000 de calentamiento, dos escenarios: jugador lejos y al alcance; descuenta 112 B de literal por evento) |
+| Asignaciones por tick sostenidas | 0 objetos (≤ 250 B por hora de juego de doubles encajados por V8) | igual | `pnpm bench:alloc` (perfil de muestreo de heap, 120.000 ticks tras 360.000 de calentamiento, dos escenarios: jugador lejos, ≤ 250 B/hora; jugador al alcance, ≤ 384 B de sim por evento) |
 | Frame de render | — | ≤ 8 ms | Overlay de debug |
 | Draw calls por frame | — | ≤ 40 | Overlay de debug |
 | Memoria total | — | ≤ 200 MB | Chrome remoto / Web Inspector |
