@@ -26,8 +26,9 @@ describe('flightPoint', () => {
     expect(flightPoint(v, 0, 99.5, p)).toBe(false);
     expect(flightPoint(v, 0, 106.5, p)).toBe(false);
     expect(flightPoint(v, 0, 103, p)).toBe(true);
-    expect(p.x).toBeCloseTo(6 * TILE + TILE / 2);
-    expect(p.y).toBeCloseTo(3 * TILE + TILE / 2);
+    // El punto del suelo es el de la sim (los pies de quien lanza), no el centro de su tile (2.7e2d).
+    expect(p.x).toBeCloseTo(6 * TILE);
+    expect(p.y).toBeCloseTo(3 * TILE);
     expect([p.dirX, p.dirY]).toEqual([1, 0]);
   });
 

@@ -21,8 +21,8 @@ const PRINT_COLOR = 0x2c3e52;
 const PRINT_ALPHA = 0.55;
 /** Separación de los pies a cada lado del rumbo (px). */
 const FOOT_GAP = 2;
-/** Los pies quedan en la base del tile: el sprite está centrado en él. */
-const FEET_DY = TILE / 2 - 2;
+/** Los pies, dos px por encima del punto de la sim (el borde de abajo del sprite). */
+const FEET_UP = 2;
 
 export type WaterFx = {
   onSnapshot(frame: Readonly<SnapshotFrame>): void;
@@ -70,12 +70,12 @@ export function createWaterFx(scene: Phaser.Scene, depth: number, dropDepth: num
       for (let k = 0; k < diff.rippleCount; k++) {
         const x = diff.ripples[k * 2] ?? 0;
         const y = diff.ripples[k * 2 + 1] ?? 0;
-        splash(x * TILE + TILE / 2, y * TILE + TILE / 2 + FEET_DY);
+        splash(x * TILE, y * TILE - FEET_UP);
       }
     },
     update(deltaMs, playerX, playerY) {
-      const px = playerX * TILE + TILE / 2;
-      const py = playerY * TILE + TILE / 2 + FEET_DY;
+      const px = playerX * TILE;
+      const py = playerY * TILE - FEET_UP;
       const side = trailStep(trail, px, py, diff.playerWet);
       if (side !== 0) {
         // El pie se separa en perpendicular al rumbo: a los lados si va en vertical, arriba/abajo si en horizontal.

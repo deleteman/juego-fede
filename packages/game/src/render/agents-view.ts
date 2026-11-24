@@ -77,8 +77,10 @@ export function createAgentsView(scene: Phaser.Scene, starsDepth: number, shadow
         const s = slots[i];
         if (s === undefined) break;
         agentLook(prev.agents, curr.agents, i, alpha, look);
-        const x = Math.round(look.x * TILE);
-        const y = Math.round(look.y * TILE);
+        // La posición de la sim son los pies; el sprite tiene el origen arriba a la izquierda: medio tile a la
+        // izquierda y uno arriba.
+        const x = Math.round(look.x * TILE - TILE / 2);
+        const y = Math.round(look.y * TILE - TILE);
         const p = look.down ? 1 : 0;
         if (posture[i] !== p) {
           posture[i] = p;

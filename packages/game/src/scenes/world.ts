@@ -145,9 +145,10 @@ export class WorldScene extends Phaser.Scene {
       // Marca para el smoke (tests/smoke): ms desde la navegación hasta el primer frame con mundo.
       document.body.dataset['firstFrame'] ??= String(Math.round(now));
       this.markDay(this.frame.tick);
-      // Posición en tiles → píxeles; el sprite está centrado en su tile.
-      this.playerX = this.frame.playerX * TILE + TILE / 2;
-      this.playerY = this.frame.playerY * TILE + TILE / 2;
+      // La posición de la sim son los pies (lo que choca, 2.7e2d): el sprite, centrado, va medio tile
+      // por encima y su sombra y su orden por Y, en los pies.
+      this.playerX = this.frame.playerX * TILE;
+      this.playerY = this.frame.playerY * TILE - TILE / 2;
       this.playerShadow.setPosition(this.playerX, this.playerY + TILE / 2);
       this.camAnchor.setPosition(this.playerX, this.playerY);
     }

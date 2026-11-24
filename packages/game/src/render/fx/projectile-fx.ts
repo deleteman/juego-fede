@@ -34,8 +34,8 @@ export function flightPoint(v: ProjectileView, i: number, tick: number, out: Fli
   const fy = v.fromY[i] ?? 0;
   const dx = (v.toX[i] ?? 0) - fx;
   const dy = (v.toY[i] ?? 0) - fy;
-  out.x = (fx + dx * t) * TILE + TILE / 2;
-  out.y = (fy + dy * t) * TILE + TILE / 2;
+  out.x = (fx + dx * t) * TILE;
+  out.y = (fy + dy * t) * TILE;
   const len = Math.sqrt(dx * dx + dy * dy);
   out.dirX = len > 0 ? dx / len : 1;
   out.dirY = len > 0 ? dy / len : 0;
@@ -88,8 +88,8 @@ export function createProjectileFx(scene: Phaser.Scene, depth: number, shadowDep
     seenLaunch[seenNext] = launch;
     seenWeapon[seenNext] = weapon;
     seenTile[seenNext] = Math.floor(ty) * width + Math.floor(tx);
-    seenX[seenNext] = tx * TILE + TILE / 2;
-    seenY[seenNext] = ty * TILE + TILE / 2;
+    seenX[seenNext] = tx * TILE;
+    seenY[seenNext] = ty * TILE;
     seenNext = (seenNext + 1) % MAX;
   };
 
