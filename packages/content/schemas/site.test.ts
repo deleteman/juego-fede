@@ -18,4 +18,14 @@ describe('site', () => {
     const result = siteSchema.safeParse({ ...(example as object), wallsAfter: 'cellar' });
     expect(result.error?.issues[0]?.path[0]).toBe('wallsAfter');
   });
+
+  it('falla en solids cuando no hay una lista por etapa más la ruina', () => {
+    const result = siteSchema.safeParse({ ...(example as object), solids: [[[1, 1]]] });
+    expect(result.error?.issues[0]?.path[0]).toBe('solids');
+  });
+
+  it('falla en solids cuando una casilla está mal tipada', () => {
+    const result = siteSchema.safeParse({ ...(example as object), solids: [[[1]], [], [], []] });
+    expect(result.error?.issues[0]?.path[0]).toBe('solids');
+  });
 });

@@ -98,8 +98,10 @@ describe('build', () => {
   });
 
   it('saca a la casilla libre más cercana a quien estaba sobre un muro al alzarse', () => {
-    // Un zombie en medio del muro del fondo (tres filas) y el jugador en la fachada, a alcance de la puerta.
-    const world = worldAtDoor(WOOD_ALL, { x: DX - 0.5, y: DY + 0.5 });
+    // Un zombie en medio del muro del fondo (tres filas) y el jugador en la fachada, a alcance de la puerta, en una
+    // casilla que la ruina y el cimiento dejan libre (las de sus muñones ya lo sacan antes, lejos de la puerta): el
+    // borde izquierdo de la de la derecha de la puerta.
+    const world = worldAtDoor(WOOD_ALL, { x: DX + 1.05, y: DY + 0.5 });
     const [bx] = HOUSE.bed;
     const fresh = worldWith({ zombies: [[bx + 0.5, 2.5]] });
     Object.assign(world.zombies, fresh.zombies);
@@ -111,6 +113,29 @@ describe('build', () => {
     expect(z.count).toBe(1);
     expect(on(z.x[0] ?? 0, z.y[0] ?? 0)).toBe(0);
     expect(z.y[0]).toBeLessThan(1); // sale por detrás (fuera), no al interior
+  });
+
+  it('saca de encima de un mueble al zombie que estaba en su casilla al dejar la casa en pie', () => {
+    const [bx, by] = HOUSE.bed;
+    const world = worldAtDoor(WOOD_ALL);
+    Object.assign(world.zombies, worldWith({ zombies: [[bx + 0.5, by + 0.5]] }).zombies);
+    buildWith(taps(tapsUntil(HOUSE.stages.length)), world);
+    const solid = treeLayers(world.trees, C).solid;
+    expect(solid[by * W + bx]).not.toBe(0);
+    const z = world.zombies.agents;
+    expect(solid[Math.floor(z.y[0] ?? 0) * W + Math.floor(z.x[0] ?? 0)]).toBe(0);
+  });
+
+  it('suelta los muñones de la ruina que el cimiento ya no tiene', () => {
+    const [ruin = [], foundation = []] = HOUSE.solids;
+    const gone = ruin.find(([x, y]) => !foundation.some(([a, b]) => a === x && b === y));
+    if (gone === undefined) throw new Error('la ruina no tiene muñones que se recojan');
+    const world = worldAtDoor(WOOD_ALL);
+    const solidAt = (): number => treeLayers(world.trees, C).solid[gone[1] * W + gone[0]] ?? 0;
+    createCtx(world, C);
+    expect(solidAt()).not.toBe(0);
+    buildWith(taps(tapsUntil(1)), world);
+    expect(solidAt()).toBe(0);
   });
 
   it('deja la casa en pie con la última etapa y rechaza seguir levantando', () => {

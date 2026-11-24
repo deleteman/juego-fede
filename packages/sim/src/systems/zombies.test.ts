@@ -4,12 +4,12 @@ import { hashWorld } from '../core/hash';
 import { createCtx, SYSTEMS, tick, type SimContent, type TickCtx } from '../tick';
 import { addLight, createFields, depositSmell, depositSpores, emitSound } from '../world/fields';
 import { applyCommand, type World } from '../world/world';
-import { ZSTATE } from '../world/zombies';
+import { ZKIND, ZSTATE } from '../world/zombies';
 import { WHISTLE_EVENTS } from './whistle';
 import { updateZombies, ZOMBIE_EVENTS } from './zombies';
 
 // Golden de 1.000 ticks: 300 errantes del contenido real, seed 7, silbido cada 250 ticks.
-const GOLDEN_ZOMBIES = 297297613;
+const GOLDEN_ZOMBIES = 3553080449;
 /** Con ticksPerDay = 100 (TEST_CONTENT), el tick 50 es mediodía y el 0 medianoche. */
 const NOON = 50;
 const MIDNIGHT = 0;
@@ -61,11 +61,44 @@ describe('zombies', () => {
     const run = setup({ player: { x: dx + 0.5, y: dy - 1.5 }, zombies: front, tick: MIDNIGHT });
     run.world.sites.stage[0] = house.stages.length;
     run.ctx = createCtx(run.world, run.content);
+    // Puede rodear la fachada (resbala por fuera), pero nunca pisa la puerta ni el interior.
+    const [ix, iy, iw, ih] = house.interior;
     for (let k = 0; k < 600; k++) {
       step(run, 1);
       const t = run.world.zombies.agents;
-      for (let i = 0; i < t.count; i++) expect(t.y[i], `zombie ${i} en el tick ${k}`).toBeGreaterThan(dy + 1);
+      for (let i = 0; i < t.count; i++) {
+        const x = Math.floor(t.x[i] ?? 0);
+        const y = Math.floor(t.y[i] ?? 0);
+        const inside = (x === dx && y === dy) || (x >= ix && y >= iy && x < ix + iw && y < iy + ih);
+        expect(inside, `zombie ${i} en el tick ${k}`).toBe(false);
+      }
     }
+  });
+
+  it('rodea el tronco de un árbol en pie cuando va hacia un ruido detrás de él: resbala y nunca lo pisa', () => {
+    const W = TEST_CONTENT.terrain.width;
+    const C = TEST_CONTENT;
+    let trunk = -1;
+    for (let i = 2 * W; i < C.terrain.tree.length - 2 * W && trunk < 0; i++) {
+      const s = C.structures[C.treeOrder[(C.terrain.tree[i] ?? 0) - 1] ?? ''];
+      if (s?.trunk === true && (C.terrain.tree[i + W] ?? 0) === 0 && (C.terrain.tree[i - W] ?? 0) === 0) trunk = i;
+    }
+    const tx = trunk % W;
+    const ty = Math.floor(trunk / W);
+    const world = worldWith({ tick: NOON, player: { x: 2, y: 60 }, zombies: [[tx + 0.5, ty + 1.5]] });
+    const run: Run = { world, ctx: createCtx(world, C), content: C };
+    let closest = Infinity;
+    for (let k = 0; k < 100; k++) {
+      emitSound(world.fields, C.fields.sound, tx + 0.5, ty - 1.5, 2, 1);
+      step(run, 1);
+      const x = world.zombies.agents.x[0] ?? 0;
+      const y = world.zombies.agents.y[0] ?? 0;
+      expect(Math.floor(y) * W + Math.floor(x), `tick ${k}`).not.toBe(trunk);
+      closest = Math.min(closest, Math.abs(y - (ty + 0.5)) + Math.abs(x - (tx + 0.5)));
+    }
+    expect(closest).toBeLessThan(1.2); // llegó a tocarlo: el ruido lo empujaba contra él
+    // Y lo rodeó: está a la altura del tronco (a su lado, porque no lo pisa) o más allá, merodeando junto al ruido.
+    expect(world.zombies.agents.y[0]).toBeLessThan(ty + 1);
   });
 
   it('agrupa 15 de 20 errantes a menos de 4 tiles del silbido cuando pasan 600 ticks', () => {
@@ -139,6 +172,22 @@ describe('zombies', () => {
     const t = run.world.zombies.agents;
     expect(a(run)).toBe(ZSTATE.investigate);
     expect(t.memX[0]).toBeGreaterThan(32);
+  });
+
+  it('rastrea el Gritón un olor débil que el Errante no nota', () => {
+    const { griton, errante } = TEST_CONTENT.zombies;
+    expect(griton.smell).toBeLessThan(errante.smell);
+    const faint = (griton.smell + errante.smell) / 2;
+    const run = setup({ tick: MIDNIGHT, zombies: [[30, 30]], gritones: [[30.5, 30.5]] });
+    const f = run.world.fields;
+    depositSmell(f, 30, 30, faint);
+    depositSmell(f, 34, 30, faint * 1.5);
+    updateZombies(run.world, run.ctx);
+    const t = run.world.zombies.agents;
+    for (let i = 0; i < t.count; i++) {
+      const gr = t.kind[i] === ZKIND.griton;
+      expect(t.state[i], gr ? 'gritón' : 'errante').toBe(gr ? ZSTATE.investigate : ZSTATE.drift);
+    }
   });
 
   it('copia el objetivo de un vecino que investiga cuando deriva cerca de él', () => {

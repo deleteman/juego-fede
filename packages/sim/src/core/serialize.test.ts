@@ -119,7 +119,9 @@ describe('serialize', () => {
   it('conserva el World completo cuando se guarda y se carga', () => {
     const world = runTicks(7, 50);
     applyCommand(world, { type: 'noop' });
-    expect(roundTrip(world)).toEqual(world);
+    const back = roundTrip(world);
+    createCtx(back, TEST_CONTENT); // como al cargar: rehace lo derivado de content (lo sólido de los solares)
+    expect(back).toEqual(world);
   });
 
   it('hace la ida y vuelta idéntica cuando el World es cualquiera', () => {

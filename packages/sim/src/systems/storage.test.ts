@@ -220,6 +220,7 @@ describe('storage', () => {
     putUnits(run.world, run.ctx, 'wheat', 7, 'silo', NO_TILE, 3, 0.8);
     putUnits(run.world, run.ctx, 'tomato', 2, 'ground', 130, 4, 0.5);
     const loaded = deserialize(serialize(run.world));
+    if (loaded.ok) createCtx(loaded.world, run.ctx.content); // como al cargar: rehace lo sólido de los solares
     expect(loaded.ok && loaded.world).toEqual(run.world);
   });
 

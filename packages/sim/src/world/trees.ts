@@ -1,4 +1,5 @@
-// Capas vivas del terreno: golpes de hacha, lo que deja libre un árbol talado (2.6e2) y los muros alzados (2.7e1).
+// Capas vivas del terreno: golpes de hacha, lo que deja libre un árbol talado (2.6e2), los muros alzados (2.7e1)
+// y lo que choca (2.7e2d): muros, sólidos de la etapa de cada solar y troncos en pie.
 // El World solo guarda `chopped` (es lo que se serializa); las capas que cambian al talar (blocked, sombra,
 // evaporación, lo despejado) son derivadas: viven en una caché por Trees y se rehacen desde content + chopped.
 import type { Content } from '@barbecho/content';
@@ -10,7 +11,10 @@ export type Trees = {
   height: number;
   /** Golpes de hacha recibidos por la base de cada árbol; llega a `fell.hits` al caer. */
   chopped: Uint8Array;
-  /** 1 = muro alzado de un solar, 2 = puerta cerrada (derivado de sites, no se guarda; ver world/sites.ts y ADR 0004). */
+  /**
+   * 1 = muro alzado de un solar, 2 = puerta cerrada, 3 = sólido de la etapa (muñón, roca, mueble: choca pero no corta
+   * vista ni sonido). Derivado de sites, no se guarda; ver world/sites.ts y ADR 0004.
+   */
   built: Uint8Array;
 };
 
@@ -22,12 +26,18 @@ export type TreeLayers = {
   readonly cleared: Uint8Array;
   /** terrain.blocked sin los tiles despejados y con los muros alzados: lo que leen la visión, el sonido y los zombies. */
   readonly blocked: Uint8Array;
+  /** Lo que choca: SOLID_ALL (muros, sólidos de la etapa, troncos en pie), SOLID_ZOMBIES (puerta cerrada) o 0. */
+  readonly solid: Uint8Array;
   /** Sombra de los árboles en pie, en [0, 1]. */
   readonly shade: Float32Array;
   /** 1 − sombra · farm.shadeEvaporation: cuánto evapora cada tile respecto a pleno sol. */
   readonly evapFactor: Float32Array;
   readonly content: TreeContent;
 };
+
+/** Valores de `TreeLayers.solid`: choca con el jugador y los zombies, o solo con los zombies (la puerta cerrada). */
+export const SOLID_ALL = 1;
+export const SOLID_ZOMBIES = 2;
 
 export function emptyTrees(width: number, height: number): Trees {
   return { width, height, chopped: new Uint8Array(width * height), built: new Uint8Array(width * height) };
@@ -56,6 +66,7 @@ export function treeLayers(trees: Trees, content: TreeContent): TreeLayers {
     height: trees.height,
     cleared: new Uint8Array(n),
     blocked: new Uint8Array(n),
+    solid: new Uint8Array(n),
     shade: new Float32Array(n),
     evapFactor: new Float32Array(n),
     content,
@@ -63,7 +74,9 @@ export function treeLayers(trees: Trees, content: TreeContent): TreeLayers {
   const { blocked, shade } = content.terrain;
   const k = content.farm.shadeEvaporation;
   for (let i = 0; i < n; i++) {
-    layers.blocked[i] = (blocked[i] ?? 0) === 1 || (trees.built[i] ?? 0) !== 0 ? 1 : 0;
+    const b = trees.built[i] ?? 0;
+    layers.blocked[i] = (blocked[i] ?? 0) === 1 || b === 1 || b === 2 ? 1 : 0;
+    layers.solid[i] = b === 2 ? SOLID_ZOMBIES : b !== 0 || treeAt(content, i)?.trunk === true ? SOLID_ALL : 0;
     layers.shade[i] = shade[i] ?? 0;
     layers.evapFactor[i] = 1 - (shade[i] ?? 0) * k;
   }
@@ -93,7 +106,7 @@ export function hitsLeft(trees: Trees, content: TreeContent, i: number): number 
   return Math.max(0, s.fell.hits - (trees.chopped[i] ?? 0));
 }
 
-/** Despeja la base `i` y su copa (las `over` filas de encima) y recalcula la sombra alrededor. */
+/** Despeja la base `i` y su copa (y la casilla de su tronco) (las `over` filas de encima) y recalcula la sombra alrededor. */
 export function clearTree(layers: TreeLayers, content: TreeContent, i: number): void {
   const s = treeAt(content, i);
   if (s === undefined) return;
@@ -104,6 +117,8 @@ export function clearTree(layers: TreeLayers, content: TreeContent, i: number): 
     layers.cleared[j] = 1;
     layers.blocked[j] = 0;
   }
+  // Talado, el tronco ya no choca.
+  if (s.trunk) layers.solid[i] = 0;
   const x0 = i % width;
   reshade(layers, content, x0, (i - x0) / width);
 }

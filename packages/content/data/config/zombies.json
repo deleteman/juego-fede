@@ -22,7 +22,8 @@
   },
   "griton": {
     "loudness": 4,
-    "cooldownTicks": 300
+    "cooldownTicks": 300,
+    "smell": 0.01
   },
   "horde": {
     "minAgents": 12

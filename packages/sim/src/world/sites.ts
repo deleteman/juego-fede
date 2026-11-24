@@ -88,12 +88,16 @@ export function insideSite(s: Sites, content: SiteContent, tx: number, ty: numbe
   return NO_SITE;
 }
 
-/** Valores de `trees.built`: muro (choca con todos) y puerta cerrada (choca con los zombies; el jugador la abre). */
+/**
+ * Valores de `trees.built`: muro (choca con todos, corta vista y sonido), puerta cerrada (choca con los zombies; el
+ * jugador la abre) y sólido de la etapa (muñón, roca, tronco tirado, mueble: choca con todos y no corta nada).
+ */
 export const BUILT_WALL = 1;
 export const BUILT_DOOR = 2;
+export const BUILT_SOLID = 3;
 
 /**
- * Rehace `trees.built` desde las etapas y tira la caché de capas vivas (blocked cambia). Con el solar en pie la
+ * Rehace `trees.built` desde las etapas (los sólidos de la etapa y, alzados, los muros encima) y tira la caché de capas vivas (blocked cambia). Con el solar en pie la
  * puerta queda cerrada: corta vista y sonido como un muro y no deja pasar a los zombies.
  */
 export function stampWalls(s: Sites, trees: Trees, content: SiteContent): void {
@@ -102,7 +106,11 @@ export function stampWalls(s: Sites, trees: Trees, content: SiteContent): void {
   for (let k = 0; k < s.stage.length; k++) {
     const d = siteDef(content, k);
     const stage = s.stage[k] ?? 0;
-    if (d === undefined || !wallsUp(d, stage)) continue;
+    if (d === undefined) continue;
+    for (const [x, y] of d.solids[Math.min(stage, d.solids.length - 1)] ?? []) {
+      if (x < w && y < trees.height) trees.built[y * w + x] = BUILT_SOLID;
+    }
+    if (!wallsUp(d, stage)) continue;
     for (const [x, y] of d.walls) if (x < w && y < trees.height) trees.built[y * w + x] = BUILT_WALL;
     const [dx, dy] = d.door;
     if (isBuilt(d, stage) && dx < w && dy < trees.height) trees.built[dy * w + dx] = BUILT_DOOR;

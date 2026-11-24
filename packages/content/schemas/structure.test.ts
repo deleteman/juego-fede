@@ -30,6 +30,11 @@ describe('structure', () => {
     expect(result.error?.issues[0]?.path).toEqual(['tiles']);
   });
 
+  it('falla en trunk cuando no es un booleano', () => {
+    const result = structureSchema.safeParse({ ...(example as object), trunk: 1 });
+    expect(result.error?.issues[0]?.path).toEqual(['trunk']);
+  });
+
   it('falla en over cuando no deja ninguna fila de base', () => {
     const result = structureSchema.safeParse({ ...(example as object), over: 2 });
     expect(result.error?.issues[0]?.path).toEqual(['over']);

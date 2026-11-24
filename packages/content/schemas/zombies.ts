@@ -27,8 +27,17 @@ const gritonSchema = z
   .strictObject({
     loudness: z.number().positive().describe('Volumen del grito (mismo campo de sonido que el silbido)'),
     cooldownTicks: z.int().positive().describe('Ticks mínimos entre dos gritos del mismo Gritón'),
+    smell: z
+      .number()
+      .min(0)
+      .max(1)
+      .describe(
+        'Olor del jugador en su celda a partir del cual el Gritón lo rastrea (el Errante, con `errante.smell`)',
+      ),
   })
-  .describe('Gritón: se mueve y percibe como un Errante, pero al ver al jugador grita');
+  .describe(
+    'Gritón: se mueve y percibe como un Errante, salvo que rastrea un olor más débil, y al ver al jugador grita',
+  );
 
 const hordeSchema = z
   .strictObject({

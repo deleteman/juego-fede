@@ -134,6 +134,7 @@ describe('processing', () => {
     give(run, 'sunflower', 4);
     run.step(1, process('press', 'press-oil'));
     const loaded = deserialize(serialize(run.world));
+    if (loaded.ok) createCtx(loaded.world, run.ctx.content); // como al cargar: rehace lo sólido de los solares
     expect(loaded.ok && loaded.world).toEqual(run.world);
     expect(run.world.processing.count).toBe(1);
   });

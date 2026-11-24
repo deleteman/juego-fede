@@ -1,8 +1,9 @@
 // Jugador scripteado "farmer": trabaja una parcela fija junto al buhonero, vende la mochila y duerme junto a la puerta de casa.
-// Lee el mundo como el jugador lee la pantalla; solo actúa con comandos. Si lo agarran, forcejea; nunca pelea. Sin azar: los últimos `restDays` de cada `restEvery` días no sale.
+// Lee el mundo como el jugador lee la pantalla; solo actúa con comandos y rodea lo sólido (route.ts). Si lo agarran, forcejea; nunca pelea. Sin azar: los últimos `restDays` de cada `restEvery` días no sale.
 // Sin estado propio: cada comando sale de (tick, mundo), así que sigue igual tras guardar y cargar.
 import type { Command, SimContent, World } from '../../packages/sim/src/index';
 import { cropsInSeason, isNightAt } from '../../packages/sim/src/index';
+import { router } from './route';
 import type { Script } from './scripted-player';
 
 /** Parcela de 4×3 junto al buhonero (6, 4), toda de tierra labrable en el mapa de la granja. */
@@ -88,6 +89,7 @@ export function farmer(content: SimContent, options: FarmerOptions): Script {
   const bedAt: Target = { x: home.bed[0], y: home.bed[1] };
   const carriedId = carriedStore.id;
   const vendorAt: Target = { x: vendor.position[0], y: vendor.position[1] };
+  const route = router(content);
   const maxYield = Math.max(...Object.values(content.crops).map((c) => c.yield));
 
   const tiles: number[] = [];
@@ -97,8 +99,12 @@ export function farmer(content: SimContent, options: FarmerOptions): Script {
   const stopped = (world: Readonly<World>): boolean => world.player.intentX === 0 && world.player.intentY === 0;
   const stop = (world: Readonly<World>): Command | null =>
     stopped(world) ? null : { type: 'setMoveIntent', dx: 0, dy: 0 };
-  const go = (world: Readonly<World>, t: Target): Command | null =>
-    Math.hypot(t.x - world.player.x, t.y - world.player.y) <= ARRIVE ? stop(world) : walkTo(world, t, speed);
+  /** Camina hacia `t` rodeando lo sólido (route.ts); llegado, frena. */
+  const go = (world: Readonly<World>, t: Target): Command | null => {
+    if (Math.hypot(t.x - world.player.x, t.y - world.player.y) <= ARRIVE) return stop(world);
+    const [x, y] = route(world, t.x, t.y);
+    return walkTo(world, { x, y }, speed);
+  };
   /** Ya parado junto al objetivo (si no, el comando es caminar o frenar). */
   const at = (world: Readonly<World>, t: Target): boolean =>
     stopped(world) && Math.hypot(t.x - world.player.x, t.y - world.player.y) <= ARRIVE;

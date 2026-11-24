@@ -15,6 +15,12 @@ describe('zombies', () => {
     ]);
   });
 
+  it('falla en griton.smell cuando pasa de 1', () => {
+    const ex = example as { griton: object };
+    const bad = { ...ex, griton: { ...ex.griton, smell: 2 } };
+    expect(zombiesSchema.safeParse(bad).error?.issues[0]?.path).toEqual(['griton', 'smell']);
+  });
+
   it('falla en horde.minAgents cuando una horda sería un solo zombie', () => {
     const bad = { ...(example as { horde: object }), horde: { minAgents: 1 } };
     expect(zombiesSchema.safeParse(bad).error?.issues[0]?.path).toEqual(['horde', 'minAgents']);

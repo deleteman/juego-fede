@@ -7,5 +7,6 @@
     "hits": 3,
     "item": "firewood",
     "qty": 2
-  }
+  },
+  "trunk": true
 }

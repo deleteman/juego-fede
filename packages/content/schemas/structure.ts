@@ -30,6 +30,12 @@ export const structureSchema = z
       })
       .optional()
       .describe('Solo árboles (y obligatorio en ellos): cómo se tala con el hacha'),
+    trunk: z
+      .boolean()
+      .default(false)
+      .describe(
+        'true = su base choca con el jugador y los zombies hasta que se tala (tronco); false = se atraviesa (arbusto)',
+      ),
   })
   .refine((s) => s.over < s.tiles.length, { path: ['over'], message: 'tiene que quedar al menos una fila de base' })
   .refine((s) => (s.kind === 'tree') === (s.fell !== undefined), {

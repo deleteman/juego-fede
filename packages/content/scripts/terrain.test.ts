@@ -16,9 +16,16 @@ const order = ['gravel', 'loam'];
 const farm = { defaultSoil: 'loam', shadeRadius: 1 } as FarmConfig;
 /** Árbol alto: copa 48 sobre tronco 49. Muro de una casa: 60 (tejado 70 encima). */
 const structures: Record<string, Structure> = {
-  tree: { id: 'tree', kind: 'tree', tiles: [[48], [49]], over: 1, fell: { hits: 4, item: 'firewood', qty: 3 } },
-  bush: { id: 'bush', kind: 'tree', tiles: [[51]], over: 0, fell: { hits: 2, item: 'firewood', qty: 1 } },
-  house: { id: 'house', kind: 'building', tiles: [[70], [60]], over: 1 },
+  tree: {
+    id: 'tree',
+    kind: 'tree',
+    tiles: [[48], [49]],
+    over: 1,
+    trunk: true,
+    fell: { hits: 4, item: 'firewood', qty: 3 },
+  },
+  bush: { id: 'bush', kind: 'tree', tiles: [[51]], over: 0, trunk: false, fell: { hits: 2, item: 'firewood', qty: 1 } },
+  house: { id: 'house', kind: 'building', tiles: [[70], [60]], over: 1, trunk: false },
 };
 
 /** Mapa 5×1: gid = índice + 1. */

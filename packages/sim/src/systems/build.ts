@@ -5,8 +5,9 @@
 import type { Command } from '../core/commands';
 import type { TickCtx } from '../tick';
 import { emitSound, markLightDirty } from '../world/fields';
-import { BUILT_WALL, isBuilt, siteAtTile, siteDef, stampWalls, wallsUp, type SiteDef } from '../world/sites';
+import { isBuilt, siteAtTile, siteDef, stampWalls, wallsUp, type SiteDef } from '../world/sites';
 import { NO_TILE, unitsOf } from '../world/storage';
+import { SOLID_ZOMBIES, treeLayers } from '../world/trees';
 import type { World } from '../world/world';
 import { takeUnits } from './storage-ops';
 import { storageTables } from './storage-tables';
@@ -63,56 +64,57 @@ export function applyBuild(world: World, ctx: TickCtx, cmd: Extract<Command, { t
     id = closed
       ? ctx.emit({ type: SITE_EVENTS.built, actors: [k, stage, 0, i], cause: null })
       : ctx.emit({ type: SITE_EVENTS.stage, actors: [k, stage, raised ? 1 : 0, i], cause: null });
-    if (raised || closed) {
-      stampWalls(sites, world.trees, content);
-      markLightDirty(world.fields);
-      clearWalls(world, def);
-    }
+    // Cada etapa cambia lo que choca (muñones que se recogen, muros, muebles); los muros también la luz.
+    stampWalls(sites, world.trees, content);
+    if (raised || closed) markLightDirty(world.fields);
+    clearWalls(world, ctx, def);
   }
   if (def.hitNoise > 0) emitSound(world.fields, content.fields.sound, cmd.x + 0.5, cmd.y + 0.5, def.hitNoise, id);
 }
 
-/** Radio máximo (tiles) en que se busca una casilla libre para quien queda dentro de un muro al alzarse. */
+/** Radio máximo (tiles) en que se busca una casilla libre para quien queda dentro de algo sólido al alzarse. */
 const CLEAR_RADIUS = 4;
 const CLEAR_OUT = { x: 0, y: 0 };
 
 /**
- * Al alzarse los muros, quien estaba de pie sobre una de sus casillas (el jugador o un zombie) sale a la casilla
+ * Al terminar una etapa, quien estaba de pie sobre una casilla que ahora choca (muro, mueble) (el jugador o un zombie) sale a la casilla
  * libre más cercana, mejor fuera de la casa que dentro: un muro de tres filas no deja salir a pie. Al cerrarse la
  * puerta (solar en pie), el zombie que estaba en ella sale igual; el jugador la abre y se queda. Lo explica el
  * `site.stage` o `site.built` de esa etapa.
  */
-function clearWalls(world: World, def: SiteDef): void {
+function clearWalls(world: World, ctx: TickCtx, def: SiteDef): void {
+  const solid = treeLayers(world.trees, ctx.content).solid;
   const p = world.player;
-  if (freeTileFor(world, def, p.x, p.y, true, CLEAR_OUT)) {
+  if (freeTileFor(world, solid, def, p.x, p.y, true, CLEAR_OUT)) {
     p.x = CLEAR_OUT.x;
     p.y = CLEAR_OUT.y;
   }
   const t = world.zombies.agents;
   for (let i = 0; i < t.count; i++) {
-    if (!freeTileFor(world, def, t.x[i] ?? 0, t.y[i] ?? 0, false, CLEAR_OUT)) continue;
+    if (!freeTileFor(world, solid, def, t.x[i] ?? 0, t.y[i] ?? 0, false, CLEAR_OUT)) continue;
     t.x[i] = CLEAR_OUT.x;
     t.y[i] = CLEAR_OUT.y;
   }
 }
 
 /**
- * Si (x, y) cae en un muro (o en la puerta cerrada, salvo para el jugador, que la abre), deja en `out` el centro
- * de la casilla libre más cercana y devuelve true. La casilla libre nunca es muro ni puerta.
+ * Si (x, y) cae en algo sólido (o en la puerta cerrada, salvo para el jugador, que la abre), deja en `out` el
+ * centro de la casilla libre más cercana y devuelve true. La casilla libre no choca con nadie.
  */
 function freeTileFor(
   world: World,
+  solid: Uint8Array,
   def: SiteDef,
   x: number,
   y: number,
   opensDoor: boolean,
   out: { x: number; y: number },
 ): boolean {
-  const { width, height, built } = world.trees;
+  const { width, height } = world.trees;
   const fx = Math.floor(x);
   const fy = Math.floor(y);
-  const here = built[fy * width + fx] ?? 0;
-  if (here === 0 || (opensDoor && here !== BUILT_WALL)) return false;
+  const here = solid[fy * width + fx] ?? 0;
+  if (here === 0 || (opensDoor && here === SOLID_ZOMBIES)) return false;
   const [ix, iy, iw, ih] = def.interior;
   let best = -1;
   let bestScore = Infinity;
@@ -120,7 +122,7 @@ function freeTileFor(
     for (let dx = -CLEAR_RADIUS; dx <= CLEAR_RADIUS; dx++) {
       const tx = fx + dx;
       const ty = fy + dy;
-      if (tx < 0 || ty < 0 || tx >= width || ty >= height || built[ty * width + tx] !== 0) continue;
+      if (tx < 0 || ty < 0 || tx >= width || ty >= height || solid[ty * width + tx] !== 0) continue;
       const inside = tx >= ix && ty >= iy && tx < ix + iw && ty < iy + ih;
       // Fuera gana a dentro con la misma distancia o hasta dos casillas más lejos.
       const score = dx * dx + dy * dy + (inside ? 8 : 0);

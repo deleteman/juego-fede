@@ -23,6 +23,12 @@ export const siteSchema = z
       .array(tileXY)
       .min(1)
       .describe('Tiles (x, y) que se vuelven muro al alzar los muros: cortan vista y sonido'),
+    solids: z
+      .array(z.array(tileXY))
+      .describe(
+        'Casillas (x, y) que chocan en cada etapa: [0] ruina, [k] tras terminar k etapas (muñones, rocas, ' +
+          'muebles). Generadas desde render.json con `pnpm sites:solids`; nunca a mano',
+      ),
     door: tileXY.describe('Tile (x, y) de la puerta: dentro de la huella y no es muro; por ahí se entra'),
     interior: z
       .tuple([z.int().nonnegative(), z.int().nonnegative(), z.int().min(1).max(16), z.int().min(1).max(16)])
@@ -42,6 +48,10 @@ export const siteSchema = z
   .refine((s) => s.stages.some((st) => st.id === s.wallsAfter), {
     path: ['wallsAfter'],
     message: 'no es una etapa del solar',
+  })
+  .refine((s) => s.solids.length === s.stages.length + 1, {
+    path: ['solids'],
+    message: 'una lista por etapa más la ruina',
   })
   .describe('Solar fijo de una estructura que se levanta en partida (data/sites/<id>.json); ver ADR 0004');
 

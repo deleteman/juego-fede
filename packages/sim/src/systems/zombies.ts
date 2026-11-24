@@ -10,7 +10,7 @@ import { queryNear, rebuildSpatialHash } from '../core/spatial-hash';
 import type { TickCtx } from '../tick';
 import { cellOf, fieldScratch } from '../world/fields';
 import { NO_EVENT, type World } from '../world/world';
-import { ZSTATE, zombieScratch } from '../world/zombies';
+import { ZKIND, ZSTATE, zombieScratch } from '../world/zombies';
 import { loudestFrom } from './fields-query';
 import { isNight } from './rest';
 import { gradientStep, pulseCause, seedZombies } from './zombies-sense';
@@ -46,6 +46,7 @@ export function updateZombies(world: World, ctx: TickCtx): void {
   const ptx = Math.floor(p.x) | 0;
   const pty = Math.floor(p.y) | 0;
   const arrive2 = e.arriveTiles * e.arriveTiles;
+  const gritonNose = content.zombies.griton.smell;
   const heard = s.heard;
   heard.fill(0);
   let smelled = 0;
@@ -95,7 +96,11 @@ export function updateZombies(world: World, ctx: TickCtx): void {
     const mx = (t.memX[i] ?? 0) - x;
     const my = (t.memY[i] ?? 0) - y;
     const arrived = state !== ZSTATE.drift && mx * mx + my * my <= arrive2;
-    if (!calm && (state === ZSTATE.drift || arrived) && (f.smell[cellOf(f, x, y)] ?? 0) >= e.smell) {
+    // El Gritón rastrea un olor más débil que el Errante: tarde o temprano da con la granja y la ve. Se compara dos
+    // veces en vez de elegir el umbral con un ternario: elegir entre dos doubles de content los encaja.
+    const scent = f.smell[cellOf(f, x, y)] ?? 0;
+    const smells = t.kind[i] === ZKIND.griton ? scent >= gritonNose : scent >= e.smell;
+    if (!calm && (state === ZSTATE.drift || arrived) && smells) {
       gradientStep(f.smell, f, t, i, s.step);
       t.memX[i] = s.step[0] ?? x;
       t.memY[i] = s.step[1] ?? y;
@@ -147,12 +152,12 @@ export function causeRef(eventId: number): number {
 const TURN_STEPS = 1024;
 
 /**
- * Velocidad según el estado e integración; los bordes del mapa, los muros alzados y la puerta cerrada de los
- * solares rebotan (los árboles no). El muro del tile donde ya está no lo retiene, como al jugador.
+ * Velocidad según el estado e integración; los bordes del mapa y todo lo sólido (muros, muñones, muebles, troncos
+ * en pie y la puerta cerrada) rebotan; los arbustos no. Lo sólido del tile donde ya está no lo retiene, como al jugador.
  */
 function moveZombies(world: World, ctx: TickCtx): void {
   const t = world.zombies.agents;
-  const built = world.trees.built;
+  const solid = treeLayers(world.trees, ctx.content).solid;
   const f = world.fields;
   const e = ctx.content.zombies.errante;
   const { width, height } = ctx.content.terrain;
@@ -168,6 +173,9 @@ function moveZombies(world: World, ctx: TickCtx): void {
     if (state >= ZSTATE.stunned) continue; // inmovilizado: no se mueve
     let vx = t.vx[i] ?? 0;
     let vy = t.vy[i] ?? 0;
+    // La del tick anterior: si venía resbalando, sigue hacia el mismo lado (si no, oscilaría junto al tronco).
+    const pvx = vx;
+    const pvy = vy;
     let wander = state === ZSTATE.drift;
     if (!wander) {
       const mx = (t.memX[i] ?? 0) - x;
@@ -212,19 +220,46 @@ function moveZombies(world: World, ctx: TickCtx): void {
       vy = -vy;
       ny = y;
     }
-    // Muros: cada eje por separado, con índices enteros (sin doubles sueltos en el bucle por agente).
+    // Sólidos: cada eje por separado, con índices enteros (sin doubles sueltos en el bucle por agente). Quien
+    // merodea rebota; quien va a algo (investiga o persigue) resbala: el eje que choca pasa su velocidad al otro,
+    // hacia donde se movía el tick anterior (si no, hacia donde va; si iba recto, a un lado fijo por agente). Si el
+    // resbale también choca (una esquina), guarda el sentido contrario y el tick siguiente prueba el otro lado: así
+    // rodea el tronco, el muñón o la casa sin pathfinding.
     const fx = Math.floor(x);
     const fy = Math.floor(y);
+    const speed = Math.sqrt(vx * vx + vy * vy);
+    let slidY = false;
     const tx = Math.floor(nx);
-    if (tx !== fx && built[fy * width + tx] !== 0) {
-      vx = -vx;
+    if (tx !== fx && solid[fy * width + tx] !== 0) {
       nx = x;
+      if (wander) {
+        vx = -vx;
+      } else {
+        const side = pvy !== 0 ? pvy : vy;
+        vy = (side > 0 || (side === 0 && (i & 1) === 0) ? 1 : -1) * speed; // signo entero: sin elegir doubles
+        vx = 0;
+        ny = y + vy;
+        if (ny < 0 || ny >= height) ny = y;
+        slidY = true;
+      }
     }
     const ty = Math.floor(ny);
     const cx = Math.floor(nx);
-    if ((ty !== fy || cx !== fx) && built[ty * width + cx] !== 0) {
-      vy = -vy;
+    if ((ty !== fy || cx !== fx) && solid[ty * width + cx] !== 0) {
       ny = y;
+      if (wander || slidY) {
+        vy = -vy;
+      } else {
+        const side = pvx !== 0 ? pvx : vx;
+        vx = (side > 0 || (side === 0 && (i & 1) === 0) ? 1 : -1) * speed;
+        vy = 0;
+        nx = x + vx;
+        const sx = Math.floor(nx);
+        if (nx < 0 || nx >= width || (sx !== fx && solid[fy * width + sx] !== 0)) {
+          nx = x;
+          vx = -vx;
+        }
+      }
     }
     t.x[i] = nx;
     t.y[i] = ny;
