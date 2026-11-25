@@ -2,9 +2,9 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 2.7e2d Sólidos (8230e4e, dc93708, cd6af2f, 7a9dd95). Chocan muñones, rocas, tronco tirado, muebles y troncos vivos (arbustos no), contra la huella de su base (1/16 de tile) y no contra la casilla. Zombies que resbalan; gritón con olfato fino (`griton.smell` 0.01); render por los pies; no se golpea a través de un muro (`apartBySite`, sim y botón). Hordas en 30 días, seeds 1–10: 73–131, todos los invariantes en verde.
+**Hecho:** 2.7e2e Roce (f4bec2e). `render/brush-view.ts` + muelle puro `render/sway.ts`: arbustos y cultivos giran sobre su base (tope 0,14 rad), la copa se desplaza 1–2 px y su tronco la mitad. Solo render; velocidad = `latest − previous`. Antes, 2.7e2d Sólidos (7a9dd95 y anteriores).
 
-**Siguiente:** 2.7e2e Roce (línea del plan): arbustos, copas y cultivos se mecen al paso del jugador; solo render, desde posición y velocidad del snapshot. Después 2.7e3 (ventana y humo, chimenea en (2,2)) y 2.7f.
+**Siguiente:** 2.7e3 Huella del hogar (línea del plan): refugiado, ventana encendida con `addLight` (los zombies la ven) y humo de chimenea en (2,2) que deja olor y viaja con el viento. Después 2.7f.
 
 **Decisiones vigentes:**
 - 2.7 se parte en entregas a–f; la casilla del plan se marca al cerrar la 2.7f.
@@ -26,4 +26,5 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 - La cocina usa el sprite de Tiny Town; la mesa del pack lleva frascos de alquimia. Detalles de sombra de la fachada (2.7e2c).
 - La casa es de madera, pero el fuego no la quema (fire-tables no conoce los solares).
 - Baseline de bench vieja (avisos de +40 % a +4.000 %): regrabarla.
+- Roce: solo el jugador (los zombies no mecen nada); las sombras no se inclinan con el objeto; si se hacha una copa mientras se mece, se ve doble ~0,3 s.
 - Siguen de antes: labrado sin surcos; petardo sin mecha; un zombie en llamas que agarra no quema; nadie deposita esporas.

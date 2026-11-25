@@ -37,4 +37,5 @@ paths:
 - Rompe las piezas de pixel art en escalones de bloque de 2–6 px, con el contorno gris del propio tile y sin píxeles sueltos. (ruina 2.7e2b)
 - Ordena por Y con la última fila opaca del dibujo (`opaqueBottom`), nunca con el borde inferior del tile. (rocas y tronco 2.7e2c)
 - Agrupa las piezas de un objeto por pack, capa y fila de base, nunca solo por contigüidad vertical. (cama 2.7e2c)
+- Mueve como una sola pieza lo que ocupa varias casillas (copa y tronco a la vez, la base a medias); nunca una fila suelta que parta el contorno. (roce 2.7e2e)
 - Dibuja a cada agente con los pies en su posición de la sim (x·16, y·16); nunca como índice de casilla con + TILE/2. (desfase 2.7e2d)
