@@ -24,6 +24,14 @@ export type TreeView = {
   /** Sacude el árbol cuya base es `tile` (un hachazo que aguanta). */
   shake(tile: number): void;
   update(deltaMs: number): void;
+  /** Sprite del arbusto (árbol sin tronco que choque) de base `tile`, o null; el roce lo inclina (brush-view.ts). */
+  bush(tile: number): Phaser.GameObjects.Image | null;
+  /** Tile de copa en pie en (x, y) (capa occlusion, sobre un árbol), o null. */
+  canopy(x: number, y: number): Phaser.Tilemaps.Tile | null;
+  /** Sprite del tronco bajo la copa (x, y), o null: se mueve con ella para que el contorno no se parta. */
+  canopyTrunk(x: number, y: number): Phaser.GameObjects.Image | null;
+  /** Frame de la hoja combinada que pinta un tile de copa. */
+  canopyFrame(t: Phaser.Tilemaps.Tile): number;
 };
 
 export function createTreeView(
@@ -48,6 +56,17 @@ export function createTreeView(
       .image(t.x * TILE + TILE / 2, t.y * TILE + TILE / 2, SHEET_KEY, frame)
       .setDepth(ySortFrame(t.y * TILE, frame));
   });
+  // Arbustos (sin trunkBox: se atraviesan) y casillas de copa (las `over` filas sobre cada base).
+  const isBush = new Uint8Array(removed.length);
+  // Base del árbol de cada casilla de copa, o −1.
+  const canopyBase = new Int32Array(removed.length).fill(-1);
+  for (let i = 0; i < removed.length; i++) {
+    const k = CONTENT.terrain.tree[i] ?? 0;
+    const s = k === 0 ? undefined : CONTENT.structures[CONTENT.treeOrder[k - 1] ?? ''];
+    if (s === undefined) continue;
+    if (s.trunkBox === undefined) isBush[i] = 1;
+    for (let r = 1; r <= s.over && i - r * width >= 0; r++) canopyBase[i - r * width] = i;
+  }
   // Copia de la copa que tiembla, sobre occlusion; sus tiles se ocultan mientras. El tronco tiembla él mismo.
   const sprites: Phaser.GameObjects.Sprite[] = [];
   const hidden: (Phaser.Tilemaps.Tile | null)[] = new Array<Phaser.Tilemaps.Tile | null>(MAX_ROWS + 1).fill(null);
@@ -73,6 +92,17 @@ export function createTreeView(
   };
 
   return {
+    bush: (tile) => (isBush[tile] === 1 && removed[tile] !== 1 ? (trunks[tile] ?? null) : null),
+    canopy(x, y) {
+      const i = y * width + x;
+      if (x < 0 || x >= width || y < 0 || (canopyBase[i] ?? -1) < 0) return null;
+      return layers.occlusion?.getTileAt(x, y) ?? null;
+    },
+    canopyTrunk(x, y) {
+      const b = x < 0 || x >= width || y < 0 ? -1 : (canopyBase[y * width + x] ?? -1);
+      return b < 0 || removed[b] === 1 ? null : (trunks[b] ?? null);
+    },
+    canopyFrame: (t) => offset + t.index - firstgid,
     onSnapshot(frame) {
       let changed = false;
       for (let i = 0; i < removed.length; i++) {

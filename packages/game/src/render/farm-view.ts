@@ -18,7 +18,11 @@ const NODE_TINT = 0xd0a0ff;
 /** Casilla ardiendo: la ceniza teñida de brasa. */
 const EMBER_TINT = 0xff7a3a;
 
-export type FarmView = { update(frame: Readonly<SnapshotFrame>): void };
+export type FarmView = {
+  update(frame: Readonly<SnapshotFrame>): void;
+  /** Tile de cultivo en (x, y), o null; el roce lo copia y lo inclina (brush-view.ts). */
+  crop(x: number, y: number): Phaser.Tilemaps.Tile | null;
+};
 
 /**
  * Tilemap en blanco, alineado con el de Tiled: un mapa de Tiled no admite tilesets que no estén en su JSON,
@@ -48,6 +52,7 @@ export function createFarmView(scene: Phaser.Scene, content: Content, depth: num
   const drawnSoil = new Int32Array(width * height).fill(-2);
 
   return {
+    crop: (x, y) => (x < 0 || x >= width || y < 0 || y >= height ? null : crops.getTileAt(x, y)),
     update(frame) {
       for (let i = 0; i < width * height; i++) {
         const crop = frame.farmCrop[i] ?? 0;

@@ -3,6 +3,7 @@ import * as Phaser from 'phaser';
 import { SCENES, TILE, type App } from '../app';
 import { createRenderFrame } from '../bridge/client';
 import { createAgentsView, type AgentsView } from '../render/agents-view';
+import { createBrushView, type BrushView } from '../render/brush-view';
 import { createFarmView, type FarmView } from '../render/farm-view';
 import { createFieldsOverlay, type FieldsOverlay } from '../render/fields-overlay';
 import { createHouseView, type HouseView } from '../render/house-view';
@@ -42,6 +43,7 @@ export class WorldScene extends Phaser.Scene {
   private playerFx!: PlayerFx;
   private projectiles!: ProjectileFx;
   private trees!: TreeView;
+  private brush!: BrushView;
   private house!: HouseView;
   private fields!: FieldsOverlay;
   /** Posición del jugador sin efectos (px); playerFx le suma temblor, empujón y cojera. */
@@ -81,6 +83,11 @@ export class WorldScene extends Phaser.Scene {
     const repaintShadows = createShadows(this, map, pack, [this.placeBuildings(), this.house.casters], DEPTH.shadows);
     this.repaintShadows = repaintShadows;
     this.trees = createTreeView(this, map, { objects, occlusion }, repaintShadows);
+    // Sobre la capa de cultivos (crops + 0.05) y bajo la copa que tiembla con el hachazo (occlusion + 0.01).
+    this.brush = createBrushView(this, this.farm, this.trees, {
+      crops: DEPTH.crops + 0.051,
+      canopy: DEPTH.occlusion + 0.005,
+    });
     this.playerShadow = createSpriteShadow(this, frameOf(CONTENT.render.player), DEPTH.shadows);
     this.target = this.add.sprite(0, 0, SHEET_KEY, frameOf(CONTENT.render.ui.target)).setDepth(DEPTH.target);
     this.aimLine = this.add.graphics().setDepth(DEPTH.target);
@@ -183,6 +190,14 @@ export class WorldScene extends Phaser.Scene {
     this.projectiles.draw(latest.projectiles, this.frame.tick);
     this.fx.update(delta);
     this.trees.update(delta);
+    const prev = this.app.client.previous();
+    this.brush.update(
+      this.frame.playerX,
+      this.frame.playerY,
+      latest.playerX - prev.playerX,
+      latest.playerY - prev.playerY,
+      delta,
+    );
     this.house.update(delta);
     this.water.update(delta, this.frame.playerX, this.frame.playerY);
     this.drawTarget();
