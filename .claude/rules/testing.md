@@ -25,3 +25,6 @@ paths:
 - En los tests de `game`, comprueba que existen los archivos de `public/` con `import.meta.glob`; `game` no tiene tipos de node.
 - Coloca al jugador de las capturas de orden solapando el objeto, con los pies a ±2 px de su base; a una casilla no prueba nada. (capturas 2.7e2c)
 - Pasa a `page.evaluate` un string, no una función, en los scripts que corre `pnpm probe`: tsx mete `__name` y el navegador no lo conoce. (probe 2.7e2c)
+- Coloca al jugador de las capturas con un guardado inyectado en IndexedDB (`barbecho`/`saves`/`current`); nunca caminando con teclas. (capturas 2.7e2d)
+- Escribe como `.mts` los probes con `await` de nivel superior y carga Playwright con `createRequire` anclado en tests/smoke. (probe 2.7e2d)
+- Ante una subida de `bench:alloc`, compara primero el número de eventos; el literal de cada `emit` se atribuye a quien emite. (alloc 2.7e2d)

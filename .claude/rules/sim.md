@@ -23,3 +23,6 @@ paths:
 - Decide los umbrales comparando con el valor ya guardado en el `Float32Array`, no con el double recién calculado: así sim, snapshot y chapoteo coinciden. (charco en minDepth 2.5c1)
 - Al alzar algo sólido sobre casillas transitables, saca en ese mismo tick a la casilla libre más cercana a quien esté encima (jugador y agentes). (atrapados 2.7e2b)
 - Aplica cada colisión nueva del jugador a todos los agentes que se mueven, en el mismo cambio. (zombies 2.7e2b)
+- Pasa por `apartBySite` toda interacción entre el jugador y un agente (golpe, botón, agarrón nuevo); nada atraviesa un muro alzado. (golpe 2.7e2d)
+- Barre a pasos de 1/16 de tile cualquier movimiento más largo que la huella sólida más fina; un paso de 0,4 tiles salta huellas de 6 px. (túnel 2.7e2d)
+- Saca las ramas raras de un bucle por agente a una función aparte que lea y escriba un Float64Array de trabajo; un bucle grande pasa el presupuesto de inlining de V8 y el rng encaja sus uint32. (collide 2.7e2d)

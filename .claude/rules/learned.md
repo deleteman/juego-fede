@@ -26,3 +26,5 @@ Una línea por regla, imperativa: qué hacer la próxima vez, no qué pasó. Má
 - [2026-11-20] Haz que choque todo lo que se alza a la altura del jugador; lo que se puede pisar no debe tapar al que se mete dentro. (sólidos 2.7e2c)
 - [2026-11-20] Haz que lo pasable (plantas, cultivos) se mueva al rozarlo: cada cosa del mundo responde al jugador. (roce 2.7e2c)
 - [2026-11-20] En el scratchpad, escribe en carpetas nuevas en vez de borrar con `rm -rf`. (permiso denegado)
+- [2026-11-25] Mide con un probe el alcance real de un campo de la sim antes de proponerlo como solución. (olor del gritón)
+- [2026-11-25] Sustituye números o palabras en archivos con python; el `sed` de macOS no entiende `\b`. (goldens 2.7e2d)
