@@ -24,8 +24,13 @@ export type TreeView = {
   /** Sacude el árbol cuya base es `tile` (un hachazo que aguanta). */
   shake(tile: number): void;
   update(deltaMs: number): void;
-  /** Sprite del arbusto (árbol sin tronco que choque) de base `tile`, o null; el roce lo inclina (brush-view.ts). */
+  /**
+   * Sprite de lo que se dobla entero sobre su base en `tile`: un arbusto (sin tronco que choque) o un árbol chico
+   * (una casilla, sin copa encima). O null. El roce lo inclina (brush-view.ts).
+   */
   bush(tile: number): Phaser.GameObjects.Image | null;
+  /** Árbol chico en `tile`: su tronco choca, así que se roza también desde la casilla de abajo, al pasar por delante. */
+  rubFromBelow(tile: number): boolean;
   /** Tile de copa en pie en (x, y) (capa occlusion, sobre un árbol), o null. */
   canopy(x: number, y: number): Phaser.Tilemaps.Tile | null;
   /** Sprite del tronco bajo la copa (x, y), o null: se mueve con ella para que el contorno no se parta. */
@@ -56,7 +61,8 @@ export function createTreeView(
       .image(t.x * TILE + TILE / 2, t.y * TILE + TILE / 2, SHEET_KEY, frame)
       .setDepth(ySortFrame(t.y * TILE, frame));
   });
-  // Arbustos (sin trunkBox: se atraviesan) y casillas de copa (las `over` filas sobre cada base).
+  // Lo que se dobla entero: 1 arbusto (sin trunkBox: se atraviesa), 2 árbol chico (over 0: copa y tronco en una
+  // casilla). Y las casillas de copa (las `over` filas sobre cada base).
   const isBush = new Uint8Array(removed.length);
   // Base del árbol de cada casilla de copa, o −1.
   const canopyBase = new Int32Array(removed.length).fill(-1);
@@ -65,6 +71,7 @@ export function createTreeView(
     const s = k === 0 ? undefined : CONTENT.structures[CONTENT.treeOrder[k - 1] ?? ''];
     if (s === undefined) continue;
     if (s.trunkBox === undefined) isBush[i] = 1;
+    else if (s.over === 0) isBush[i] = 2;
     for (let r = 1; r <= s.over && i - r * width >= 0; r++) canopyBase[i - r * width] = i;
   }
   // Copia de la copa que tiembla, sobre occlusion; sus tiles se ocultan mientras. El tronco tiembla él mismo.
@@ -92,7 +99,8 @@ export function createTreeView(
   };
 
   return {
-    bush: (tile) => (isBush[tile] === 1 && removed[tile] !== 1 ? (trunks[tile] ?? null) : null),
+    bush: (tile) => ((isBush[tile] ?? 0) !== 0 && removed[tile] !== 1 ? (trunks[tile] ?? null) : null),
+    rubFromBelow: (tile) => isBush[tile] === 2 && removed[tile] !== 1,
     canopy(x, y) {
       const i = y * width + x;
       if (x < 0 || x >= width || y < 0 || (canopyBase[i] ?? -1) < 0) return null;

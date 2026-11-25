@@ -140,6 +140,8 @@ export function createBrushView(
         const i = ty * width + x;
         if (farm.crop(x, ty) !== null) touch(KIND_CROP, i);
         if (trees.bush(i) !== null) touch(KIND_BUSH, i);
+        // El árbol chico no deja meterse: se roza también con el cuerpo, desde la casilla de abajo.
+        if (ty > 0 && trees.rubFromBelow(i - width)) touch(KIND_BUSH, i - width);
         // El cuerpo ocupa la fila de los pies y la de encima: roza la copa bajo la que pasa.
         if (trees.canopy(x, ty) !== null) touch(KIND_CANOPY, i);
         if (ty > 0 && trees.canopy(x, ty - 1) !== null) touch(KIND_CANOPY, i - width);
