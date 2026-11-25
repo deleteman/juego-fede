@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ctxFor, runTicks, TEST_CONTENT, wanderScript, worldWith } from '../../tests/builders';
 import { hashWorld } from '../core/hash';
 import { tick } from '../tick';
-import { invalidateTreeLayers, treeAt } from '../world/trees';
+import { invalidateTreeLayers, treeAt, treeLayers } from '../world/trees';
 import { applyCommand, type World } from '../world/world';
 import { updateMovement } from './movement';
 
@@ -21,13 +21,19 @@ function treeTile(trunk: boolean): [number, number] {
 }
 
 /** Sube cuatro ticks desde justo debajo de la fila `y`; devuelve cuánto queda por debajo de ella (≥ 1 = no entró). */
+/** Huella [x0, y0, x1, y1] (1/16 de tile) de lo que choca en (x, y) en este mundo. */
+function boxOf(world: World, x: number, y: number): number[] {
+  const l = treeLayers(world.trees, C);
+  return [...l.box.slice((y * W + x) * 4, (y * W + x) * 4 + 4)];
+}
+
 function climbInto(world: World, y: number): number {
   for (let k = 0; k < 4; k++) stepWith(world, 0, -1);
   return world.player.y - y;
 }
 
 // Golden de movement solo, 1.000 ticks, seed 7, wanderScript. Si cambia, el commit explica por qué.
-const GOLDEN_MOVEMENT = 3712807639;
+const GOLDEN_MOVEMENT = 1539134454;
 
 function stepWith(world: World, dx: number, dy: number): void {
   applyCommand(world, { type: 'setMoveIntent', dx, dy });
@@ -48,15 +54,27 @@ describe('movement', () => {
     stepWith(world, 1, -1);
     const k = TEST_CONTENT.config.playerSpeed * Math.SQRT1_2;
     expect(world.player.x).toBeCloseTo(2.5 + k);
-    expect(world.player.y).toBe(9); // pegado al muro: llega al borde de su casilla y no lo pasa
+    expect(world.player.y).toBeCloseTo(9, 2); // pegado al muro: llega al borde de su casilla y no lo pasa
   });
 
-  it('llega hasta el borde de la casilla sólida cuando el paso la cruzaría', () => {
+  it('llega con el pie hasta el borde de la huella cuando el paso la cruzaría', () => {
     const [x, y] = treeTile(true);
-    const world = worldWith({ player: { x: x - 0.3, y: y + 0.5 } });
+    const probe = worldWith();
+    const [x0 = 0, y0 = 0, , y1 = 16] = boxOf(probe, x, y);
+    const hw = Math.round(C.config.footHalfWidth * 16) / 16; // los pies van en píxeles enteros
+    const world = worldWith({ player: { x: x - 0.3, y: y + (y0 + y1) / 32 } });
     stepWith(world, 1, 0);
-    expect(world.player.x).toBeLessThan(x);
-    expect(world.player.x).toBeGreaterThan(x - 0.01);
+    expect(world.player.x + hw).toBeLessThan(x + x0 / 16);
+    expect(world.player.x + hw).toBeCloseTo(x + x0 / 16, 2);
+  });
+
+  it('pasa al lado de un tronco por donde su huella no llega', () => {
+    const [x, y] = treeTile(true);
+    const [, , x1 = 16] = boxOf(worldWith(), x, y);
+    const hw = C.config.footHalfWidth;
+    // Por la franja de la derecha de su casilla, fuera de la huella: sube sin chocar.
+    const world = worldWith({ player: { x: x + x1 / 16 + hw + 0.02, y: y + 1.1 } });
+    expect(climbInto(world, y)).toBeLessThan(0);
   });
 
   it('sale de un muro que se alzó donde estaba', () => {
@@ -79,9 +97,10 @@ describe('movement', () => {
     // Una casilla sólida de la ruina con la de debajo libre.
     const ruin = HOUSE.solids[0] ?? [];
     const free = (x: number, y: number): boolean => !ruin.some(([a, b]) => a === x && b === y);
-    const [x, y] = ruin.find(([a, b]) => free(a, b + 1)) ?? [0, 0];
-    const world = worldWith({ player: { x: x + 0.5, y: y + 1.1 } });
-    expect(climbInto(world, y)).toBeGreaterThanOrEqual(1);
+    const [x, y, x0 = 0, , x1 = 16, y1 = 16] = ruin.find(([a, b]) => free(a, b + 1)) ?? [0, 0];
+    const world = worldWith({ player: { x: x + (x0 + x1) / 32, y: y + 1.1 } });
+    // Se para en el borde de abajo de la huella del muñón, no en el de su casilla.
+    expect(climbInto(world, y)).toBeCloseTo(y1 / 16, 2);
   });
 
   it('no atraviesa los muebles de la casa en pie', () => {
@@ -94,7 +113,9 @@ describe('movement', () => {
   it('no atraviesa el tronco de un árbol en pie', () => {
     const [x, y] = treeTile(true);
     const world = worldWith({ player: { x: x + 0.5, y: y + 1.1 } });
-    expect(climbInto(world, y)).toBeGreaterThanOrEqual(1);
+    const [, , , y1 = 16] = boxOf(world, x, y);
+    expect(climbInto(world, y)).toBeCloseTo(y1 / 16, 2); // pegado al pie del tronco
+    expect(y1).toBeLessThan(16); // la huella es más pequeña que la casilla
   });
 
   it('pasa por donde estaba el tronco cuando el árbol está talado', () => {

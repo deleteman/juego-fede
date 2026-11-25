@@ -12,7 +12,7 @@ import { COMBAT_EVENTS, COMBAT_REJECT, updateCombat } from './combat';
 import { loudestAt } from './fields-query';
 import { updateFields } from './fields';
 
-const GOLDEN_COMBAT = 2177693194;
+const GOLDEN_COMBAT = 2544455576;
 function weapon(id: string): Weapon {
   const w = TEST_CONTENT.weapons[id];
   if (w === undefined) throw new Error(`falta el arma ${id}`);
@@ -114,6 +114,20 @@ describe('combat', () => {
     for (let i = 0; i < 20; i++) step(run, null, SYSTEMS);
     expect(run.world.zombies.agents.x[0]).toBeCloseTo(11);
     expect(run.world.zombies.agents.state[0]).toBe(ZSTATE.down);
+  });
+
+  it('rechaza el golpe sin objetivo cuando el zombie está al otro lado del muro de la casa', () => {
+    const house = TEST_CONTENT.sites['house'];
+    if (house === undefined) throw new Error('falta la casa');
+    const [ix, iy, , ih] = house.interior;
+    const y = iy + ih - 1;
+    const run = setup([[ix + 0.5, y + 2.1]]);
+    run.world.player.x = ix + 0.5;
+    run.world.player.y = y + 0.9;
+    run.world.sites.stage[0] = house.stages.length;
+    run.ctx = createCtx(run.world, TEST_CONTENT);
+    step(run, attack('shovel', ix + 0.5, y + 2.1));
+    expect(of(run, COMBAT_EVENTS.rejected).map((e) => e.actors[0])).toEqual([COMBAT_REJECT.noTarget]);
   });
 
   it('golpea al zombie al alcance más cercano al punto apuntado', () => {

@@ -35,6 +35,11 @@ describe('structure', () => {
     expect(result.error?.issues[0]?.path).toEqual(['trunk']);
   });
 
+  it('falla en trunkBox cuando un tronco no trae su huella', () => {
+    const noBox = { ...(example as object), trunkBox: undefined };
+    expect(structureSchema.safeParse(noBox).error?.issues[0]?.path).toEqual(['trunkBox']);
+  });
+
   it('falla en over cuando no deja ninguna fila de base', () => {
     const result = structureSchema.safeParse({ ...(example as object), over: 2 });
     expect(result.error?.issues[0]?.path).toEqual(['over']);

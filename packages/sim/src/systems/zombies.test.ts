@@ -4,12 +4,13 @@ import { hashWorld } from '../core/hash';
 import { createCtx, SYSTEMS, tick, type SimContent, type TickCtx } from '../tick';
 import { addLight, createFields, depositSmell, depositSpores, emitSound } from '../world/fields';
 import { applyCommand, type World } from '../world/world';
+import { solidAtSub, SUB, treeLayers } from '../world/trees';
 import { ZKIND, ZSTATE } from '../world/zombies';
 import { WHISTLE_EVENTS } from './whistle';
 import { updateZombies, ZOMBIE_EVENTS } from './zombies';
 
 // Golden de 1.000 ticks: 300 errantes del contenido real, seed 7, silbido cada 250 ticks.
-const GOLDEN_ZOMBIES = 1099759660;
+const GOLDEN_ZOMBIES = 1629561197;
 /** Con ticksPerDay = 100 (TEST_CONTENT), el tick 50 es mediodía y el 0 medianoche. */
 const NOON = 50;
 const MIDNIGHT = 0;
@@ -75,7 +76,7 @@ describe('zombies', () => {
     }
   });
 
-  it('rodea el tronco de un árbol en pie cuando va hacia un ruido detrás de él: resbala y nunca lo pisa', () => {
+  it('rodea el tronco de un árbol en pie cuando va hacia un ruido detrás de él: resbala y nunca pisa su huella', () => {
     const W = TEST_CONTENT.terrain.width;
     const C = TEST_CONTENT;
     let trunk = -1;
@@ -93,7 +94,7 @@ describe('zombies', () => {
       step(run, 1);
       const x = world.zombies.agents.x[0] ?? 0;
       const y = world.zombies.agents.y[0] ?? 0;
-      expect(Math.floor(y) * W + Math.floor(x), `tick ${k}`).not.toBe(trunk);
+      expect(solidAtSub(treeLayers(world.trees, C), Math.floor(x * SUB), Math.floor(y * SUB)), `tick ${k}`).toBe(0);
       closest = Math.min(closest, Math.abs(y - (ty + 0.5)) + Math.abs(x - (tx + 0.5)));
     }
     expect(closest).toBeLessThan(1.2); // llegó a tocarlo: el ruido lo empujaba contra él

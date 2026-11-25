@@ -20,12 +20,17 @@ describe('site', () => {
   });
 
   it('falla en solids cuando no hay una lista por etapa más la ruina', () => {
-    const result = siteSchema.safeParse({ ...(example as object), solids: [[[1, 1]]] });
+    const result = siteSchema.safeParse({ ...(example as object), solids: [[[1, 1, 0, 0, 16, 16]]] });
     expect(result.error?.issues[0]?.path[0]).toBe('solids');
   });
 
   it('falla en solids cuando una casilla está mal tipada', () => {
-    const result = siteSchema.safeParse({ ...(example as object), solids: [[[1]], [], [], []] });
+    const result = siteSchema.safeParse({ ...(example as object), solids: [[[1, 1, 0, 0, 16]], [], [], []] });
+    expect(result.error?.issues[0]?.path[0]).toBe('solids');
+  });
+
+  it('falla en solids cuando una caja está vacía', () => {
+    const result = siteSchema.safeParse({ ...(example as object), solids: [[[1, 1, 8, 0, 8, 16]], [], [], []] });
     expect(result.error?.issues[0]?.path[0]).toBe('solids');
   });
 });

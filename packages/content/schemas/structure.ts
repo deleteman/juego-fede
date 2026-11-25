@@ -36,12 +36,19 @@ export const structureSchema = z
       .describe(
         'true = su base choca con el jugador y los zombies hasta que se tala (tronco); false = se atraviesa (arbusto)',
       ),
+    trunkBox: z
+      .tuple([z.int().min(0).max(16), z.int().min(0).max(16), z.int().min(0).max(16), z.int().min(0).max(16)])
+      .optional()
+      .describe(
+        'Huella del tronco en su casilla de base [x0, y0, x1, y1], en 1/16 de tile; la genera `pnpm sites:solids`',
+      ),
   })
   .refine((s) => s.over < s.tiles.length, { path: ['over'], message: 'tiene que quedar al menos una fila de base' })
   .refine((s) => (s.kind === 'tree') === (s.fell !== undefined), {
     path: ['fell'],
     message: 'los árboles llevan fell y el resto no',
   })
+  .refine((s) => !s.trunk || s.trunkBox !== undefined, { path: ['trunkBox'], message: 'un tronco lleva su huella' })
   .describe('Estructura de varios tiles (data/structures/<id>.json): árboles, casas; el mapa las estampa por capas');
 
 export type Structure = z.infer<typeof structureSchema>;

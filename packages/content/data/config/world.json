@@ -1,5 +1,6 @@
 {
   "playerSpeed": 0.4,
+  "footHalfWidth": 0.15,
   "ticksPerDay": 3600,
   "daysPerSeason": 14,
   "dawnHour": 6,

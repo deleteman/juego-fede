@@ -6,6 +6,7 @@ import type { Command } from '../core/commands';
 import type { TickCtx } from '../tick';
 import { removeAgent } from '../world/agents';
 import { emitSound } from '../world/fields';
+import { apartBySite } from '../world/sites';
 import type { World } from '../world/world';
 import { ZSTATE } from '../world/zombies';
 import { COMBAT_EVENTS, COMBAT_REJECT } from './combat';
@@ -18,17 +19,20 @@ export function reject(ctx: TickCtx, reason: number): void {
   ctx.emit({ type: COMBAT_EVENTS.rejected, actors: [reason], cause: null });
 }
 
-/** Fila del zombie al alcance del jugador más cercano a (ax, ay), o −1. */
-function targetRow(world: World, reach: number, ax: number, ay: number): number {
+/** Fila del zombie al alcance del jugador (y de su lado de los muros) más cercano a (ax, ay), o −1. */
+function targetRow(world: World, ctx: TickCtx, reach: number, ax: number, ay: number): number {
   const t = world.zombies.agents;
   const p = world.player;
   const reach2 = reach * reach;
+  const px = Math.floor(p.x);
+  const py = Math.floor(p.y);
   let best = -1;
   let bestD = Infinity;
   for (let i = 0; i < t.count; i++) {
     const x = t.x[i] ?? 0;
     const y = t.y[i] ?? 0;
     if ((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) > reach2) continue;
+    if (apartBySite(world.sites, ctx.content, px, py, Math.floor(x), Math.floor(y))) continue;
     const d = (x - ax) * (x - ax) + (y - ay) * (y - ay);
     if (d < bestD) {
       bestD = d;
@@ -50,7 +54,7 @@ export function applyAttack(world: World, ctx: TickCtx, cmd: Attack): void {
   if (p.stamina < weapon.staminaCost) return reject(ctx, COMBAT_REJECT.tired);
   const ax = Number.isFinite(cmd.x) ? cmd.x : p.x;
   const ay = Number.isFinite(cmd.y) ? cmd.y : p.y;
-  const i = targetRow(world, weapon.reachTiles, ax, ay);
+  const i = targetRow(world, ctx, weapon.reachTiles, ax, ay);
   if (i < 0) return reject(ctx, COMBAT_REJECT.noTarget);
 
   p.stamina -= weapon.staminaCost;

@@ -16,6 +16,8 @@ export type Trees = {
    * vista ni sonido). Derivado de sites, no se guarda; ver world/sites.ts y ADR 0004.
    */
   built: Uint8Array;
+  /** Caja de choque de cada casilla de `built` [x0, y0, x1, y1] en 1/16 de tile (4 por casilla); derivada. */
+  builtBox: Uint8Array;
 };
 
 /** Capas derivadas del terreno con los árboles talados quitados. */
@@ -28,6 +30,8 @@ export type TreeLayers = {
   readonly blocked: Uint8Array;
   /** Lo que choca: SOLID_ALL (muros, sólidos de la etapa, troncos en pie), SOLID_ZOMBIES (puerta cerrada) o 0. */
   readonly solid: Uint8Array;
+  /** Huella de lo que choca en cada casilla [x0, y0, x1, y1] en 1/16 de tile (4 por casilla): solo dentro choca. */
+  readonly box: Uint8Array;
   /** Sombra de los árboles en pie, en [0, 1]. */
   readonly shade: Float32Array;
   /** 1 − sombra · farm.shadeEvaporation: cuánto evapora cada tile respecto a pleno sol. */
@@ -39,8 +43,32 @@ export type TreeLayers = {
 export const SOLID_ALL = 1;
 export const SOLID_ZOMBIES = 2;
 
+/** 1/16 de tile: unidad de las cajas de choque. */
+export const SUB = 16;
+
 export function emptyTrees(width: number, height: number): Trees {
-  return { width, height, chopped: new Uint8Array(width * height), built: new Uint8Array(width * height) };
+  const n = width * height;
+  return { width, height, chopped: new Uint8Array(n), built: new Uint8Array(n), builtBox: new Uint8Array(n * 4) };
+}
+
+/**
+ * Lo que choca en el punto (sx, sy), en 1/16 de tile y enteros (sin doubles sueltos en bucles por agente): el valor
+ * de `solid` si el punto cae dentro de la huella de su casilla, o 0. Fuera del mapa no hay nada sólido.
+ */
+export function solidAtSub(l: TreeLayers, sx: number, sy: number): number {
+  if (sx < 0 || sy < 0) return 0;
+  const tx = (sx / SUB) | 0;
+  const ty = (sy / SUB) | 0;
+  if (tx >= l.width || ty >= l.height) return 0;
+  const i = ty * l.width + tx;
+  const v = l.solid[i] ?? 0;
+  if (v === 0) return 0;
+  const lx = sx - tx * SUB;
+  const ly = sy - ty * SUB;
+  const b = i * 4;
+  return lx >= (l.box[b] ?? 0) && ly >= (l.box[b + 1] ?? 0) && lx < (l.box[b + 2] ?? 0) && ly < (l.box[b + 3] ?? 0)
+    ? v
+    : 0;
 }
 
 export function createTrees(content: Pick<Content, 'terrain'>): Trees {
@@ -67,6 +95,7 @@ export function treeLayers(trees: Trees, content: TreeContent): TreeLayers {
     cleared: new Uint8Array(n),
     blocked: new Uint8Array(n),
     solid: new Uint8Array(n),
+    box: new Uint8Array(n * 4),
     shade: new Float32Array(n),
     evapFactor: new Float32Array(n),
     content,
@@ -76,7 +105,10 @@ export function treeLayers(trees: Trees, content: TreeContent): TreeLayers {
   for (let i = 0; i < n; i++) {
     const b = trees.built[i] ?? 0;
     layers.blocked[i] = (blocked[i] ?? 0) === 1 || b === 1 || b === 2 ? 1 : 0;
-    layers.solid[i] = b === 2 ? SOLID_ZOMBIES : b !== 0 || treeAt(content, i)?.trunk === true ? SOLID_ALL : 0;
+    const trunk = treeAt(content, i)?.trunkBox;
+    layers.solid[i] = b === 2 ? SOLID_ZOMBIES : b !== 0 || trunk !== undefined ? SOLID_ALL : 0;
+    // La huella: la del solar si hay algo alzado; si no, la del tronco.
+    for (let k = 0; k < 4; k++) layers.box[i * 4 + k] = b !== 0 ? (trees.builtBox[i * 4 + k] ?? 0) : (trunk?.[k] ?? 0);
     layers.shade[i] = shade[i] ?? 0;
     layers.evapFactor[i] = 1 - (shade[i] ?? 0) * k;
   }

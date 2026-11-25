@@ -2,6 +2,11 @@ import { z } from 'zod';
 import { entityId, textKey } from './common.ts';
 
 const tileXY = z.tuple([z.int().nonnegative(), z.int().nonnegative()]);
+const sub = z.int().min(0).max(16);
+/** Casilla sólida con su caja de choque dentro: [x, y, x0, y0, x1, y1], la caja en 1/16 de tile. */
+const solidCell = z
+  .tuple([z.int().nonnegative(), z.int().nonnegative(), sub, sub, sub, sub])
+  .refine(([, , x0, y0, x1, y1]) => x0 < x1 && y0 < y1, 'la caja no puede estar vacía');
 
 export const siteStageSchema = z
   .strictObject({
@@ -24,10 +29,11 @@ export const siteSchema = z
       .min(1)
       .describe('Tiles (x, y) que se vuelven muro al alzar los muros: cortan vista y sonido'),
     solids: z
-      .array(z.array(tileXY))
+      .array(z.array(solidCell))
       .describe(
-        'Casillas (x, y) que chocan en cada etapa: [0] ruina, [k] tras terminar k etapas (muñones, rocas, ' +
-          'muebles). Generadas desde render.json con `pnpm sites:solids`; nunca a mano',
+        'Lo que choca en cada etapa ([0] ruina, [k] tras terminar k etapas): [x, y, x0, y0, x1, y1] por casilla, con ' +
+          'la huella de la base del objeto (muñón, roca, mueble) en 1/16 de tile. Generadas desde los píxeles de ' +
+          'render.json con `pnpm sites:solids`; nunca a mano',
       ),
     door: tileXY.describe('Tile (x, y) de la puerta: dentro de la huella y no es muro; por ahí se entra'),
     interior: z

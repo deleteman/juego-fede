@@ -7,7 +7,7 @@ import { farmTables } from '../systems/farm-tables';
 import { fireTables } from '../systems/fire-tables';
 import { storageTables } from '../systems/storage-tables';
 import { verbBit, verbMask } from '../systems/tool-verbs';
-import { isBuilt, NO_SITE, shelterAt, siteAtTile, siteDef } from '../world/sites';
+import { apartBySite, isBuilt, NO_SITE, shelterAt, siteAtTile, siteDef } from '../world/sites';
 
 export const CONTEXT = {
   none: 0,
@@ -108,13 +108,19 @@ function carries(frame: Readonly<SnapshotFrame>, item: number): boolean {
 }
 
 /** true si algún zombie del frame está a `reach` tiles o menos del jugador. */
-function zombieWithin(frame: Readonly<SnapshotFrame>, reach: number): boolean {
+function zombieWithin(frame: Readonly<SnapshotFrame>, content: Content, reach: number): boolean {
   const a = frame.agents;
   const r2 = reach * reach;
+  const px = Math.floor(frame.playerX);
+  const py = Math.floor(frame.playerY);
   for (let i = 0; i < a.count; i++) {
-    const dx = (a.x[i] ?? 0) - frame.playerX;
-    const dy = (a.y[i] ?? 0) - frame.playerY;
-    if (dx * dx + dy * dy <= r2) return true;
+    const x = a.x[i] ?? 0;
+    const y = a.y[i] ?? 0;
+    const dx = x - frame.playerX;
+    const dy = y - frame.playerY;
+    // Al otro lado de un muro alzado no se le golpea (la sim lo rechazaría).
+    if (dx * dx + dy * dy <= r2 && !apartBySite(frame.sites, content, px, py, Math.floor(x), Math.floor(y)))
+      return true;
   }
   return false;
 }
@@ -167,7 +173,8 @@ export function contextAction(
   if ((frame.flags & SNAP_FLAG.sleeping) !== 0) return set(out, CONTEXT.none, -1, -1, null);
   if ((frame.playerFlags & PLAYER_FLAG.grabbed) !== 0) return set(out, CONTEXT.struggle, -1, -1, null);
   const w = content.weapons[tool];
-  if (w?.delivery === 'melee' && zombieWithin(frame, w.reachTiles)) return set(out, CONTEXT.attack, tx, ty, null);
+  if (w?.delivery === 'melee' && zombieWithin(frame, content, w.reachTiles))
+    return set(out, CONTEXT.attack, tx, ty, null);
   const { places } = tables(content);
   for (const p of places) if (p.x === tx && p.y === ty) return set(out, CONTEXT.open, tx, ty, p);
 

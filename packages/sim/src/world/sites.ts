@@ -1,7 +1,7 @@
 // Solares (ADR 0004): por solar de content (siteOrder) solo se guardan las etapas terminadas y el avance de la
 // etapa en curso. Los muros alzados se derivan de content + stage y se estampan en `trees.built`.
 import type { Content } from '@barbecho/content';
-import { invalidateTreeLayers, type Trees } from './trees';
+import { invalidateTreeLayers, SUB, type Trees } from './trees';
 
 type SiteContent = Pick<Content, 'sites' | 'siteOrder' | 'terrain'>;
 export type SiteDef = Content['sites'][string];
@@ -78,7 +78,7 @@ export function shelterAt(content: Pick<Content, 'sites' | 'siteOrder' | 'farm'>
  * Solar con los muros alzados en cuyo interior está el tile (tx, ty), o NO_SITE. Sin muros no hay «dentro»: la
  * ruina se ve desde fuera. El render lo usa para desvanecer el tejado y la fachada.
  */
-export function insideSite(s: Sites, content: SiteContent, tx: number, ty: number): number {
+export function insideSite(s: Pick<Sites, 'stage'>, content: SiteContent, tx: number, ty: number): number {
   for (let k = 0; k < s.stage.length; k++) {
     const d = siteDef(content, k);
     if (d === undefined || !wallsUp(d, s.stage[k] ?? 0)) continue;
@@ -86,6 +86,30 @@ export function insideSite(s: Sites, content: SiteContent, tx: number, ty: numbe
     if (tx >= ix && ty >= iy && tx < ix + iw && ty < iy + ih) return k;
   }
   return NO_SITE;
+}
+
+/**
+ * true si un muro alzado separa las casillas a y b: una está dentro de un solar con muros y la otra no. La puerta es
+ * umbral (no separa). Lo usan el golpe de la sim y el botón contextual, así nunca se ofrece un golpe que se rechaza.
+ */
+export function apartBySite(
+  s: Pick<Sites, 'stage'>,
+  content: SiteContent,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): boolean {
+  const a = insideSite(s, content, ax, ay);
+  const b = insideSite(s, content, bx, by);
+  if (a === b) return false;
+  for (let k = 0; k < content.siteOrder.length; k++) {
+    const d = siteDef(content, k);
+    if (d === undefined) continue;
+    const [dx, dy] = d.door;
+    if ((ax === dx && ay === dy) || (bx === dx && by === dy)) return false;
+  }
+  return true;
 }
 
 /**
@@ -102,18 +126,30 @@ export const BUILT_SOLID = 3;
  */
 export function stampWalls(s: Sites, trees: Trees, content: SiteContent): void {
   trees.built.fill(0);
+  trees.builtBox.fill(0);
   const w = trees.width;
+  const full = (i: number): void => trees.builtBox.set([0, 0, SUB, SUB], i * 4); // muro y puerta: la casilla entera
   for (let k = 0; k < s.stage.length; k++) {
     const d = siteDef(content, k);
     const stage = s.stage[k] ?? 0;
     if (d === undefined) continue;
-    for (const [x, y] of d.solids[Math.min(stage, d.solids.length - 1)] ?? []) {
-      if (x < w && y < trees.height) trees.built[y * w + x] = BUILT_SOLID;
+    for (const [x, y, x0, y0, x1, y1] of d.solids[Math.min(stage, d.solids.length - 1)] ?? []) {
+      if (x >= w || y >= trees.height) continue;
+      const i = y * w + x;
+      trees.built[i] = BUILT_SOLID;
+      trees.builtBox.set([x0, y0, x1, y1], i * 4);
     }
     if (!wallsUp(d, stage)) continue;
-    for (const [x, y] of d.walls) if (x < w && y < trees.height) trees.built[y * w + x] = BUILT_WALL;
+    for (const [x, y] of d.walls) {
+      if (x >= w || y >= trees.height) continue;
+      trees.built[y * w + x] = BUILT_WALL;
+      full(y * w + x);
+    }
     const [dx, dy] = d.door;
-    if (isBuilt(d, stage) && dx < w && dy < trees.height) trees.built[dy * w + dx] = BUILT_DOOR;
+    if (isBuilt(d, stage) && dx < w && dy < trees.height) {
+      trees.built[dy * w + dx] = BUILT_DOOR;
+      full(dy * w + dx);
+    }
   }
   invalidateTreeLayers(trees);
 }

@@ -17,9 +17,10 @@ import { applyCommand, createCtx, createWorld, tick, ticksPerHour } from '@barbe
  * Con 50 días de 3.600 ticks a veces se medía farm sin optimizar del todo (bimodal, ~0,6 B/tick).
  * 360.000 y no 300.000: con seed 7 el primer nodo de micelio brota en el tick 334.801; si cae dentro de
  * la medida, la rama de zombies que sigue esporas se estrena ahí, V8 desoptimiza y se cuentan ~1,2 KB/hora
- * de código sin optimizar que no son sostenidos.
+ * de código sin optimizar que no son sostenidos. 720.000 desde 2.7e2d: el resbale de los zombies en una esquina
+ * (collide) es raro y con 360.000 se estrenaba dentro de la medida (~1 KB/hora; con 720.000, nada).
  */
-const WARMUP = 360_000;
+const WARMUP = 720_000;
 const MEASURED = 120_000;
 /** Bytes por muestra del perfilador: pequeño para no perder asignaciones sueltas. */
 const SAMPLING_INTERVAL = 32;

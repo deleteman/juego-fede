@@ -155,6 +155,16 @@ describe('contextAction', () => {
     expect(actionAt(world, WX, WY).kind).not.toBe(CONTEXT.build);
   });
 
+  it('no propone golpear a un zombie al otro lado del muro cuando el jugador está dentro de la casa', () => {
+    const [ix, iy, , ih] = HOUSE.interior;
+    const y = iy + ih - 1; // la fila de dentro pegada a la fachada
+    const world = worldWith({ tick: NOON, player: { x: ix + 0.5, y: y + 0.9 }, zombies: [[ix + 0.5, y + 2.1]] });
+    world.sites.stage[0] = HOUSE.stages.length;
+    expect(actionAt(world, ix, y, 'shovel').kind).not.toBe(CONTEXT.attack);
+    world.sites.stage[0] = 0; // en ruina no hay muro: sí
+    expect(actionAt(world, ix, y, 'shovel').kind).toBe(CONTEXT.attack);
+  });
+
   it('no propone nada mientras el jugador duerme', () => {
     const world = nextTo();
     world.player.sleeping = 1;

@@ -8,5 +8,6 @@
     "item": "firewood",
     "qty": 4
   },
-  "trunk": true
+  "trunk": true,
+  "trunkBox": [3, 9, 13, 15]
 }
