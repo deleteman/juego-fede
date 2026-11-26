@@ -10,10 +10,8 @@
       "Bash(node packages/tools/*)"
     ],
     "deny": [
-      "Read(./node_modules/**)",
       "Read(./**/node_modules/**)",
       "Read(./**/dist/**)",
-      "Read(./**/*.png)",
       "Read(./**/*.aseprite)",
       "Read(./**/*.ase)",
       "Read(./**/*.ogg)",

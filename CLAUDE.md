@@ -69,6 +69,6 @@ Reglas específicas por carpeta en `.claude/rules/` (se cargan solas al tocar es
 - Nada de `Math.random`, `Date`, `setTimeout`, DOM o Phaser en `packages/sim`. ESLint lo bloquea; no desactivar la regla.
 - No instalar dependencias ni cambiar versiones sin preguntar. No frameworks de DI, ni ECS externos, ni herencia para entidades.
 - No crear objetos en bucles de tick o de frame. No `any`. No `// eslint-disable` sin justificar en la misma línea.
-- No tocar `dist/`, bundles generados ni lockfiles a mano. No leer PNG, aseprite ni `node_modules`.
+- No tocar `dist/`, bundles generados ni lockfiles a mano. No leer aseprite ni `node_modules`.
 - No añadir misiones scripteadas ni estadísticas "+X %"; si el diseño lo pide, proponer el verbo equivalente y discutirlo.
 - No arreglar un test rojo cambiando el test, salvo que el test estuviera mal y se explique cuál era el error.
