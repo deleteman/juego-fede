@@ -22,6 +22,8 @@ export const ZOMBIE_EVENTS = {
   spawned: 'zombies.spawned',
   /** actors: [cuántos]; cause: el evento que hizo el ruido. */
   heard: 'zombies.heard',
+  /** actors: [cuántos]; cause: el ruido que los aparta de una horda ya avisada (p. ej. el `combat.landed` del petardo). */
+  diverted: 'zombies.diverted',
   smelled: 'zombies.smelled',
   sighted: 'zombies.sighted',
   herded: 'zombies.herded',
@@ -53,6 +55,8 @@ export function updateZombies(world: World, ctx: TickCtx): void {
   const gritonNose = content.zombies.griton.smell;
   const heard = s.heard;
   heard.fill(0);
+  const diverted = s.diverted;
+  diverted.fill(0);
   let smelled = 0;
   let sighted = 0;
   let herded = 0;
@@ -94,12 +98,17 @@ export function updateZombies(world: World, ctx: TickCtx): void {
     s.at[1] = y;
     if (!calm && f.soundCount > 0 && (loudestFrom(world, content, s.at, s.loud)[0] ?? 0) >= e.hearing) {
       const row = s.loud[1] ?? 0;
+      const was = t.memC[i] ?? 0;
+      const now = causeRef(f.soundCause[row] ?? NO_EVENT);
       t.memX[i] = f.soundX[row] ?? x;
       t.memY[i] = f.soundY[row] ?? y;
       t.memT[i] = tick;
-      t.memC[i] = causeRef(f.soundCause[row] ?? NO_EVENT);
+      t.memC[i] = now;
       t.state[i] = ZSTATE.investigate;
-      if (prev === ZSTATE.drift || prev === ZSTATE.herd) heard[row] = (heard[row] ?? 0) + 1;
+      // Iba con una horda ya avisada (horde.ts) y otro ruido se la lleva: la Crónica cuenta el desvío, no un «acude».
+      if (prev !== ZSTATE.drift && was !== 0 && was <= z.lastHorde && now !== was)
+        diverted[row] = (diverted[row] ?? 0) + 1;
+      else if (prev === ZSTATE.drift || prev === ZSTATE.herd) heard[row] = (heard[row] ?? 0) + 1;
       continue;
     }
     const state = t.state[i] ?? 0;
@@ -147,6 +156,8 @@ export function updateZombies(world: World, ctx: TickCtx): void {
   for (let row = 0; row < f.soundCount; row++) {
     const count = heard[row] ?? 0;
     if (count > 0) ctx.emit({ type: ZOMBIE_EVENTS.heard, actors: [count], cause: pulseCause(f, row) });
+    const away = diverted[row] ?? 0;
+    if (away > 0) ctx.emit({ type: ZOMBIE_EVENTS.diverted, actors: [away], cause: pulseCause(f, row) });
   }
   if (sighted > 0) ctx.emit({ type: ZOMBIE_EVENTS.sighted, actors: [sighted], cause: null });
   if (smelled > 0) ctx.emit({ type: ZOMBIE_EVENTS.smelled, actors: [smelled], cause: null });

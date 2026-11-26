@@ -24,6 +24,14 @@ Factor de tolerancia en `pnpm check`: 1.5× (evita rojos por ruido del portátil
 
 Regla: una métrica que empeora más de un 20 % entre hitos es un bug prioritario, aunque siga dentro de presupuesto.
 
+## Baselines de portátil
+
+`pnpm bench:baseline` la guarda en `.bench/last.json` (sin versionar). Se regraba al cerrar cada hito.
+
+| Fecha | Commit | Tick | Zombies | Campos | Granja | Snapshot | Rejilla | Agentes | Notas |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-26 | 2.8 | 0.645 ms | 0.350 ms | 0.045 ms | 0.047 ms | 0.034 ms | 0.090 ms | 8.6 µs | Sustituye a la de la fase 0 (tick casi vacío: avisos de +7000 %). alloc: lejos 181 B/hora, al alcance 309 B por evento |
+
 ## Mediciones en teléfono
 
 | Fecha | Commit | Dispositivo | Tick ms (p50 / p95) | Render ms | Draw calls | Memoria | Notas |

@@ -13,6 +13,7 @@ export const ZOMBIE_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
   [WHISTLE_EVENTS.whistled]: () => ({ key: 'chronicle.player.whistled', params: {} }),
   [ZOMBIE_EVENTS.spawned]: counted('chronicle.zombies.spawned'),
   [ZOMBIE_EVENTS.heard]: counted('chronicle.zombies.heard'),
+  [ZOMBIE_EVENTS.diverted]: counted('chronicle.zombies.diverted'),
   [ZOMBIE_EVENTS.smelled]: counted('chronicle.zombies.smelled'),
   [ZOMBIE_EVENTS.sighted]: counted('chronicle.zombies.sighted'),
   [ZOMBIE_EVENTS.lured]: counted('chronicle.zombies.lured'),

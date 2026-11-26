@@ -10,7 +10,7 @@ import { WHISTLE_EVENTS } from './whistle';
 import { updateZombies, ZOMBIE_EVENTS } from './zombies';
 
 // Golden de 1.000 ticks: 300 errantes del contenido real, seed 7, silbido cada 250 ticks.
-const GOLDEN_ZOMBIES = 434058854;
+const GOLDEN_ZOMBIES = 670174210;
 /** Con ticksPerDay = 100 (TEST_CONTENT), el tick 50 es mediodía y el 0 medianoche. */
 const NOON = 50;
 const MIDNIGHT = 0;
@@ -241,6 +241,37 @@ describe('zombies', () => {
     const t = run.world.zombies.agents;
     expect(a(run)).toBe(ZSTATE.investigate);
     expect([t.memX[0], t.memY[0]]).toEqual([30, 24]);
+  });
+
+  it('cuenta el desvío y no un «acude» cuando un ruido aparta a los de una horda ya avisada', () => {
+    const run = setup({
+      tick: MIDNIGHT,
+      zombies: [
+        [30, 30],
+        [31, 30],
+        [30, 31],
+      ],
+    });
+    const t = run.world.zombies.agents;
+    // Los dos primeros van con la horda avisada (memC 5 ≤ lastHorde); el tercero sigue un estímulo sin avisar.
+    for (let i = 0; i < 3; i++) {
+      t.state[i] = i === 1 ? ZSTATE.herd : ZSTATE.investigate;
+      t.memX[i] = 20;
+      t.memY[i] = 20;
+      t.memT[i] = MIDNIGHT;
+      t.memC[i] = i === 2 ? 7 : 5;
+    }
+    run.world.zombies.lastHorde = 5;
+    emitSound(run.world.fields, run.content.fields.sound, 34, 30, 2, 9);
+    const seen: { type: string; cause: number | null; actors: readonly number[] }[] = [];
+    for (let i = 0; i < 2; i++) {
+      tick(run.world, run.ctx);
+      seen.push(...run.ctx.events);
+    }
+    const of = (type: string) => seen.filter((e) => e.type === type);
+    expect(of(ZOMBIE_EVENTS.diverted).map((e) => [e.actors[0], e.cause])).toEqual([[2, 9]]);
+    expect(of(ZOMBIE_EVENTS.heard)).toEqual([]);
+    expect([t.memC[0], t.memC[1], t.memC[2]]).toEqual([10, 10, 10]);
   });
 
   it('siembra la población del contenido una sola vez y lejos del jugador', () => {

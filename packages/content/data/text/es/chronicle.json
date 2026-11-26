@@ -70,6 +70,8 @@
   "chronicle.zombies.spawned.other": "{count} errantes vagan por la región.",
   "chronicle.zombies.heard.one": "Un errante acude al ruido.",
   "chronicle.zombies.heard.other": "{count} errantes acuden al ruido.",
+  "chronicle.zombies.diverted.one": "Un errante deja la horda y va tras el ruido.",
+  "chronicle.zombies.diverted.other": "{count} errantes dejan la horda y van tras el ruido.",
   "chronicle.zombies.smelled.one": "Un errante sigue un rastro.",
   "chronicle.zombies.smelled.other": "{count} errantes siguen un rastro.",
   "chronicle.zombies.sighted.one": "Un errante te ha visto.",

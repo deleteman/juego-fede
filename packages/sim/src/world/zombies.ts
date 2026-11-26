@@ -43,6 +43,8 @@ export type ZombieScratch = {
   readonly near: Int32Array;
   /** Errantes que acudieron a cada pulso de sonido este tick (índice = fila del pulso). */
   readonly heard: Int32Array;
+  /** Miembros de una horda ya avisada que dejan su estímulo por cada pulso este tick (índice = fila del pulso). */
+  readonly diverted: Int32Array;
   /** Punto que se consulta (x, y): no se pasan doubles sueltos a funciones por agente. */
   readonly at: Float64Array;
   /** Salida de `loudestFrom`: nivel y fila del pulso. */
@@ -66,6 +68,7 @@ export function zombieScratch(t: AgentTable, content: Pick<Content, 'zombies' | 
     grid: createSpatialHash(width, height, content.zombies.gridCellTiles, t.capacity),
     near: new Int32Array(16),
     heard: new Int32Array(content.fields.sound.maxPulses),
+    diverted: new Int32Array(content.fields.sound.maxPulses),
     at: new Float64Array(2),
     loud: new Float64Array(2),
     step: new Float64Array(3),
