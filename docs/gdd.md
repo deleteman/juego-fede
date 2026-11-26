@@ -260,6 +260,18 @@ Cada componente hace una cosa y expone una señal; una trampa es un grafo. El mi
 
 **Interfaz móvil.** Colocación en rejilla, toque para conectar cables, señales visibles al activarse. Un modo de prueba de día para disparar la trampa a mano y verla funcionar antes de la noche.
 
+## Construcción y fabricación
+
+Sin muros no hay granja: la defensa de la noche empieza por cercar lo que cultivas. Pero construir no es un menú que escupe edificios; es trabajo en el sitio, con ruido y a la vista.
+
+**El banco de trabajo fabrica piezas.** Todo lo que lleva varias partes sale del banco: tablas y estacas de la leña, bisagras y clavos de la chatarra, y los componentes de trampa. Es una estación como la cocina o la prensa, con su menú de recetas a dos toques (acercarse y abrir, elegir); nada de rejilla de crafteo. Serrar y martillar hacen ruido: de noche, el banco atrae, así que dónde lo pones importa (dentro de la valla, lejos de la casa). Las recetas nuevas se aprenden como verbos (un plano encontrado en una ruina, ver cómo se arma algo con Mecánica), nunca como números.
+
+**Las estructuras se alzan en su sitio.** Casa, vallas, barricadas y porteras se levantan donde van, aportando piezas y martillando por etapas. Cada golpe suena donde estás y la obra se ve crecer. Mientras construyes estás expuesto, y eso forma parte de decidir cuándo hacerlo.
+
+**Vallas, barricadas y porteras.** Un tramo terminado choca con todo y corta la vista, pero deja pasar el sonido. La portera se coloca como un tramo más y el botón la abre y la cierra, con chirrido: cerrada, los zombies no pasan ni la abren; abierta, pasa todo el mundo, también ellos. Una horda que empuja marca y astilla la valla hasta tumbar un tramo, que se repara con el mismo verbo. Las vallas vivas (plantas con el rasgo Repelente) son la versión cozy y lenta de lo mismo.
+
+**Cuánto cuesta, siempre igual.** Un solo elemento muestra costes en todo el juego: el chip de coste, con el icono del material y cuánto tienes de lo que necesitas (🪵 3/6), en rojo si falta. Sale en las recetas de las estaciones (la fila se apaga si no alcanza); sobre el fantasma de una pieza mientras la colocas (al arrastrar un tramo largo, el total); y en el botón al levantar («Levantar · 🪵 2/6»). En el mundo, lo aportado se apila junto a la obra (un montón de tablas que crece) y la huella marcada con cuerda y estacas se completa por etapas: lo que falta se ve en el sitio, no solo en un menú.
+
 ## Facciones y alianzas
 
 Cinco facciones simuladas, cada una con necesidades, territorio, un líder con disidentes y una postura ante la infección. Se expanden o contraen según lo que consiguen, y como la granja del jugador es la mayor productora de la región, a quien le vende crece.
@@ -387,7 +399,7 @@ Cada tecnología desbloquea verbos, no números: un sensor nuevo, una cepa, una 
 
 **Bifurcaciones exclusivas.** Dos o tres decisiones cierran la otra opción para esa partida y dan rejugabilidad: cura contra simbiosis, armas de fuego artesanales contra electricidad, drones contra cría de lechuzas exploradoras.
 
-**Instalaciones.** Un banco de trabajo al principio; después un laboratorio, un invernadero de pruebas, un taller de radio. Cada instalación tiene huella (luz, ruido) y hay que decidir dónde ponerla.
+**Instalaciones.** Un banco de trabajo al principio (ver Construcción y fabricación); después un laboratorio, un invernadero de pruebas, un taller de radio. Cada instalación tiene huella (luz, ruido) y hay que decidir dónde ponerla.
 
 ## Habilidades por uso
 
@@ -464,6 +476,7 @@ Un día de juego cabe en una sesión de bus, se juega con un pulgar y nunca cast
 
 - **Orientación.** Horizontal, como Stardew.
 - **Controles.** Joystick virtual de un pulgar y un botón de acción contextual; swipe para esquivar; toques rápidos para el agarrón y para el minijuego de vínculo. Las trampas se colocan en rejilla y se cablean tocando.
+- **Costes.** Un único chip de coste (icono + tienes/necesitas) en menús, colocación y botón; nunca listas de texto.
 - **Sesión.** Un día son 8 a 12 minutos. Autopausa al salir de la app. Guardado al amanecer y guardado rápido al cerrar.
 - **Tiempo fuera.** El mundo solo avanza mientras se juega. Opcional: un resumen de "mientras no estabas" con cambios pequeños y nunca una pérdida.
 - **Legibilidad.** Pixel art con siluetas claras por tipo de zombie y por facción; capas del mapa que se activan una a una; la Crónica como texto grande.
@@ -487,6 +500,7 @@ Mundo sistémico más mundo grande es la combinación que más proyectos mata. L
 | Combate | Pala, hacha, tirachinas, petardos; derribo y remate; agarrón | Armas de fuego, ballesta, heridas por zona |
 | Humanos | Bandidos con moral, rendición, cobertura básica, asalto nocturno | Guerra entre facciones, cazarrecompensas, venganzas |
 | Trampas | Placa, cable, fotocélula, temporizador; foso, cuchilla, altavoz, aspersor de cal; cuerda y batería | Lógica, electricidad, ventilador, fuego |
+| Construcción | Banco de trabajo (tablas, estacas, bisagras, clavos); casa, vallas, barricadas y portera levantadas en el sitio; chip de coste | Muros de piedra, torres, instalaciones avanzadas |
 | Facciones | La Guardia y los Chatarreros simulados: economato, feria itinerante, vales | Comuna, Coro y Biblioteca; alianzas de nivel 3; sucesión |
 | Economía | Precios por stock, vales, tablón, un contrato, carretilla | Caravanas, información como mercancía, subastas |
 | Colonos | Dos colonos con oficio, necesidades y opinión | Reclutamiento amplio, vínculos externos |
