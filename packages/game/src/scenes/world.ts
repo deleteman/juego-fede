@@ -164,6 +164,8 @@ export class WorldScene extends Phaser.Scene {
       this.camAnchor.setPosition(this.playerX, this.playerY);
     }
     const latest = this.app.client.latest();
+    // La vista del frame anterior: cull.ts deja margen para el frame de retraso del seguimiento.
+    const view = this.cameras.main.worldView;
     if (latest.tick !== this.drawnTick) {
       this.drawnTick = latest.tick;
       this.farm.update(latest);
@@ -190,11 +192,12 @@ export class WorldScene extends Phaser.Scene {
     // Por la Y de los pies, sin temblor: con un zombie o un tronco en su misma fila, el jugador va delante.
     const depth = ySort(this.playerY + TILE / 2) + MOVER_BIAS;
     if (this.player.depth !== depth) this.player.setDepth(depth);
-    this.agents.update(this.app.client.previous(), latest, this.frame.alpha, this.frame.tick);
+    this.agents.update(this.app.client.previous(), latest, this.frame.alpha, this.frame.tick, view);
     this.combat.update(delta, this.frame.tick);
     this.projectiles.draw(latest.projectiles, this.frame.tick);
     this.fx.update(delta);
     this.trees.update(delta);
+    this.trees.cull(view);
     const prev = this.app.client.previous();
     this.brush.update(
       this.frame.playerX,

@@ -7,6 +7,7 @@ import { MAX_AGENT_VIEWS, type SnapshotFrame } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
 import { TILE } from '../app';
 import { agentLook, createAgentLook } from './agent-look';
+import { CULL_MARGIN_TILES, inView, type ViewRect } from './cull';
 import { ySort } from './depth';
 import { SHEET_KEY, frameOf } from './sheet';
 import { spriteShadowKey, SHADOW_ALPHA } from './shadows';
@@ -23,9 +24,17 @@ const FLAME_TICKS = 1;
 const FLAME_RISE = 6;
 /** Cabeza del gritón y llama, justo delante de su cuerpo: menos que un píxel de la franja de orden por Y. */
 const OVER_BODY = 1e-6;
+const MARGIN_PX = CULL_MARGIN_TILES * TILE;
 
 export type AgentsView = {
-  update(prev: Readonly<SnapshotFrame>, curr: Readonly<SnapshotFrame>, alpha: number, tick: number): void;
+  /** `view`: lo que cae fuera (con margen) se oculta y no se calcula. */
+  update(
+    prev: Readonly<SnapshotFrame>,
+    curr: Readonly<SnapshotFrame>,
+    alpha: number,
+    tick: number,
+    view: ViewRect,
+  ): void;
 };
 
 type Slot = {
@@ -70,7 +79,7 @@ export function createAgentsView(scene: Phaser.Scene, starsDepth: number, shadow
   let shown = 0;
 
   return {
-    update(prev, curr, alpha, tick) {
+    update(prev, curr, alpha, tick, view) {
       const n = curr.agents.count;
       stars.clear();
       for (let i = 0; i < n; i++) {
@@ -81,6 +90,10 @@ export function createAgentsView(scene: Phaser.Scene, starsDepth: number, shadow
         // izquierda y uno arriba.
         const x = Math.round(look.x * TILE - TILE / 2);
         const y = Math.round(look.y * TILE - TILE);
+        if (!inView(view, look.x * TILE, look.y * TILE, MARGIN_PX)) {
+          hide(s);
+          continue;
+        }
         const p = look.down ? 1 : 0;
         if (posture[i] !== p) {
           posture[i] = p;
@@ -110,14 +123,18 @@ export function createAgentsView(scene: Phaser.Scene, starsDepth: number, shadow
       for (let i = n; i < shown; i++) {
         const s = slots[i];
         if (s === undefined) break;
-        s.body.setVisible(false);
-        s.head.setVisible(false);
-        s.flame.setVisible(false);
-        s.shadow.setVisible(false);
+        hide(s);
       }
       shown = n;
     },
   };
+}
+
+function hide(s: Slot): void {
+  s.body.setVisible(false);
+  s.head.setVisible(false);
+  s.flame.setVisible(false);
+  s.shadow.setVisible(false);
 }
 
 function drawStars(g: Phaser.GameObjects.Graphics, cx: number, cy: number, phase: number): void {

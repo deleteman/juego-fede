@@ -7,6 +7,7 @@ import { CONTENT } from '@barbecho/content';
 import { GROUND_FLAG, type SnapshotFrame } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
 import { TILE } from '../app';
+import { tileInChunks, viewChunks, type ViewRect } from './cull';
 import { ySortFrame } from './depth';
 import { packOffset, SHEET_KEY } from './sheet';
 
@@ -24,6 +25,8 @@ export type TreeView = {
   /** Sacude el árbol cuya base es `tile` (un hachazo que aguanta). */
   shake(tile: number): void;
   update(deltaMs: number): void;
+  /** Oculta los troncos que caen fuera de la vista (por trozos: solo trabaja al cambiar de trozo). */
+  cull(view: ViewRect): void;
   /**
    * Sprite de lo que se dobla entero sobre su base en `tile`: un arbusto (sin tronco que choque) o un árbol chico
    * (una casilla, sin copa encima). O null. El roce lo inclina (brush-view.ts).
@@ -82,6 +85,8 @@ export function createTreeView(
       .sprite(0, 0, SHEET_KEY, 0)
       .setDepth((layers.occlusion?.depth ?? 0) + 0.01)
       .setVisible(false);
+  // Trozos a la vista (cull.ts); arranca vacío para que el primer cull los recorra todos.
+  const range = new Int32Array([0, 0, -1, -1]);
   let left = 0;
   let shakeX = 0;
   let shaken: Phaser.GameObjects.Image | null = null;
@@ -126,6 +131,15 @@ export function createTreeView(
       if (!changed) return;
       stop();
       repaintShadows();
+    },
+    cull(view) {
+      if (!viewChunks(view, TILE, range)) return;
+      for (let i = 0; i < trunks.length; i++) {
+        const t = trunks[i];
+        if (t == null) continue;
+        const x = i % width;
+        t.setVisible(removed[i] !== 1 && tileInChunks(range, x, (i - x) / width));
+      }
     },
     shake(tile) {
       stop();
