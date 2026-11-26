@@ -209,6 +209,6 @@ export class WorldScene extends Phaser.Scene {
     this.drawTarget();
     this.weather.update(latest, delta);
     this.app.frameStats.push(delta, this.app.probe.renderMs);
-    this.app.perf.frame(delta, this.app.probe.renderMs, this.app.probe.drawCalls);
+    this.app.perf.frame(delta, this.app.probe);
   }
 }

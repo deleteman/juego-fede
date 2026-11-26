@@ -14,6 +14,17 @@ export type PerfMeta = {
   memoryMb: number | null;
 };
 
+/** Lo que la sonda de render deja de cada frame (render-probe.ts). */
+export type FrameProbe = {
+  renderMs: number;
+  drawCalls: number;
+  /** ms entre el PRE_RENDER y el RENDER de cada escena; el resto del frame es renderMs − ambas. */
+  worldMs: number;
+  uiMs: number;
+  /** Llamadas a texImage2D / texSubImage2D: texturas que se suben a la GPU en el frame. */
+  uploads: number;
+};
+
 export type PerfRecorder = {
   readonly durationMs: number;
   start(now: number): void;
@@ -21,7 +32,7 @@ export type PerfRecorder = {
   recording(now: number): boolean;
   /** Segundos que quedan (redondeado hacia arriba); 0 si no graba. */
   remaining(now: number): number;
-  frame(frameMs: number, renderMs: number, drawCalls: number): void;
+  frame(frameMs: number, probe: Readonly<FrameProbe>): void;
   /** Una muestra por mensaje `stats` del worker (media y máximo del último segundo). */
   tick(avgMs: number, maxMs: number): void;
   report(meta: PerfMeta): string;
@@ -36,6 +47,10 @@ function pct(values: Float64Array, n: number, p: number): number {
 export function createPerfRecorder(durationMs = 60_000): PerfRecorder {
   const frameMs = new Float64Array(MAX_FRAMES);
   const renderMs = new Float64Array(MAX_FRAMES);
+  const worldMs = new Float64Array(MAX_FRAMES);
+  const uiMs = new Float64Array(MAX_FRAMES);
+  const restMs = new Float64Array(MAX_FRAMES);
+  const uploads = new Float64Array(MAX_FRAMES);
   const tickAvg = new Float64Array(MAX_TICKS);
   const tickMax = new Float64Array(MAX_TICKS);
   let frames = 0;
@@ -60,12 +75,16 @@ export function createPerfRecorder(durationMs = 60_000): PerfRecorder {
     remaining(now) {
       return active ? Math.max(0, Math.ceil((durationMs - (now - startedAt)) / 1000)) : 0;
     },
-    frame(f, r, d) {
+    frame(f, p) {
       if (!active || frames >= MAX_FRAMES) return;
       frameMs[frames] = f;
-      renderMs[frames] = r;
+      renderMs[frames] = p.renderMs;
+      worldMs[frames] = p.worldMs;
+      uiMs[frames] = p.uiMs;
+      restMs[frames] = Math.max(0, p.renderMs - p.worldMs - p.uiMs);
+      uploads[frames] = p.uploads;
       frames++;
-      if (d > drawMax) drawMax = d;
+      if (p.drawCalls > drawMax) drawMax = p.drawCalls;
     },
     tick(avg, max) {
       if (!active || ticks >= MAX_TICKS) return;
@@ -85,6 +104,10 @@ export function createPerfRecorder(durationMs = 60_000): PerfRecorder {
         `Barbecho · informe de rendimiento (${(durationMs / 1000).toFixed(0)} s, ${frames} frames, ${ticks} muestras de sim)`,
         `Tick: p50 de medias por segundo / p95 de máximos por segundo. Render: p95.`,
         `| ${meta.date} | ${meta.commit} | ${meta.device} | ${tick} | ${render} | ${drawMax} | ${mem} | ${notes} |`,
+        `Desglose del render (p50 / p95): World ${f2(pct(worldMs, frames, 0.5))} / ${f2(pct(worldMs, frames, 0.95))} ms · ` +
+          `UI ${f2(pct(uiMs, frames, 0.5))} / ${f2(pct(uiMs, frames, 0.95))} ms · ` +
+          `resto ${f2(pct(restMs, frames, 0.5))} / ${f2(pct(restMs, frames, 0.95))} ms · ` +
+          `subidas a GPU ${pct(uploads, frames, 0.5)} / ${pct(uploads, frames, 0.95)} por frame`,
       ].join('\n');
     },
   };

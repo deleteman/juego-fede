@@ -2,7 +2,7 @@
 import { CONTENT, createTranslator, resolveLocale } from '@barbecho/content';
 import { createDescriber } from '@barbecho/sim';
 import * as Phaser from 'phaser';
-import { BASE_HEIGHT, BASE_WIDTH, type App } from './app';
+import { BASE_HEIGHT, BASE_WIDTH, SCENES, type App } from './app';
 import { startSim } from './bridge/start';
 import { watchLifecycle } from './platform/lifecycle';
 import { platformSaveStore } from './platform/save-native';
@@ -101,7 +101,7 @@ const game = new Phaser.Game({
 });
 
 if (app.devTools) {
-  game.events.once(Phaser.Core.Events.READY, () => attachRenderProbe(game, app.probe));
+  game.events.once(Phaser.Core.Events.READY, () => attachRenderProbe(game, app.probe, SCENES.world, SCENES.ui));
   // Asa para los probes headless (cámara, draw calls); nunca en el APK de producción.
   (globalThis as { __barbecho?: unknown }).__barbecho = { game, app };
 }
