@@ -4,10 +4,10 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 
 **Hecho:** 2.7e3 Huella del hogar (2db755e). `systems/hearth.ts`: de noche, con el jugador dentro de la casa en pie, prende el hogar: luz en `window` (4,9) y olor en `chimney` (2,2), que el viento arrastra. Al salir quedan brasas 2 h (`hearth.embersHours`); se apaga antes si amanece. `zombies-hearth.ts`: el errante que ve la ventana (14 tiles, sin muros) acude y queda con memC = el hogar. Render en `render/fx/hearth-fx.ts`. Guardado v22, snapshot v15.
 
-**Siguiente:** 2.7f (línea del plan). Al cerrarla se marca la casilla de 2.7 en `docs/plan.md`.
+**Siguiente:** 2.8 Cierre en teléfono (línea del plan): `/perf` con baseline nueva (la vieja da avisos falsos) y medir en el APK que una horda se forma y la noche aguanta.
 
 **Decisiones vigentes:**
-- 2.7 se parte en entregas a–f; la casilla del plan se marca al cerrar la 2.7f.
+- La 2.7 quedó cerrada con la 2.7e3 (no había 2.7f); el refugio pobre con coste espera a los sistemas del cuerpo.
 - El hogar no gasta leña (decidido por Fernando en 2.7e3); prende solo al entrar, no al dormir fuera.
 - `windDir` es de dónde sopla, en la sim y en el render: `WIND_X` (particles.ts) y la lluvia ya siguen ese convenio.
 - La posición de la sim es el punto de los pies. El render dibuja el jugador en (x·16, y·16 − 8) y los zombies con origen arriba a la izquierda en (x·16 − 8, y·16 − 16). Sombra y orden por Y van en y·16.
