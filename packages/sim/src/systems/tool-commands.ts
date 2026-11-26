@@ -46,7 +46,7 @@ export function targetTile(world: World, ctx: TickCtx, cmd: ToolCommand): number
     return reject(TOOL_REJECT.outOfBounds);
   if (cmd.x >= w || cmd.y >= world.fire.height) return reject(TOOL_REJECT.outOfBounds);
   const p = world.player;
-  if (Math.hypot(p.x - cmd.x, p.y - cmd.y) > ctx.content.farm.reach) return reject(TOOL_REJECT.outOfReach);
+  if (Math.hypot(p.x - cmd.x - 0.5, p.y - cmd.y - 0.5) > ctx.content.farm.reach) return reject(TOOL_REJECT.outOfReach);
   return cmd.y * w + cmd.x;
 }
 

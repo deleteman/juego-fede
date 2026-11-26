@@ -32,7 +32,7 @@ const FELL = treeAt(C, BASE)?.fell ?? { hits: 0, item: '', qty: 0 };
 const chop = (tool = 'axe'): Command => ({ type: 'chop', x: BX, y: BY, tool });
 
 /** Aplica `cmds` en ticks sin sistemas, con el jugador junto al árbol; devuelve el mundo y los eventos. */
-function chopWith(cmds: readonly Command[], world: World = worldWith({ player: { x: BX - 1, y: BY } })) {
+function chopWith(cmds: readonly Command[], world: World = worldWith({ player: { x: BX - 0.5, y: BY + 0.5 } })) {
   const ctx = createCtx(world, C);
   const events = [];
   for (const cmd of cmds) {
@@ -44,7 +44,7 @@ function chopWith(cmds: readonly Command[], world: World = worldWith({ player: {
 }
 
 /** Golden de determinismo: cambia solo con intención (el commit explica por qué). */
-const GOLDEN = 3479338710;
+const GOLDEN = 22070767;
 
 const fellAll = (): Command[] => Array.from({ length: FELL.hits }, () => chop());
 
@@ -126,7 +126,7 @@ describe('chop', () => {
   it('da el mismo hash cuando el seed es 7 y pasan 1.000 ticks talando', () => {
     const script: Script = (t) => (t % 50 === 0 ? chop() : null);
     const run = (): number => {
-      const world = worldWith({ seed: 7, player: { x: BX - 1, y: BY } });
+      const world = worldWith({ seed: 7, player: { x: BX - 0.5, y: BY + 0.5 } });
       return hashWorld(runTicks(world, 1000, { script }));
     };
     expect(run()).toBe(run());

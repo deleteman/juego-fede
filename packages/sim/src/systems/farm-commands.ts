@@ -37,7 +37,7 @@ export function applyFarmCommand(world: World, ctx: TickCtx, cmd: FarmCommand): 
   if (cmd.x >= f.width || cmd.y >= f.height) return reject(REJECT.outOfBounds);
   const i = cmd.y * f.width + cmd.x;
   const p = world.player;
-  if (Math.hypot(p.x - cmd.x, p.y - cmd.y) > ctx.content.farm.reach) return reject(REJECT.outOfReach, i);
+  if (Math.hypot(p.x - cmd.x - 0.5, p.y - cmd.y - 0.5) > ctx.content.farm.reach) return reject(REJECT.outOfReach, i);
   const t = farmTables(ctx.content);
 
   switch (cmd.type) {

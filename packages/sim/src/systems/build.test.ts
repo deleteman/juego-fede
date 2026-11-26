@@ -166,7 +166,7 @@ describe('build', () => {
     expect(shovel.world.sites.progress[0]).toBe(0);
     // Primer tile a la derecha de la huella, con el jugador al lado.
     const east = HOUSE.origin[0] + HOUSE.size[0];
-    const outside = buildWith([build('hands', east, DY + 2)], worldAtDoor(WOOD_ALL, { x: east, y: DY + 1 }));
+    const outside = buildWith([build('hands', east, DY + 2)], worldAtDoor(WOOD_ALL, { x: east + 0.5, y: DY + 1.5 }));
     expect(outside.events[0]?.actors).toEqual([TOOL_REJECT.noSite]);
     const far = buildWith([build()], worldAtDoor(WOOD_ALL, { x: DX + 4, y: DY + 1 }));
     expect(far.events[0]?.actors).toEqual([TOOL_REJECT.outOfReach]);

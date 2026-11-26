@@ -180,14 +180,14 @@ describe('fire', () => {
   it('rechaza encender sin cerillas, donde no hay qué quemar, lo que ya arde y lo que queda lejos', () => {
     const run = setup(
       field(3, 1, (x) => (x === 2 ? GRAVEL : MEADOW)),
-      1,
-      0,
+      1.5,
+      0.5,
     );
     run.step({ type: 'ignite', x: 2, y: 0, tool: 'hands' });
     run.step({ type: 'ignite', x: 1, y: 0, tool: 'hands' });
     run.step({ type: 'ignite', x: 1, y: 0, tool: 'hands' });
-    run.world.player.x = 0;
-    run.world.player.y = 0;
+    run.world.player.x = 0.5;
+    run.world.player.y = 0.5;
     run.step({ type: 'ignite', x: 2, y: 0, tool: 'hands' });
     run.step({ type: 'ignite', x: 9, y: 0, tool: 'hands' });
     const rejects = run.events.filter((e) => e.type === TOOL_EVENTS.rejected).map((e) => e.actors[0]);

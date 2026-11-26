@@ -183,7 +183,8 @@ export function contextAction(
   const py = frame.playerY;
   const inside = tx >= 0 && ty >= 0 && tx < frame.width && ty < frame.height;
   const verbs = verbMask(content, tool);
-  const near = Math.hypot(px - tx, py - ty) <= reach;
+  // Al centro del tile (como farm-commands y tool-commands): el alcance es el mismo hacia los cuatro lados.
+  const near = Math.hypot(px - tx - 0.5, py - ty - 0.5) <= reach;
   // La huella de un solar no se labra ni se siembra: sin terminar se levanta (con las manos); en pie, nada.
   const site = inside ? siteAtTile(content, tx, ty) : NO_SITE;
   if (site !== NO_SITE && near && (verbs & BUILD) !== 0) {

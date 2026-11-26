@@ -18,8 +18,8 @@ function commandFor(verb: FarmVerb, tool: string): Command {
 /** Eventos del tick en que se aplica `cmd` sin ningún sistema: solo el comando. */
 function eventsOf(cmd: Command): { events: readonly SimEvent[]; tilled: number } {
   const world = createWorld(7, TEST_CONTENT);
-  world.player.x = 15; // fuera de la huella de la casa
-  world.player.y = 3;
+  world.player.x = 15.5; // fuera de la huella de la casa, en el centro de su tile
+  world.player.y = 3.5;
   const ctx = createCtx(world, TEST_CONTENT);
   applyCommand(world, cmd);
   tick(world, ctx, []);

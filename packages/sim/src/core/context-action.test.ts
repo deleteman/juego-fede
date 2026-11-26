@@ -43,7 +43,7 @@ const [WX, WY] = HOUSE.walls.find(([x, y]) => y === DY && x !== DX) ?? [0, 0];
 
 /** Mediodía: de madrugada, sin nada que hacer, la acción sería refugiarse. */
 const NOON = TEST_CONTENT.config.ticksPerDay / 2;
-const nextTo = (): World => worldWith({ tick: NOON, player: { x: TX - 1, y: TY } });
+const nextTo = (): World => worldWith({ tick: NOON, player: { x: TX - 0.5, y: TY + 0.5 } });
 
 describe('contextAction', () => {
   it('propone labrar un tile labrable al alcance cuando lleva la pala', () => {
@@ -139,7 +139,7 @@ describe('contextAction', () => {
   it('propone refugiarse de noche junto a la cama de la casa y nada lejos de ella', () => {
     const { ticksPerDay, duskHour } = TEST_CONTENT.config;
     const dusk = Math.round((duskHour / 24) * ticksPerDay);
-    const far = worldWith({ tick: dusk, player: { x: TX - 1, y: TY } });
+    const far = worldWith({ tick: dusk, player: { x: TX - 0.5, y: TY + 0.5 } });
     expect(actionAt(far, TX + 3, TY).kind).toBe(CONTEXT.none);
     expect(actionAt(far, TX, TY, 'shovel').kind).toBe(CONTEXT.till);
     const [BX, BY] = HOUSE.bed;
@@ -173,12 +173,16 @@ describe('contextAction', () => {
 
   it('propone golpear con un arma cuerpo a cuerpo cuando un zombie está a su alcance', () => {
     const reach = TEST_CONTENT.weapons['shovel']?.reachTiles ?? 0;
-    const world = worldWith({ tick: NOON, player: { x: TX - 1, y: TY }, zombies: [[TX - 1 + reach - 0.1, TY]] });
+    const world = worldWith({
+      tick: NOON,
+      player: { x: TX - 0.5, y: TY + 0.5 },
+      zombies: [[TX - 0.5 + reach - 0.1, TY + 0.5]],
+    });
     expect(actionAt(world, TX, TY, 'shovel')).toMatchObject({ kind: CONTEXT.attack, x: TX, y: TY });
     // A mano o con un arma a distancia no se golpea: lo que admita la herramienta (aquí, nada).
     expect(actionAt(world).kind).toBe(CONTEXT.none);
     expect(actionAt(world, TX, TY, 'slingshot').kind).toBe(CONTEXT.none);
-    world.zombies.agents.x[0] = TX - 1 + reach + 0.5;
+    world.zombies.agents.x[0] = TX - 0.5 + reach + 0.5;
     expect(actionAt(world, TX, TY, 'shovel').kind).toBe(CONTEXT.till);
   });
 
