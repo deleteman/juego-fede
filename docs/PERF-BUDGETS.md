@@ -39,6 +39,7 @@ Regla: una métrica que empeora más de un 20 % entre hitos es un bug prioritari
 | 2026-11-14 | b567eed | 24094RAD4G (Android 16) | 0.04 / 0.60 | 1.80 | 5 | 22 MB | Hito 0: solo jugador, sin agentes. fps p50 60 · frame p95 16.64 ms · 2402×1080. Tick: p50 de medias por segundo / p95 de máximos por segundo; render p95 |
 | 2026-11-26 | 26ab97b | 24094RAD4G (Android 16) | 1.17 / 6.00 | 11.70 | 32 | 42 MB | 2.8: noche con horda y petardo. fps p50 60 · frame p95 16.64 ms · 2402×1080. Render p95 por encima de 8 ms (sin dejar caer frames); causa sin medir |
 | 2026-11-26 | f1eb105 | 24094RAD4G (Android 16) | 1.51 / 11.90 | 11.60 | 40 | 45 MB | 2.8, noche con horda. Desglose p50/p95: World 7.40/9.20 · UI 0.90/1.40 · resto 1.00/1.20 ms · 0 subidas a GPU. Tick p95 y render p95 fuera de presupuesto |
+| 2026-11-26 | 44a360b | 24094RAD4G (Android 16) | 1.50 / 5.60 | 8.10 | 28 | 42 MB | 2.8, noche con horda, tras el descarte por cámara. Desglose p50/p95: World 5.60/6.40 · UI 0.90/1.10 · resto 0.30/1.10 ms · 0 subidas. World p95 −30 % (9.20 → 6.40) |
 
 ## Mediciones headless (Chromium + SwiftShader)
 
