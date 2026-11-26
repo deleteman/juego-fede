@@ -81,7 +81,7 @@ const app: App = {
   t,
   describe,
   feed,
-  target: { x: 0, y: 0, visible: false },
+  target: { x: 0, y: 0, visible: false, agent: false, fx: 0, fy: 1 },
   aim: { x: 0, y: 0, active: false },
   combat,
   fieldsOverlay: { mode: FIELD_MODE.off, max: 0 },

@@ -3,6 +3,7 @@ import * as Phaser from 'phaser';
 import { SCENES, TILE, type App } from '../app';
 import { createRenderFrame } from '../bridge/client';
 import { createAgentsView, type AgentsView } from '../render/agents-view';
+import { createAimMarker, type AimMarker } from '../render/aim-marker';
 import { createBrushView, type BrushView } from '../render/brush-view';
 import { createFarmView, type FarmView } from '../render/farm-view';
 import { createFieldsOverlay, type FieldsOverlay } from '../render/fields-overlay';
@@ -21,9 +22,6 @@ import { createSoilView, type SoilView } from '../render/soil-view';
 import { createWeatherView, type WeatherView } from '../render/weather-view';
 import { ASSETS } from './preload';
 
-/** Puntos de la línea de puntería: uno cada AIM_DOT px. */
-const AIM_DOT = 4;
-
 /** Dibuja el mundo a partir del snapshot interpolado. Sin reglas de juego. */
 export class WorldScene extends Phaser.Scene {
   private readonly frame = createRenderFrame();
@@ -31,8 +29,7 @@ export class WorldScene extends Phaser.Scene {
   private playerShadow!: Phaser.GameObjects.Image;
   /** Lo que sigue la cámara: el jugador sin temblor ni cojera, para que no tiemble la pantalla. */
   private camAnchor!: Phaser.GameObjects.Zone;
-  private target!: Phaser.GameObjects.Sprite;
-  private aimLine!: Phaser.GameObjects.Graphics;
+  private aimMarker!: AimMarker;
   private day = -1;
   private farm!: FarmView;
   private agents!: AgentsView;
@@ -93,8 +90,7 @@ export class WorldScene extends Phaser.Scene {
       canopy: DEPTH.occlusion + 0.005,
     });
     this.playerShadow = createSpriteShadow(this, frameOf(CONTENT.render.player), DEPTH.shadows);
-    this.target = this.add.sprite(0, 0, SHEET_KEY, frameOf(CONTENT.render.ui.target)).setDepth(DEPTH.target);
-    this.aimLine = this.add.graphics().setDepth(DEPTH.target);
+    this.aimMarker = createAimMarker(this, this.app, DEPTH.target);
 
     this.player = this.add.sprite(TILE / 2, TILE / 2, SHEET_KEY, frameOf(CONTENT.render.player));
     const cam = this.cameras.main;
@@ -121,25 +117,6 @@ export class WorldScene extends Phaser.Scene {
       placed.push({ frame: frameOf(ref), x, y });
     }
     return placed;
-  }
-
-  /** Marco del tile del botón, o, mientras se apunta, el punto de impacto y una línea de puntos hasta él. */
-  private drawTarget(): void {
-    const aim = this.app.aim;
-    const t = aim.active ? aim : this.app.target;
-    this.target
-      .setVisible(aim.active || this.app.target.visible)
-      .setPosition(t.x * TILE + TILE / 2, t.y * TILE + TILE / 2);
-    this.aimLine.clear();
-    if (!aim.active) return;
-    const x0 = this.playerX;
-    const y0 = this.playerY;
-    const dx = this.target.x - x0;
-    const dy = this.target.y - y0;
-    const dots = Math.floor(Math.hypot(dx, dy) / AIM_DOT);
-    this.aimLine.fillStyle(0xefe6d8, 0.7);
-    for (let k = 1; k < dots; k++)
-      this.aimLine.fillRect(Math.round(x0 + (dx * k) / dots), Math.round(y0 + (dy * k) / dots), 1, 1);
   }
 
   /** Día de juego en `<body data-day>` para el smoke; solo escribe en el DOM cuando cambia. */
@@ -209,7 +186,7 @@ export class WorldScene extends Phaser.Scene {
     this.house.update(delta);
     this.hearth.update(delta);
     this.water.update(delta, this.frame.playerX, this.frame.playerY);
-    this.drawTarget();
+    this.aimMarker.draw(this.playerX, this.playerY + TILE / 2, prev, latest, this.frame.alpha, delta);
     this.weather.update(latest, delta);
     this.app.frameStats.push(delta, this.app.probe.renderMs);
     this.app.perf.frame(delta, this.app.probe);

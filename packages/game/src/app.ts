@@ -26,8 +26,11 @@ export type App = {
   /** Texto de un evento para la Crónica del HUD. */
   readonly describe: Describe;
   readonly feed: Feed;
-  /** Tile al que apunta el botón contextual (en tiles); lo escribe la UI y lo dibuja World. */
-  readonly target: { x: number; y: number; visible: boolean };
+  /**
+   * A qué apunta el botón contextual; lo escribe la UI y lo dibuja World. (x, y) es un punto en tiles: el centro
+   * del tile enganchado o, con `agent`, los pies del zombie enganchado. (fx, fy) es hacia dónde mira el jugador.
+   */
+  readonly target: { x: number; y: number; visible: boolean; agent: boolean; fx: number; fy: number };
   /** Punto de impacto al apuntar un arma a distancia (en tiles, con decimales); lo escribe la UI y lo dibuja World. */
   readonly aim: { x: number; y: number; active: boolean };
   /** Eventos `combat.*` del worker pendientes de efecto; los vacía World (render/fx/combat-fx.ts). */

@@ -1,5 +1,5 @@
-// Hacia dónde mira el jugador (última dirección del joystick, en 8 direcciones) y el tile que tiene delante.
-// Sin Phaser: se testea solo. No decide qué se hace en ese tile; eso es `contextAction` de la sim.
+// Hacia dónde mira el jugador (última dirección del joystick, en 8 direcciones). Sin Phaser: se testea solo.
+// No decide a qué se apunta; eso es `aimTarget` de la sim.
 import type { Vec } from './stick';
 
 /** sin(22,5°): por debajo, el eje no cuenta y la dirección se queda en el eje dominante. */
@@ -14,11 +14,4 @@ export function updateFacing(intent: Readonly<Vec>, facing: Vec): Vec {
   facing.x = Math.abs(intent.x) / len > AXIS ? Math.sign(intent.x) : 0;
   facing.y = Math.abs(intent.y) / len > AXIS ? Math.sign(intent.y) : 0;
   return facing;
-}
-
-/** Tile delante del jugador: el suyo (posición redondeada, en tiles) más la dirección a la que mira. */
-export function targetTile(px: number, py: number, facing: Readonly<Vec>, out: Vec): Vec {
-  out.x = Math.round(px) + facing.x;
-  out.y = Math.round(py) + facing.y;
-  return out;
 }

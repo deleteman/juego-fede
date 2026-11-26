@@ -1,11 +1,12 @@
-// Botón contextual (y tecla E) y menús: mira el tile delante del jugador, pregunta a la sim qué toca y
+// Botón contextual (y tecla E) y menús: pregunta a la sim a qué se engancha el verbo según hacia dónde mira
+// el jugador (`aimTarget`, con el enganche del frame anterior) y
 // despacha el comando o abre el menú. Al caer la noche abre el menú del atardecer. Con un arma a distancia,
 // mantener el botón y arrastrar apunta (`app.aim`) y soltar lanza. Sin reglas de juego.
 import { CONTENT, HANDS } from '@barbecho/content';
-import { CONTEXT, contextAction, createContextAction, SNAP_FLAG, type ContextAction } from '@barbecho/sim';
+import { aimTarget, CONTEXT, createAimLock, createContextAction, SNAP_FLAG, type ContextAction } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
 import type { App } from '../app';
-import { targetTile, updateFacing } from '../input/facing';
+import { updateFacing } from '../input/facing';
 import { aimPoint } from '../input/gestures';
 import type { Vec } from '../input/stick';
 import { createAttackCue, CUE } from './attack-cue';
@@ -70,7 +71,7 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
   const handsIcon = weaponIcon(HANDS);
   const menu = createMenuView(scene);
   const facing: Vec = { x: 0, y: 1 };
-  const tile: Vec = { x: 0, y: 0 };
+  const lock = createAimLock();
   const action = createContextAction();
   let open: OpenMenu | null = null;
   let menuTick = -1;
@@ -208,19 +209,22 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
     update(intent) {
       const frame = app.client.latest();
       if (open === null) updateFacing(intent, facing);
-      targetTile(frame.playerX, frame.playerY, facing, tile);
-      contextAction(frame, CONTENT, tile.x, tile.y, action, chip.weapon);
+      aimTarget(frame, CONTENT, facing.x, facing.y, lock, action, chip.weapon);
 
       const target = app.target;
       const anywhere =
         action.kind === CONTEXT.none || action.kind === CONTEXT.sleep || action.kind === CONTEXT.struggle;
+      const agent = action.kind === CONTEXT.attack;
       target.visible = !anywhere;
-      target.x = action.x;
-      target.y = action.y;
+      target.agent = agent;
+      target.x = agent ? action.x : action.x + 0.5;
+      target.y = agent ? action.y : action.y + 0.5;
+      target.fx = facing.x;
+      target.fy = facing.y;
 
       // La etiqueta solo se reescribe cuando cambia lo que haría el botón o lo que se lee del tile.
       const placeId = action.place?.id ?? '';
-      const onFarm = action.place === null && !anywhere;
+      const onFarm = action.place === null && !anywhere && !agent;
       const ti = action.y * frame.width + action.x;
       const crop = onFarm ? (frame.farmCrop[ti] ?? 0) : 0;
       const flags = onFarm ? (frame.farmFlags[ti] ?? 0) : 0;

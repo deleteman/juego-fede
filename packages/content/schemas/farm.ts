@@ -25,6 +25,25 @@ export const farmSchema = z
       .max(4)
       .describe('Tiles alrededor de la base de un árbol (data/structures, kind tree) que reciben sombra'),
     reach: z.number().positive().max(4).describe('Distancia máxima en tiles del jugador al tile sobre el que actúa'),
+    aim: z
+      .strictObject({
+        coneDegrees: z
+          .number()
+          .min(0)
+          .max(90)
+          .describe('Medio ángulo del cono delante del jugador en el que el botón busca a qué engancharse'),
+        releaseDegrees: z
+          .number()
+          .min(0)
+          .max(180)
+          .describe('Giro (desde la mirada hasta el objetivo) a partir del cual se suelta el enganche'),
+        trackTiles: z
+          .number()
+          .positive()
+          .max(2)
+          .describe('Distancia máxima entre frames a la que se sigue al zombie enganchado (el snapshot no lleva ids)'),
+      })
+      .describe('Apuntado táctil del botón contextual: enganche a lo más cercano en la dirección en que mira'),
     tools: z
       .record(entityId, z.array(z.enum(FARM_VERBS)))
       .refine((t) => HANDS in t, `falta "${HANDS}"`)

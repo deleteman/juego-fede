@@ -2,6 +2,7 @@
   "defaultSoil": "meadow",
   "shadeRadius": 1,
   "reach": 1.5,
+  "aim": { "coneDegrees": 60, "releaseDegrees": 90, "trackTiles": 0.75 },
   "tools": {
     "hands": ["plant", "water", "harvest", "pickup", "lime", "ignite", "build"],
     "shovel": ["till"],
