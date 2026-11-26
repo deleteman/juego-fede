@@ -1,5 +1,5 @@
 // Marcador de a qué apunta el botón contextual (`app.target`) y del lanzamiento (`app.aim`), más la marca de
-// hacia dónde mira el jugador: un pip a sus pies. Al engancharse a algo nuevo, el marco late una vez. Con un
+// hacia dónde mira el jugador: una flechita a sus pies. Al engancharse a algo nuevo, el marco late una vez. Con un
 // zombie enganchado, el marco lo sigue con la misma interpolación que su sprite. Sin reglas de juego.
 import { CONTENT } from '@barbecho/content';
 import type { SnapshotFrame } from '@barbecho/sim';
@@ -12,10 +12,12 @@ const AIM_DOT = 4;
 /** Latido al cambiar de objetivo: escala inicial y ms hasta volver a 1. */
 const PULSE_SCALE = 1.5;
 const PULSE_MS = 180;
-/** Pip de la mirada: a cuántos px de los pies y de qué lado (px). */
-const PIP_DIST = 7;
+/** Flecha de la mirada: a cuántos px de los pies (separada de su contorno), tamaño de cada bloque y abertura (px). */
+const PIP_DIST = 10;
 const PIP_SIZE = 2;
-const PIP_COLOR = 0xefe6d8;
+const PIP_WING = 2;
+const PIP_COLOR = 0xffe9b0;
+const PIP_EDGE = 0x2a1e14;
 /** El marco sobre un zombie va a media altura de su cuerpo, no en los pies. */
 const AGENT_LIFT = TILE / 2;
 /** Distancia en tiles a la que se busca, en el snapshot, al zombie del punto enganchado. */
@@ -54,15 +56,29 @@ export function createAimMarker(scene: Phaser.Scene, app: App, depth: number): A
       const aim = app.aim;
       const t = app.target;
       line.clear();
-      // A dónde mira: siempre, también sin objetivo (el pip dice hacia dónde buscará el botón).
+      // A dónde mira: siempre, también sin objetivo (la flecha dice hacia dónde buscará el botón).
       const len = Math.hypot(t.fx, t.fy) || 1;
-      line.fillStyle(PIP_COLOR, 0.8);
-      line.fillRect(
-        Math.round(px + (t.fx / len) * PIP_DIST - PIP_SIZE / 2),
-        Math.round(py + (t.fy / len) * PIP_DIST - PIP_SIZE / 2),
-        PIP_SIZE,
-        PIP_SIZE,
-      );
+      // Una punta de flecha de tres bloques (la punta, delante; las alas, a los lados), con contorno oscuro de
+      // 1 px: un punto suelto se confunde con el contorno del pie o con una flor.
+      const ux = t.fx / len;
+      const uy = t.fy / len;
+      const cx = px + ux * PIP_DIST;
+      const cy = py + uy * PIP_DIST;
+      for (let pass = 0; pass < 2; pass++) {
+        const edge = pass === 0 ? 1 : 0;
+        line.fillStyle(pass === 0 ? PIP_EDGE : PIP_COLOR, pass === 0 ? 0.85 : 1);
+        for (let k = -1; k <= 1; k++) {
+          // k = 0: la punta, un ala por delante; k = ±1: las alas, a los lados.
+          const ax = cx + (k === 0 ? ux * PIP_WING : -uy * PIP_WING * k);
+          const ay = cy + (k === 0 ? uy * PIP_WING : ux * PIP_WING * k);
+          line.fillRect(
+            Math.round(ax - PIP_SIZE / 2) - edge,
+            Math.round(ay - PIP_SIZE / 2) - edge,
+            PIP_SIZE + 2 * edge,
+            PIP_SIZE + 2 * edge,
+          );
+        }
+      }
 
       if (aim.active) {
         marker
