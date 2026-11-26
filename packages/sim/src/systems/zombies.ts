@@ -14,7 +14,9 @@ import { ZKIND, ZSTATE, zombieScratch } from '../world/zombies';
 import { loudestFrom } from './fields-query';
 import { isNight } from './rest';
 import { gradientStep, pulseCause, seedZombies } from './zombies-sense';
-import { solidAtSub, SUB, treeLayers, type TreeLayers } from '../world/trees';
+import { litWindow, LURE, seesWindow } from './zombies-hearth';
+import { treeLayers } from '../world/trees';
+import { collide, MOVE } from './zombies-collide';
 
 export const ZOMBIE_EVENTS = {
   spawned: 'zombies.spawned',
@@ -23,6 +25,8 @@ export const ZOMBIE_EVENTS = {
   smelled: 'zombies.smelled',
   sighted: 'zombies.sighted',
   herded: 'zombies.herded',
+  /** actors: [cuántos]; cause: el `hearth.lit` de la ventana que vieron. */
+  lured: 'zombies.lured',
 } as const;
 
 export function updateZombies(world: World, ctx: TickCtx): void {
@@ -52,6 +56,8 @@ export function updateZombies(world: World, ctx: TickCtx): void {
   let smelled = 0;
   let sighted = 0;
   let herded = 0;
+  let lured = 0;
+  const lure = litWindow(world, ctx);
 
   // Sentidos y transiciones. Prioridad: ver > oír > oler > rebaño; la memoria caduca al final.
   // A las funciones solo se pasan filas, enteros y arrays: un double suelto se encaja en cada llamada.
@@ -80,6 +86,10 @@ export function updateZombies(world: World, ctx: TickCtx): void {
       continue;
     }
     if (prev === ZSTATE.chase) t.state[i] = ZSTATE.investigate; // lo perdió de vista: va a donde lo vio
+    if (lure === 1 && !calm && seesWindow(terrain, z, i, tick) === 1) {
+      if (prev === ZSTATE.drift || prev === ZSTATE.herd) lured++;
+      continue;
+    }
     s.at[0] = x;
     s.at[1] = y;
     if (!calm && f.soundCount > 0 && (loudestFrom(world, content, s.at, s.loud)[0] ?? 0) >= e.hearing) {
@@ -141,68 +151,12 @@ export function updateZombies(world: World, ctx: TickCtx): void {
   if (sighted > 0) ctx.emit({ type: ZOMBIE_EVENTS.sighted, actors: [sighted], cause: null });
   if (smelled > 0) ctx.emit({ type: ZOMBIE_EVENTS.smelled, actors: [smelled], cause: null });
   if (herded > 0) ctx.emit({ type: ZOMBIE_EVENTS.herded, actors: [herded], cause: null });
+  if (lured > 0) ctx.emit({ type: ZOMBIE_EVENTS.lured, actors: [lured], cause: (LURE[5] ?? 1) - 1 });
 }
 
 /** `memC` guarda id + 1 para que 0 (el valor de una fila nueva) signifique «sin causa». */
 export function causeRef(eventId: number): number {
   return eventId === NO_EVENT ? 0 : eventId + 1;
-}
-
-/** Movimiento en curso de un zombie: [x, y, nx, ny, vx, vy, pvx, pvy]; collide lee y deja nx, ny, vx, vy. */
-const MOVE = new Float64Array(8);
-
-/**
- * Sólidos: cada eje por separado, en enteros de 1/16 de tile (`| 0`), contra la huella de cada cosa y no contra la
- * casilla entera; si algo se alzó donde está, no lo retiene. Quien merodea rebota; quien va a algo (investiga o
- * persigue) resbala: el eje que choca pasa su velocidad al otro, hacia donde se movía el tick anterior (si no, hacia
- * donde va; si iba recto, a un lado fijo por agente). Si el resbale también choca (una esquina), guarda el sentido
- * contrario y el tick siguiente prueba el otro lado: así rodea el tronco, el muñón o la casa sin pathfinding.
- */
-function collide(layers: TreeLayers, i: number, wander: boolean, width: number, height: number): void {
-  const x = MOVE[0] ?? 0;
-  const y = MOVE[1] ?? 0;
-  let nx = MOVE[2] ?? 0;
-  let ny = MOVE[3] ?? 0;
-  let vx = MOVE[4] ?? 0;
-  let vy = MOVE[5] ?? 0;
-  const pvx = MOVE[6] ?? 0;
-  const pvy = MOVE[7] ?? 0;
-  const sy = (y * SUB) | 0;
-  if (solidAtSub(layers, (x * SUB) | 0, sy) !== 0) return;
-  const speed = Math.sqrt(vx * vx + vy * vy);
-  let slidY = false;
-  if (solidAtSub(layers, (nx * SUB) | 0, sy) !== 0) {
-    nx = x;
-    if (wander) {
-      vx = -vx;
-    } else {
-      const side = pvy !== 0 ? pvy : vy;
-      vy = (side > 0 || (side === 0 && (i & 1) === 0) ? 1 : -1) * speed; // signo entero: sin elegir doubles
-      vx = 0;
-      ny = y + vy;
-      if (ny < 0 || ny >= height) ny = y;
-      slidY = true;
-    }
-  }
-  if (solidAtSub(layers, (nx * SUB) | 0, (ny * SUB) | 0) !== 0) {
-    ny = y;
-    if (wander || slidY) {
-      vy = -vy;
-    } else {
-      const side = pvx !== 0 ? pvx : vx;
-      vx = (side > 0 || (side === 0 && (i & 1) === 0) ? 1 : -1) * speed;
-      vy = 0;
-      nx = x + vx;
-      if (nx < 0 || nx >= width || solidAtSub(layers, (nx * SUB) | 0, sy) !== 0) {
-        nx = x;
-        vx = -vx;
-      }
-    }
-  }
-  MOVE[2] = nx;
-  MOVE[3] = ny;
-  MOVE[4] = vx;
-  MOVE[5] = vy;
 }
 
 /** Resolución del giro aleatorio al derivar: pasos por lado. */

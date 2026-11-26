@@ -12,7 +12,7 @@ import { COMBAT_EVENTS, COMBAT_REJECT, updateCombat } from './combat';
 import { loudestAt } from './fields-query';
 import { updateFields } from './fields';
 
-const GOLDEN_COMBAT = 2544455576;
+const GOLDEN_COMBAT = 2769213943;
 function weapon(id: string): Weapon {
   const w = TEST_CONTENT.weapons[id];
   if (w === undefined) throw new Error(`falta el arma ${id}`);

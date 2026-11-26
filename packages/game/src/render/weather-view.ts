@@ -10,7 +10,8 @@ import { skyTint, type Tint } from './sky';
 const DROPS = 80;
 const DROP_SPEED = 260; // px/s
 /** Desplazamiento horizontal de la lluvia por rumbo del viento (n, ne, e, se, s, sw, w, nw). */
-const WIND_X = [0, 0.5, 0.8, 0.5, 0, -0.5, -0.8, -0.5];
+/** Inclinación de la lluvia por rumbo; el rumbo es de dónde sopla (como en la sim): del este cae hacia el oeste. */
+const WIND_X = [0, -0.5, -0.8, -0.5, 0, 0.5, 0.8, 0.5];
 
 export type WeatherView = { update(frame: Readonly<SnapshotFrame>, deltaMs: number): void };
 

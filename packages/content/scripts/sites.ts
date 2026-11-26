@@ -35,6 +35,12 @@ export function checkSites(
     if (s.walls.some(inRoom)) issues.push({ file, path: 'interior', message: 'el interior no puede tener muros' });
     if (!inRoom(s.bed)) issues.push({ file, path: 'bed', message: 'fuera del interior' });
     if (!inside(s.chimney)) issues.push({ file, path: 'chimney', message: 'fuera de la huella' });
+    if (!inside(s.window) || inRoom(s.window)) {
+      issues.push({ file, path: 'window', message: 'tiene que caer fuera, dentro de la huella' });
+    }
+    if (s.walls.some(([x, y]) => x === s.window[0] && y === s.window[1])) {
+      issues.push({ file, path: 'window', message: 'la luz no puede caer en un muro' });
+    }
     if (terrain === null) continue;
     for (let y = oy; y < Math.min(oy + h, terrain.height); y++) {
       for (let x = ox; x < Math.min(ox + w, terrain.width); x++) {

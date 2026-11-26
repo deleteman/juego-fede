@@ -9,7 +9,7 @@ import { GRITON_EVENTS } from './griton';
 import { HORDE_EVENTS } from './horde';
 
 // Golden de 1.000 ticks: 300 errantes y 6 gritones sembrados por el contenido, seed 7.
-const GOLDEN_GRITON = 3191052866;
+const GOLDEN_GRITON = 3276379521;
 /** Con ticksPerDay = 100 (TEST_CONTENT), el tick 50 es mediodía. */
 const NOON = 50;
 

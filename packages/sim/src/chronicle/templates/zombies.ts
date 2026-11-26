@@ -15,6 +15,7 @@ export const ZOMBIE_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
   [ZOMBIE_EVENTS.heard]: counted('chronicle.zombies.heard'),
   [ZOMBIE_EVENTS.smelled]: counted('chronicle.zombies.smelled'),
   [ZOMBIE_EVENTS.sighted]: counted('chronicle.zombies.sighted'),
+  [ZOMBIE_EVENTS.lured]: counted('chronicle.zombies.lured'),
   [ZOMBIE_EVENTS.herded]: counted('chronicle.zombies.herded'),
   [GRITON_EVENTS.screamed]: () => ({ key: 'chronicle.zombies.screamed', params: {} }),
   // Sin plural: una horda nunca es de uno (horde.minAgents ≥ 2).

@@ -2,6 +2,7 @@
 // etapa en curso. Los muros alzados se derivan de content + stage y se estampan en `trees.built`.
 import type { Content } from '@barbecho/content';
 import { invalidateTreeLayers, SUB, type Trees } from './trees';
+import { NO_EVENT } from './world';
 
 type SiteContent = Pick<Content, 'sites' | 'siteOrder' | 'terrain'>;
 export type SiteDef = Content['sites'][string];
@@ -11,12 +12,21 @@ export type Sites = {
   stage: Uint8Array;
   /** Golpes dados en la etapa en curso: los primeros `wood` aportan leña, el resto martillan. */
   progress: Uint8Array;
+  /** Id del evento `hearth.lit` del hogar encendido (la causa de su luz), o NO_EVENT si está apagado. */
+  hearth: Uint32Array;
+  /** Tick en que se apaga el hogar encendido si el jugador no vuelve a entrar (las brasas tras salir). */
+  hearthUntil: Uint32Array;
 };
 
 export const NO_SITE = -1;
 
 export function emptySites(count: number): Sites {
-  return { stage: new Uint8Array(count), progress: new Uint8Array(count) };
+  return {
+    stage: new Uint8Array(count),
+    progress: new Uint8Array(count),
+    hearth: new Uint32Array(count).fill(NO_EVENT),
+    hearthUntil: new Uint32Array(count),
+  };
 }
 
 export function createSites(content: Pick<Content, 'siteOrder'>): Sites {
@@ -32,6 +42,8 @@ export function ensureSites(s: Sites, trees: Trees, content: SiteContent): void 
     for (let k = 0; k < Math.min(n, old.stage.length); k++) {
       fresh.stage[k] = old.stage[k] ?? 0;
       fresh.progress[k] = old.progress[k] ?? 0;
+      fresh.hearth[k] = old.hearth[k] ?? NO_EVENT;
+      fresh.hearthUntil[k] = old.hearthUntil[k] ?? 0;
     }
     Object.assign(s, fresh);
   }
@@ -44,7 +56,9 @@ export function siteDef(content: SiteContent, k: number): SiteDef | undefined {
 
 /** true si los muros del solar ya cortan vista y sonido (terminada la etapa `wallsAfter`). */
 export function wallsUp(def: SiteDef, stage: number): boolean {
-  return stage > def.stages.findIndex((st) => st.id === def.wallsAfter);
+  // Bucle y no `findIndex`: el hogar lo llama cada tick de noche y el closure asignaría en cada llamada.
+  for (let i = 0; i < def.stages.length; i++) if (def.stages[i]?.id === def.wallsAfter) return stage > i;
+  return stage > -1;
 }
 
 export function isBuilt(def: SiteDef, stage: number): boolean {

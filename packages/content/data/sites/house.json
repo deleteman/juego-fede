@@ -48,6 +48,14 @@
   "interior": [2, 4, 6, 4],
   "bed": [3, 5],
   "chimney": [2, 2],
+  "window": [4, 9],
+  "hearth": {
+    "light": 0.6,
+    "radius": 5,
+    "sightTiles": 14,
+    "smellPerHour": 1.5,
+    "embersHours": 2
+  },
   "item": "firewood",
   "stages": [
     {

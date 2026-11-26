@@ -1,6 +1,7 @@
-// Crónica de la obra (ADR 0004): leña aportada, martillazos, etapas y la casa en pie.
+// Crónica de la obra (ADR 0004): leña aportada, martillazos, etapas, la casa en pie y su hogar.
 import type { Content } from '@barbecho/content';
 import { SITE_EVENTS } from '../../systems/build';
+import { HEARTH_EVENTS } from '../../systems/hearth';
 import type { ChronicleParam, ChronicleTemplate } from '../template';
 
 const siteName = (c: Content, k: number | undefined): ChronicleParam => ({
@@ -24,6 +25,8 @@ export const BUILD_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
     key: e.actors[2] === 1 ? 'chronicle.site.walls' : 'chronicle.site.stage',
     params: { site: siteName(c, e.actors[0]), stage: stageName(c, e.actors[0], e.actors[1]) },
   }),
+  [HEARTH_EVENTS.lit]: (e, c) => ({ key: 'chronicle.hearth.lit', params: { site: siteName(c, e.actors[0]) } }),
+  [HEARTH_EVENTS.out]: (e, c) => ({ key: 'chronicle.hearth.out', params: { site: siteName(c, e.actors[0]) } }),
   [SITE_EVENTS.built]: (e, c) => ({
     key: 'chronicle.site.built',
     params: { site: siteName(c, e.actors[0]), stage: stageName(c, e.actors[0], e.actors[1]) },

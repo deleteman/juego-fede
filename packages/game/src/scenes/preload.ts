@@ -3,6 +3,7 @@ import * as Phaser from 'phaser';
 import { CONTENT } from '@barbecho/content';
 import { SCENES } from '../app';
 import { COMBAT_TEXTURES, fxKey } from '../render/fx/combat-fx';
+import { HEARTH_TEXTURES } from '../render/fx/hearth-fx';
 import { buildSheet } from '../render/sheet';
 
 export const ASSETS = { map: 'farm' } as const;
@@ -15,8 +16,9 @@ export class PreloadScene extends Phaser.Scene {
   preload(): void {
     // Packs de Kenney (CC0) declarados en content/data/config/render.json; se combinan en create().
     for (const [id, pack] of Object.entries(CONTENT.render.packs)) this.load.image(id, `assets/${pack.path}`);
-    // Texturas del Kenney Particle Pack (64 px, blancas) que usan los efectos de combate.
-    for (const name of COMBAT_TEXTURES) this.load.image(fxKey(name), `assets/kenney-particles/${name}.png`);
+    // Texturas del Kenney Particle Pack (64 px, blancas) que usan los efectos de combate y el hogar.
+    for (const name of new Set([...COMBAT_TEXTURES, ...HEARTH_TEXTURES]))
+      this.load.image(fxKey(name), `assets/kenney-particles/${name}.png`);
     // El mapa vive en content (de él sale el terreno de la sim); Vite lo sirve como asset.
     this.load.tilemapTiledJSON(ASSETS.map, farmMapUrl);
   }

@@ -41,6 +41,31 @@ export const siteSchema = z
       .describe('Rectángulo (x, y, ancho, alto) de suelo dentro de los muros: ahí el jugador está «dentro»'),
     bed: tileXY.describe('Tile (x, y) de la cama, dentro del interior: a su alcance se duerme'),
     chimney: tileXY.describe('Tile (x, y) de la chimenea, dentro de la huella: de ahí sale el humo del hogar'),
+    window: tileXY.describe(
+      'Tile (x, y) de suelo justo fuera de la ventana de la fachada, dentro de la huella: ahí cae la luz del hogar ' +
+        'y ahí miran los zombies que la ven. La ventana se dibuja en la fila de encima',
+    ),
+    hearth: z
+      .strictObject({
+        light: z.number().min(0).max(1).describe('Intensidad de la luz de la ventana con el hogar encendido'),
+        radius: z.number().min(1).max(16).describe('Radio en tiles de la luz de la ventana'),
+        sightTiles: z
+          .number()
+          .min(0)
+          .max(32)
+          .describe('Desde cuántos tiles ve un zombie la ventana encendida, con línea de visión libre'),
+        smellPerHour: z
+          .number()
+          .min(0)
+          .max(10)
+          .describe('Olor que deja el humo en la celda de la chimenea por hora; luego lo arrastra el viento'),
+        embersHours: z
+          .number()
+          .min(0)
+          .max(12)
+          .describe('Horas que sigue ardiendo tras salir el jugador; al amanecer se apaga igual'),
+      })
+      .describe('El hogar: prende de noche con el jugador dentro de la casa en pie; al salir quedan las brasas'),
     item: entityId.describe('Objeto (data/items) que se aporta en cada etapa: la leña'),
     stages: z
       .array(siteStageSchema)

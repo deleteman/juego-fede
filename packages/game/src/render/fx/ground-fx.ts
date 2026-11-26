@@ -7,7 +7,7 @@ import { TILE } from '../../app';
 import { frameOf } from '../sheet';
 import { createFlames } from './flames';
 import { BURST, createGroundDiff, diffGround } from './ground-diff';
-import { createParticles, PARTICLE, type ParticleKind } from './particles';
+import { createParticles, PARTICLE, WIND_X, type ParticleKind } from './particles';
 
 const POOL = 480;
 const MAX_BURSTS = 64;
@@ -18,8 +18,6 @@ const BURST_PARTICLE: readonly ParticleKind[] = [PARTICLE.ash, PARTICLE.dust, PA
 const SPARKS_PER_S = 9;
 const SMOKE_PER_S = 3;
 const MAX_FLAMES = 48;
-/** Componente horizontal del viento por rumbo (n, ne, e, se, s, sw, w, nw), como la lluvia. */
-const WIND_X = [0, 0.7, 1, 0.7, 0, -0.7, -1, -0.7];
 
 export type GroundFx = {
   /** Un snapshot nuevo: lanza las ráfagas de lo que cambió. */

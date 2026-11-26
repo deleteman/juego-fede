@@ -74,6 +74,8 @@
   "chronicle.zombies.smelled.other": "{count} errantes siguen un rastro.",
   "chronicle.zombies.sighted.one": "Un errante te ha visto.",
   "chronicle.zombies.sighted.other": "{count} errantes te han visto.",
+  "chronicle.zombies.lured.one": "Un errante ve la luz de la ventana y se acerca.",
+  "chronicle.zombies.lured.other": "{count} errantes ven la luz de la ventana y se acercan.",
   "chronicle.zombies.herded.one": "Un errante se une a los que caminan.",
   "chronicle.zombies.herded.other": "{count} errantes se unen a los que caminan.",
   "chronicle.zombies.screamed": "Un gritón te ve y aúlla.",

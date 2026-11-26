@@ -3,6 +3,12 @@
 import type * as Phaser from 'phaser';
 
 export const PARTICLE = { spark: 0, smoke: 1, ash: 2, dust: 3, spore: 4, droplet: 5, chip: 6 } as const;
+/**
+ * Hacia dónde empuja el viento en x por rumbo (n, ne, e, se, s, sw, w, nw). El rumbo es de dónde sopla, como en la
+ * sim (fields.ts): el viento del este lleva el humo, la lluvia y el olor hacia el oeste (x negativa).
+ */
+export const WIND_X: readonly number[] = [0, -0.7, -1, -0.7, 0, 0.7, 1, 0.7];
+
 export type ParticleKind = (typeof PARTICLE)[keyof typeof PARTICLE];
 
 type Look = {

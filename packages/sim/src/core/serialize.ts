@@ -1,4 +1,5 @@
 // Guardado binario little-endian con versión (ADR 0002).
+// v22: v21 con el hogar por solar en el bloque sites (ver serialize-sites.ts).
 // v21: v20 con el bloque sites tras trees (ver serialize-sites.ts).
 // v20: v19 con burn y burnC por fila de zombie (ver serialize-zombies.ts).
 // v19: v18 con el bloque trees tras projectiles (ver serialize-trees.ts).
@@ -67,7 +68,7 @@ import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
 export { BODY_BYTES, COMBAT_BYTES };
 
-export const SCHEMA_VERSION = 21;
+export const SCHEMA_VERSION = 22;
 const LIFE_BYTES = 5;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
@@ -278,7 +279,7 @@ function readBody(view: DataView, version: number): DeserializeResult {
   }
   let sites = emptySites(0);
   if (version >= 21) {
-    const read = readSites(view, o);
+    const read = readSites(view, o, version);
     sites = read.sites;
     o = read.next;
   }

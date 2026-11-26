@@ -16,7 +16,7 @@ import { updateMovement } from './movement';
 import { updateZombies } from './zombies';
 import { BURN_EVENTS, updateZombieBurn } from './zombie-burn';
 
-const GOLDEN_BURN = 1078931855;
+const GOLDEN_BURN = 557136044;
 const MEADOW = TEST_CONTENT.soilOrder.indexOf('meadow');
 const ZB = TEST_CONTENT.fire.zombie;
 

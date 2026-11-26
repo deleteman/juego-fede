@@ -9,6 +9,7 @@ import { createFieldsOverlay, type FieldsOverlay } from '../render/fields-overla
 import { createHouseView, type HouseView } from '../render/house-view';
 import { createCombatFx, type CombatFx } from '../render/fx/combat-fx';
 import { createGroundFx, type GroundFx } from '../render/fx/ground-fx';
+import { createHearthFx, type HearthFx } from '../render/fx/hearth-fx';
 import { createPlayerFx, type PlayerFx } from '../render/fx/player-fx';
 import { createProjectileFx, type ProjectileFx } from '../render/fx/projectile-fx';
 import { createWaterFx, type WaterFx } from '../render/fx/water-fx';
@@ -37,6 +38,7 @@ export class WorldScene extends Phaser.Scene {
   private agents!: AgentsView;
   private weather!: WeatherView;
   private fx!: GroundFx;
+  private hearth!: HearthFx;
   private soil!: SoilView;
   private water!: WaterFx;
   private combat!: CombatFx;
@@ -80,6 +82,8 @@ export class WorldScene extends Phaser.Scene {
     this.projectiles = createProjectileFx(this, DEPTH.fx, DEPTH.shadows);
     this.playerFx = createPlayerFx(this, DEPTH.fx);
     this.house = createHouseView(this, { floor: DEPTH.siteFloor, roof: DEPTH.occlusion });
+    // El humo sale por encima del tejado; el brillo de la ventana, sobre la fachada.
+    this.hearth = createHearthFx(this, { smoke: DEPTH.occlusion + 0.01, glow: DEPTH.fx });
     const repaintShadows = createShadows(this, map, pack, [this.placeBuildings(), this.house.casters], DEPTH.shadows);
     this.repaintShadows = repaintShadows;
     this.trees = createTreeView(this, map, { objects, occlusion }, repaintShadows);
@@ -169,6 +173,7 @@ export class WorldScene extends Phaser.Scene {
       this.playerFx.onSnapshot(latest);
       this.trees.onSnapshot(latest);
       this.house.onSnapshot(latest, this.repaintShadows);
+      this.hearth.onSnapshot(latest);
       const fo = this.app.fieldsOverlay;
       fo.max = this.fields.update(latest.fields, fo.mode);
     }
@@ -199,6 +204,7 @@ export class WorldScene extends Phaser.Scene {
       delta,
     );
     this.house.update(delta);
+    this.hearth.update(delta);
     this.water.update(delta, this.frame.playerX, this.frame.playerY);
     this.drawTarget();
     this.weather.update(latest, delta);

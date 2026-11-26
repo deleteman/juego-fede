@@ -18,5 +18,7 @@
   "chronicle.tool.rejected.built": "Eso ya está en pie.",
   "chronicle.player.slept.poor": "Pasas la noche entre las ruinas de {site}.",
   "chronicle.player.slept.home": "Te refugias en {site} para pasar la noche.",
-  "chronicle.rest.rejected.no-shelter": "Aquí no hay refugio: hace falta la cama de una casa."
+  "chronicle.rest.rejected.no-shelter": "Aquí no hay refugio: hace falta la cama de una casa.",
+  "chronicle.hearth.lit": "Arde el hogar de {site}: la ventana se ve en la oscuridad y el humo se lleva tu olor.",
+  "chronicle.hearth.out": "Se consumen las brasas del hogar de {site}."
 }
