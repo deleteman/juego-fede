@@ -4,7 +4,7 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 
 **Hecho:** 2.8b Apuntado táctil. El alcance de granja y herramientas se mide al centro del tile, igual en los cuatro lados (9bacfc6; antes al oeste y al norte había que acercarse más). `aimTarget` (sim/core) engancha el botón a lo más cercano en un cono delante del jugador y lo mantiene mientras siga a su alcance con el mismo verbo y sin girarse más de 90°; con arma cuerpo a cuerpo engancha a un zombie y lo sigue (f046aa1). En el mundo: el marco sobre el objetivo (sigue al zombie interpolado), late al cambiar, y una flechita a los pies marca la mirada (4618655). Probe headless: el hacha engancha un árbol en la diagonal noreste, aguanta una deriva de 0,4 tiles y se suelta al mirar al oeste.
 
-**Siguiente:** que Fernando lo pruebe en el teléfono (APK) y diga si la flecha de la mirada se lee; después, 3.1 Grafo de componentes (empezar con un ADR del modelo de nodos, puertos y energía antes de implementar).
+**Siguiente:** que Fernando lo pruebe en el teléfono (APK) y diga si la flecha de la mirada se lee; después, 3.0 Banco de trabajo (estación con recetas de piezas y ruido de serrar), y luego 3.1 Grafo de componentes (con un ADR del modelo de nodos, puertos y energía antes de implementar). Vallas y portera en 3.3b.
 
 **Decisiones vigentes:**
 - Toda distancia de alcance del jugador a un tile se mide al centro (`tx + 0.5`). Los tests ponen al jugador en el centro de su tile, nunca en coordenadas enteras.
