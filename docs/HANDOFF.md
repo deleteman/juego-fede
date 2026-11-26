@@ -2,23 +2,25 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 2.8 Cierre en teléfono. `zombies.diverted` (d38d5c2): el errante que iba tras el estímulo de una horda ya avisada (memC ≤ lastHorde) y oye otro ruido cuenta como desvío con el ruido como causa («N errantes dejan la horda y van tras el ruido»); Fernando lo vio en el teléfono con el petardo. Informe de rendimiento con desglose World/UI/resto y subidas a GPU (f1eb105). Descarte por cámara de troncos y zombies en `render/cull.ts` (44a360b): render p95 en el teléfono 11.6 → 8.1 ms. Baseline de bench regrabada.
+**Hecho:** 2.8b Apuntado táctil. El alcance de granja y herramientas se mide al centro del tile, igual en los cuatro lados (9bacfc6; antes al oeste y al norte había que acercarse más). `aimTarget` (sim/core) engancha el botón a lo más cercano en un cono delante del jugador y lo mantiene mientras siga a su alcance con el mismo verbo y sin girarse más de 90°; con arma cuerpo a cuerpo engancha a un zombie y lo sigue (f046aa1). En el mundo: el marco sobre el objetivo (sigue al zombie interpolado), late al cambiar, y una flechita a los pies marca la mirada (4618655). Probe headless: el hacha engancha un árbol en la diagonal noreste, aguanta una deriva de 0,4 tiles y se suelta al mirar al oeste.
 
-**Siguiente:** 2.8b Apuntado táctil (línea del plan, feedback de Fernando): con el hacha cuesta apuntar a un árbol; que el verbo se enganche a lo más cercano en la dirección en que mira, que el enganche dure mientras siga a su alcance y que se vea en el mundo. Empieza leyendo `app.aim` y el `target` de `scenes/world.ts` y cómo la sim elige objetivo (`combat.aimTiles`). Después, 3.1.
+**Siguiente:** que Fernando lo pruebe en el teléfono (APK) y diga si la flecha de la mirada se lee; después, 3.1 Grafo de componentes (empezar con un ADR del modelo de nodos, puertos y energía antes de implementar).
 
 **Decisiones vigentes:**
-- Render p95 8.1 ms se da por dentro de presupuesto (decidido por Fernando en 2.8): la diferencia con 8 es menor que el ruido entre mediciones.
-- Lo fijo se descarta por trozos de 8×8 tiles y solo al cambiar de trozo; lo que se mueve, por frame, con 2 tiles de margen (`cull.ts`). Todo pool o vista nueva con cientos de objetos repartidos por el mapa debe pasar por ahí.
-- La baseline de bench vive en `.bench/last.json` (sin versionar); al cerrar hito, `pnpm bench:baseline` y fila en `PERF-BUDGETS.md` «Baselines de portátil».
-- `windDir` es de dónde sopla. La posición de la sim es el punto de los pies; el render dibuja jugador y zombies desde ahí (ver `render/depth.ts`).
-- Lo sólido: `TreeLayers.solid` + `TreeLayers.box`, con `solidAtSub`; huellas con `pnpm sites:solids`, nunca a mano.
-- `test:sim` corre los seeds 7, 1 y 5. `bench:alloc`: lejos ≤ 250 B/hora, al alcance ≤ 384 B por evento.
-- Capturas: inyectar un guardado en IndexedDB (`barbecho`/`saves`/`current`) y que un subagente las revise. Medir render headless con `Emulation.setCPUThrottlingRate` 8 por CDP: sin freno, el reloj no distingue 0.1 ms.
+- Toda distancia de alcance del jugador a un tile se mide al centro (`tx + 0.5`). Los tests ponen al jugador en el centro de su tile, nunca en coordenadas enteras.
+- `app.target` es un punto en tiles (centro del tile o pies del zombie, con `agent`), no un índice de tile; también lleva la mirada (`fx`, `fy`).
+- El cono, el giro que suelta el enganche y el seguimiento del zombie viven en `farm.aim` de content.
+- Render p95 8.1 ms dentro de presupuesto (Fernando, 2.8). La baseline de bench vive en `.bench/last.json`; al cerrar un hito, `pnpm bench:baseline`.
+- Lo fijo se descarta por trozos de 8×8 tiles; lo que se mueve, por frame (`cull.ts`). `windDir` es de dónde sopla. La posición de la sim es el punto de los pies.
+- Capturas: inyectar un guardado en IndexedDB (`barbecho`/`saves`/`current`) con `serialize` desde el probe y que un subagente las revise.
 
 **Pendientes conocidos:**
-- Tick p95 con horda: 11.9 ms en una medición y 5.6 en la siguiente (presupuesto 10). Pico intermitente sin medir.
-- Candidato de render si vuelve a hacer falta: las 8 capas de tilemap (~20 % de World headless).
-- El charco de luz bajo la ventana es tan ancho como la casa y con borde en escalones. La casa en la esquina (0,0): la cámara corta tejado y humo desde el porche; el humo se pierde contra el borde con viento del sur o del este.
-- Sin pathfinding: los zombies se agolpan ante ventana y puerta. El que choca con la puerta no deja marca. El fuego no quema la casa.
-- El jugador tiene un solo sprite. Nada muestra la leña que falta. Roce: solo el jugador; las sombras no se inclinan.
-- Siguen de antes: labrado sin surcos; petardo sin mecha; un zombie en llamas que agarra no quema; nadie deposita esporas.
+- La flecha de la mirada se ve del lado correcto, pero a escala real no se distingue la punta y puede pasar por una flor. Si Fernando no la lee: otro color, 5 px o un leve vaivén.
+- Lugares, refugio, procesado y comercio siguen midiendo el alcance a la posición del lugar, no al centro de su tile.
+- Siguen igual que tras 2.8:
+  - Tick p95 con horda: pico intermitente sin medir.
+  - Candidato de render si hace falta: las 8 capas de tilemap.
+  - El charco de luz de la ventana es tan ancho como la casa, y la casa queda en la esquina (0,0).
+  - Sin pathfinding: los zombies se agolpan ante ventana y puerta. El fuego no quema la casa.
+  - El jugador tiene un solo sprite.
+  - Labrado sin surcos; el petardo no tiene mecha; nadie deposita esporas.

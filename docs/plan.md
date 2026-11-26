@@ -74,7 +74,7 @@ El hito más largo y el que decide el rendimiento. Se mide en el teléfono en ca
   - **2.7e3 Huella del hogar.** Refugiado, el hogar arde: ventana encendida con `addLight` (los zombies te ven) y humo de chimenea que deja olor y viaja con el viento.
   - Refugio pobre, efectos futuros (cuando existan los sistemas del cuerpo): frío, hambre, sed, cansancio que no se recupera del todo, daño. La herida del agarrón y la exposición a esporas no sirven hoy como coste: el jugador no las nota.
 - [x] **2.8 Cierre en teléfono.** `/perf` con baseline, mediciones anotadas, ajuste de resolución de campos o de presupuesto de agentes si hace falta. Hecho cuando en el teléfono una horda se forma, la desvías con un petardo y la Crónica lo explica en una frase.
-- [ ] **2.8b Apuntado táctil.** Feedback de Fernando en el teléfono: con el hacha (y otras armas) cuesta apuntar a un árbol; no se ve bien hacia dónde mira el jugador y el enganche con el objetivo dura muy poco. Hecho cuando el verbo apunta solo a lo más cercano en la dirección en que mira, el enganche se mantiene mientras siga a su alcance y se ve en el mundo a qué apunta.
+- [x] **2.8b Apuntado táctil.** Feedback de Fernando en el teléfono: con el hacha (y otras armas) cuesta apuntar a un árbol; no se ve bien hacia dónde mira el jugador y el enganche con el objetivo dura muy poco. Hecho cuando el verbo apunta solo a lo más cercano en la dirección en que mira, el enganche se mantiene mientras siga a su alcance y se ve en el mundo a qué apunta.
 
 ## Hito 3 — Trampas (4 sesiones)
 
