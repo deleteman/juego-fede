@@ -3,6 +3,7 @@ import { copyAgentView, createAgentView, type AgentView } from './snapshot-agent
 import { copyFieldView, createFieldView, type FieldView } from './snapshot-fields';
 import { copyLightView, createLightView, type LightView } from './snapshot-lights';
 import { copySiteView, createSiteView, type SiteView } from './snapshot-sites';
+import { copySoundView, createSoundView, type SoundView } from './snapshot-sounds';
 import { copyProjectileView, createProjectileView, type ProjectileView } from './snapshot-projectiles';
 
 export const MAX_BACKPACK = 32;
@@ -60,6 +61,8 @@ export type SnapshotFrame = {
   readonly fields: FieldView;
   /** Etapa y avance de cada solar (siteOrder). */
   readonly sites: SiteView;
+  /** Pulsos de sonido recién emitidos con su alcance por rumbo, para dibujar la onda. */
+  readonly sounds: SoundView;
 };
 
 export function createFrame(width: number, height: number): SnapshotFrame {
@@ -99,6 +102,7 @@ export function createFrame(width: number, height: number): SnapshotFrame {
     lights: createLightView(),
     fields: createFieldView(),
     sites: createSiteView(),
+    sounds: createSoundView(),
   };
 }
 
@@ -136,4 +140,5 @@ export function copyFrame(from: SnapshotFrame, to: SnapshotFrame): void {
   copyLightView(from.lights, to.lights);
   copyFieldView(from.fields, to.fields);
   copySiteView(from.sites, to.sites);
+  copySoundView(from.sounds, to.sounds);
 }

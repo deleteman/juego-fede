@@ -28,6 +28,8 @@ export const DEPTH = {
   /** Copas de los árboles y tejados: tapan al que pasa detrás. */
   occlusion: 3,
   sky: 10,
+  /** Ondas de sonido con su alcance: sobre la noche, que es cuando más importa leer hasta dónde llega un ruido. */
+  sound: 10.5,
   /** Overlay de campos del debug: sobre la noche, para leerlo también de noche. */
   debug: 11,
 } as const;

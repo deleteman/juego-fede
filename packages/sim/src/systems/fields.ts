@@ -8,6 +8,7 @@ import type { TickCtx } from '../tick';
 import { cellOf, fieldScratch, removeSound, type Fields, type FieldScratch } from '../world/fields';
 import type { World } from '../world/world';
 import { treeLayers } from '../world/trees';
+import { measureNewSounds } from './sound-reach';
 
 // Parámetros por tick en un Float64Array (índices K_*): pasar doubles sueltos a una función que V8
 // no inlinea los encaja en HeapNumber y asigna en cada tick (`pnpm bench:alloc`).
@@ -164,6 +165,8 @@ export function updateFields(world: World, ctx: TickCtx): void {
   f.spores = s.sporesNext;
   s.sporesNext = spores;
 
+  // Antes de envejecerlos: los pulsos nuevos (edad 0) se miden con el nivel con que se emitieron.
+  measureNewSounds(world, content, k[K_SOUND_KEEP] ?? 0);
   updateSounds(f, k);
 
   const night = isNightAt(world.tick, content.config) ? 1 : 0;

@@ -45,13 +45,29 @@ export type FieldScratch = {
   lightDirty: number;
   /** Noche con la que se calculó `light` (−1 = nunca). */
   lightNight: number;
+  /**
+   * Alcance de cada pulso por rumbo (SOUND_RAYS por fila de pulso, en 1/REACH_UNIT de tile): hasta dónde lo oye un
+   * zombie. Lo escribe `measureNewSounds` al tick de emitirse; solo lo lee el snapshot para dibujar la onda.
+   */
+  readonly soundReach: Uint8Array;
 };
+
+/** Rumbos en que se mide el alcance de un pulso; el rumbo r apunta a r · 2π / SOUND_RAYS desde +x, en sentido horario. */
+export const SOUND_RAYS = 32;
+/** Unidades por tile del alcance guardado en u8: hasta 63,75 tiles. */
+export const REACH_UNIT = 4;
 
 const scratches = new WeakMap<Fields, FieldScratch>();
 
 export function fieldScratch(f: Fields): FieldScratch {
   const hit = scratches.get(f);
-  if (hit !== undefined && hit.light.length === f.smell.length) return hit;
+  if (
+    hit !== undefined &&
+    hit.light.length === f.smell.length &&
+    hit.soundReach.length === f.soundLevel.length * SOUND_RAYS
+  ) {
+    return hit;
+  }
   const n = f.smell.length;
   const s: FieldScratch = {
     smellNext: new Float32Array(n),
@@ -59,6 +75,7 @@ export function fieldScratch(f: Fields): FieldScratch {
     light: new Float32Array(n),
     lightDirty: 1,
     lightNight: -1,
+    soundReach: new Uint8Array(f.soundLevel.length * SOUND_RAYS),
   };
   scratches.set(f, s);
   return s;
@@ -169,6 +186,12 @@ export function removeSound(f: Fields, i: number): void {
     f.soundRadius[i] = f.soundRadius[last] ?? 0;
     f.soundAge[i] = f.soundAge[last] ?? 0;
     f.soundCause[i] = f.soundCause[last] ?? 0;
+  }
+  // Las filas de alcance siguen a su pulso; copia a mano (sim.md: nada de TypedArray.prototype.set en el tick).
+  const reach = fieldScratch(f).soundReach;
+  for (let r = 0; r < SOUND_RAYS; r++) {
+    if (i !== last) reach[i * SOUND_RAYS + r] = reach[last * SOUND_RAYS + r] ?? 0;
+    reach[last * SOUND_RAYS + r] = 0;
   }
   f.soundX[last] = 0;
   f.soundY[last] = 0;

@@ -3,6 +3,8 @@ export { createWorld, applyCommand, NO_EVENT, type World, type Weather } from '.
 export { tick, createCtx, SYSTEMS, type TickCtx, type System, type SimContent } from './tick';
 export { serialize, deserialize, SCHEMA_VERSION, type DeserializeResult } from './core/serialize';
 export { hashWorld } from './core/hash';
+export { REACH_UNIT, SOUND_RAYS } from './world/fields';
+export { MAX_SOUND_VIEWS, type SoundView } from './core/snapshot-sounds';
 export {
   writeSnapshot,
   readSnapshot,

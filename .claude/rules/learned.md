@@ -28,3 +28,4 @@ Una línea por regla, imperativa: qué hacer la próxima vez, no qué pasó. Má
 - [2026-11-20] En el scratchpad, escribe en carpetas nuevas en vez de borrar con `rm -rf`. (permiso denegado)
 - [2026-11-25] Mide con un probe el alcance real de un campo de la sim antes de proponerlo como solución. (olor del gritón)
 - [2026-11-25] Sustituye números o palabras en archivos con python; el `sed` de macOS no entiende `\b`. (goldens 2.7e2d)
+- [2026-11-27] Da a todo lo que emite al campo de sonido una señal visible en el mundo que llegue hasta donde lo oyen los zombies, calculada en la sim, nunca un radio fijo de adorno. (alcance del ruido 3.0)

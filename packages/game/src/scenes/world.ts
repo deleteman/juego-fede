@@ -4,6 +4,7 @@ import { SCENES, TILE, type App } from '../app';
 import { createRenderFrame } from '../bridge/client';
 import { createAgentsView, type AgentsView } from '../render/agents-view';
 import { createAimMarker, type AimMarker } from '../render/aim-marker';
+import { createSoundWaves, type SoundWaves } from '../render/sound-waves';
 import { createBrushView, type BrushView } from '../render/brush-view';
 import { createFarmView, type FarmView } from '../render/farm-view';
 import { createFieldsOverlay, type FieldsOverlay } from '../render/fields-overlay';
@@ -30,6 +31,7 @@ export class WorldScene extends Phaser.Scene {
   /** Lo que sigue la cámara: el jugador sin temblor ni cojera, para que no tiemble la pantalla. */
   private camAnchor!: Phaser.GameObjects.Zone;
   private aimMarker!: AimMarker;
+  private soundWaves!: SoundWaves;
   private day = -1;
   private farm!: FarmView;
   private agents!: AgentsView;
@@ -91,6 +93,7 @@ export class WorldScene extends Phaser.Scene {
     });
     this.playerShadow = createSpriteShadow(this, frameOf(CONTENT.render.player), DEPTH.shadows);
     this.aimMarker = createAimMarker(this, this.app, DEPTH.target);
+    this.soundWaves = createSoundWaves(this, DEPTH.sound);
 
     this.player = this.add.sprite(TILE / 2, TILE / 2, SHEET_KEY, frameOf(CONTENT.render.player));
     const cam = this.cameras.main;
@@ -153,6 +156,7 @@ export class WorldScene extends Phaser.Scene {
       this.trees.onSnapshot(latest);
       this.house.onSnapshot(latest, this.repaintShadows);
       this.hearth.onSnapshot(latest);
+      this.soundWaves.onSnapshot(latest);
       const fo = this.app.fieldsOverlay;
       fo.max = this.fields.update(latest.fields, fo.mode);
     }
@@ -188,6 +192,7 @@ export class WorldScene extends Phaser.Scene {
     this.water.update(delta, this.frame.playerX, this.frame.playerY);
     this.aimMarker.draw(this.playerX, this.playerY + TILE / 2, prev, latest, this.frame.alpha, delta);
     this.weather.update(latest, delta);
+    this.soundWaves.draw(this.frame.tick);
     this.app.frameStats.push(delta, this.app.probe.renderMs);
     this.app.perf.frame(delta, this.app.probe);
   }
