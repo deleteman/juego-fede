@@ -36,6 +36,7 @@ export {
   type Place,
   type PlaceKind,
 } from './core/context-action';
+export { siteNeed, type SiteNeed } from './core/site-need';
 export { aimTarget, createAimLock, type AimLock } from './core/aim-target';
 export { gameTime, createGameTime, type GameTime } from './core/time';
 export { calendarAt, createCalendar, isNightAt, tickOfHour, ticksPerHour, type Calendar } from './core/calendar';

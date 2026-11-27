@@ -12,6 +12,7 @@ import {
   type Place,
   type SnapshotFrame,
 } from '@barbecho/sim';
+import { costOf, isShort, type Cost } from './cost';
 
 /**
  * Menú abierto: un lugar, el selector de cultivo para el tile (x, y) o el del atardecer.
@@ -30,11 +31,12 @@ export type OpenMenu =
     }
   | { readonly kind: 'dusk' };
 
-/** `command` null y `close` false = fila informativa (no se pulsa). */
-export type MenuRow = { label: string; column: 0 | 1; command: Command | null; close: boolean };
+/** `command` null y `close` false = fila informativa (no se pulsa). `costs`: chips de coste a la derecha. */
+export type MenuRow = { label: string; column: 0 | 1; command: Command | null; close: boolean; costs: readonly Cost[] };
 export type MenuModel = { title: string; columns: [string, string] | null; rows: MenuRow[] };
 
 const cal = createCalendar();
+const NO_COSTS: readonly Cost[] = [];
 
 function idsOf(record: object): string[] {
   return Object.keys(record).sort();
@@ -45,7 +47,7 @@ export function buildMenu(open: OpenMenu, frame: Readonly<SnapshotFrame>, conten
   const itemName = (i: number): string => t(`item.${items[i - 1] ?? ''}.name`);
   const rows: MenuRow[] = [];
   const row = (label: string, command: Command | null, column: 0 | 1 = 0, close = false): void => {
-    rows.push({ label, column, command, close });
+    rows.push({ label, column, command, close, costs: NO_COSTS });
   };
 
   if (open.kind === 'dusk') {
@@ -137,15 +139,14 @@ export function buildMenu(open: OpenMenu, frame: Readonly<SnapshotFrame>, conten
     if (stations[(frame.jobStation[j] ?? 0) - 1] !== place.id) continue;
     row(t('ui.menu.busy', { station: stationName, hours: frame.jobHours[j] ?? 0 }), null);
   }
+  // Cada receta con el chip de lo que pide: si no te alcanza, la fila se atenúa y no se pulsa.
   for (const id of idsOf(content.recipes)) {
     const recipe = content.recipes[id];
     if (recipe?.station !== place.id) continue;
-    const inputs = recipe.inputs.map((i) => t('ui.menu.input', { qty: i.qty, item: t(`item.${i.item}.name`) }));
-    row(t('ui.menu.recipe', { recipe: t(recipe.nameKey), inputs: inputs.join(', '), hours: recipe.hours }), {
-      type: 'process',
-      station: place.id,
-      recipe: id,
-    });
+    const costs = recipe.inputs.map((i) => costOf(frame, content, i.item, i.qty));
+    const label = t('ui.menu.recipe', { recipe: t(recipe.nameKey), hours: recipe.hours });
+    const command: Command | null = costs.some(isShort) ? null : { type: 'process', station: place.id, recipe: id };
+    rows.push({ label, column: 0, command, close: false, costs });
   }
   return { title: stationName, columns: null, rows };
 }

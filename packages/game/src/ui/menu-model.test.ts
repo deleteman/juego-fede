@@ -76,10 +76,20 @@ describe('menu-model', () => {
     expect(m.rows.every((r) => r.close)).toBe(true);
   });
 
-  it('lista las recetas de la estación con sus entradas', () => {
-    const m = buildMenu({ kind: 'place', place: place('kitchen') }, frameWith([]), CONTENT, t);
-    expect(m.rows.map((r) => r.label)).toEqual(['hornear pan · 2 harina · 2 h']);
+  it('lista las recetas con el chip de lo que piden y las deja pulsar cuando la mochila alcanza', () => {
+    const m = buildMenu({ kind: 'place', place: place('kitchen') }, frameWith([['flour', 3]]), CONTENT, t);
+    expect(m.rows.map((r) => r.label)).toEqual(['hornear pan · 2 h']);
+    expect(m.rows[0]?.costs).toEqual([{ item: 'flour', have: 3, need: 2 }]);
     expect(m.rows[0]?.command).toEqual({ type: 'process', station: 'kitchen', recipe: 'bake-bread' });
+  });
+
+  it('atenúa la receta que no te alcanza: chip con lo que tienes y fila sin comando', () => {
+    const m = buildMenu({ kind: 'place', place: place('workbench') }, frameWith([['scrap', 1]]), CONTENT, t);
+    const hinges = m.rows.find((r) => r.label.startsWith('martillar bisagras'));
+    const nails = m.rows.find((r) => r.label.startsWith('martillar clavos'));
+    expect(hinges?.costs).toEqual([{ item: 'scrap', have: 1, need: 2 }]);
+    expect(hinges?.command).toBeNull();
+    expect(nails?.command).toEqual({ type: 'process', station: 'workbench', recipe: 'hammer-nails' });
   });
 
   it('ofrece sembrar solo lo de la estación y cierra al elegir', () => {

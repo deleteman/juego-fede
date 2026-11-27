@@ -3,13 +3,23 @@
 // despacha el comando o abre el menú. Al caer la noche abre el menú del atardecer. Con un arma a distancia,
 // mantener el botón y arrastrar apunta (`app.aim`) y soltar lanza. Sin reglas de juego.
 import { CONTENT, HANDS } from '@barbecho/content';
-import { aimTarget, CONTEXT, createAimLock, createContextAction, SNAP_FLAG, type ContextAction } from '@barbecho/sim';
+import {
+  aimTarget,
+  CONTEXT,
+  createAimLock,
+  createContextAction,
+  siteNeed,
+  SNAP_FLAG,
+  type ContextAction,
+} from '@barbecho/sim';
 import type * as Phaser from 'phaser';
 import type { App } from '../app';
 import { updateFacing } from '../input/facing';
 import { aimPoint } from '../input/gestures';
 import type { Vec } from '../input/stick';
 import { createAttackCue, CUE } from './attack-cue';
+import { carried } from './cost';
+import { createCostChip, ON_DARK } from './cost-chip';
 import { cropState, cropStateSig } from './crop-state';
 import { buildMenu, type OpenMenu } from './menu-model';
 import { createMenuView } from './menu-view';
@@ -67,6 +77,9 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
     .setOrigin(0.5, 1)
     .setPadding(2, 1)
     .setDepth(1); // sobre el aro que late del modo golpe
+  // «Levantar · 🪵 2/6»: lo que pide aún la etapa de la obra, dentro del fondo de la etiqueta.
+  const costChip = createCostChip(scene, ON_DARK);
+  costChip.setDepth(2);
   const cue = createAttackCue(scene, spot);
   const handsIcon = weaponIcon(HANDS);
   const menu = createMenuView(scene);
@@ -79,6 +92,7 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
   let shownKind = -1;
   let shownPlace = '';
   let shownSig = -1;
+  let shownCost = -1;
   /** Dedo que mantiene el botón con un arma a distancia: al soltar, lanza si apuntó o actúa si no. */
   let held: number | null = null;
 
@@ -229,19 +243,29 @@ export function createActions(scene: Phaser.Scene, app: App, spot: ButtonSpot, c
       const crop = onFarm ? (frame.farmCrop[ti] ?? 0) : 0;
       const flags = onFarm ? (frame.farmFlags[ti] ?? 0) : 0;
       const sig = cropStateSig(crop, flags);
-      if (action.kind !== shownKind || placeId !== shownPlace || sig !== shownSig) {
+      const need = action.kind === CONTEXT.build ? siteNeed(frame, CONTENT, action.x, action.y) : null;
+      const have = need === null ? 0 : carried(frame, CONTENT, need.item);
+      const costSig = need === null ? -1 : have * 1024 + need.need;
+      if (action.kind !== shownKind || placeId !== shownPlace || sig !== shownSig || costSig !== shownCost) {
         shownKind = action.kind;
         shownPlace = placeId;
         shownSig = sig;
+        shownCost = costSig;
         const key = action.place === null ? LABEL_KEY[action.kind] : placeNameKey(action.place.kind, placeId);
         const state = sig === 0 ? '' : cropState(crop, flags, CONTENT, app.t);
         const text = key === undefined ? '' : app.t(key);
+        costChip.set(need === null ? null : { item: need.item, have, need: need.need });
+        const withCost = need === null ? text : app.t('ui.action.with-cost', { action: text });
         label
-          .setText(state === '' ? text : app.t('ui.action.with-state', { action: text, state }))
+          // Con chip, más alto: el icono (16 px) cabe dentro del fondo oscuro.
+          .setPadding(2, need === null ? 1 : 3, costChip.width === 0 ? 2 : costChip.width + 4, need === null ? 1 : 3)
+          .setText(state === '' ? withCost : app.t('ui.action.with-state', { action: withCost, state }))
           .setVisible(key !== undefined);
         // Centrada sobre el botón, pero sin salirse de la pantalla: el botón está pegado al borde.
         const half = label.width / 2;
         label.x = Math.max(LABEL_MARGIN + half, Math.min(spot.x, scene.scale.width - LABEL_MARGIN - half));
+        costChip.place(label.x + half - 2 - costChip.width, label.y - label.height / 2);
+        costChip.setVisible(key !== undefined);
         button.setAlpha(action.kind === CONTEXT.none ? 0.4 : 1);
         // Verbos críticos con color propio: golpear en rojo, soltarse en ámbar.
         const mode =
