@@ -1,0 +1,6 @@
+{
+  "id": "scrap",
+  "nameKey": "item.scrap.name",
+  "kind": "part",
+  "baseValue": 2
+}

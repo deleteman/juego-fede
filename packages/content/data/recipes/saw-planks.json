@@ -1,0 +1,17 @@
+{
+  "id": "saw-planks",
+  "nameKey": "recipe.saw-planks.name",
+  "station": "workbench",
+  "inputs": [
+    {
+      "item": "firewood",
+      "qty": 1
+    }
+  ],
+  "output": {
+    "item": "plank",
+    "qty": 2
+  },
+  "hours": 1,
+  "work": "saw"
+}

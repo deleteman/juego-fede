@@ -5,7 +5,7 @@ import type { Command } from '../core/commands';
 import type { SimEvent } from '../core/events';
 import { hashWorld } from '../core/hash';
 import { deserialize, serialize } from '../core/serialize';
-import { createCtx, SYSTEMS, tick, type TickCtx } from '../tick';
+import { createCtx, SYSTEMS, tick, type SimContent, type TickCtx } from '../tick';
 import { NO_TILE, unitsOf } from '../world/storage';
 import { applyCommand, type World } from '../world/world';
 import { PROCESS_EVENTS } from './processing';
@@ -24,9 +24,9 @@ const tileOf = (station: string): number => at(station).y * C.terrain.width + at
 
 type Run = { world: World; ctx: TickCtx; events: SimEvent[]; step: (n: number, cmd?: Command) => void };
 
-function setup(station: string): Run {
+function setup(station: string, content: SimContent = C): Run {
   const world = worldWith({ player: at(station) });
-  const ctx = createCtx(world, C);
+  const ctx = createCtx(world, content);
   const events: SimEvent[] = [];
   return {
     world,
@@ -151,5 +151,45 @@ describe('processing', () => {
     };
     expect(once()).toBe(once());
     expect(once()).toBe(GOLDEN_PROCESSING);
+  });
+
+  it('el banco suena cada noise.everyTicks mientras trabaja, con el process.started como causa', () => {
+    const real = C.stations['workbench'];
+    if (real?.noise === undefined) throw new Error('falta el banco con ruido');
+    // Con los días cortos del test un trabajo dura pocos ticks: el banco golpea cada tick.
+    const noise = { ...real.noise, everyTicks: 1 };
+    const bench = { ...real, noise };
+    const run = setup('workbench', { ...C, stations: { ...C.stations, workbench: bench } });
+    give(run, 'firewood', 1);
+    const heard: number[] = [];
+    run.step(1, process('workbench', 'saw-planks'));
+    const started = ofType(run.events, PROCESS_EVENTS.started)[0];
+    if (started === undefined) throw new Error('no empezó');
+    const f = run.world.fields;
+    const hours = C.recipes['saw-planks']?.hours ?? 0;
+    for (let t = 1; t < hours * HOUR; t++) {
+      run.step(1);
+      for (let k = 0; k < f.soundCount; k++) {
+        if ((f.soundAge[k] ?? 0) === 1 && f.soundCause[k] === started.id) heard.push(run.world.tick);
+      }
+    }
+    expect(hours * HOUR).toBeGreaterThan(2);
+    expect(heard.length).toBe(Math.floor((hours * HOUR - 1) / noise.everyTicks));
+    expect(heard[1]! - heard[0]!).toBe(noise.everyTicks);
+    expect(f.soundX[0]).toBeCloseTo(bench.position[0] + 0.5);
+  });
+
+  it('la cocina trabaja en silencio', () => {
+    const recipe = Object.values(C.recipes).find((r) => r.station === 'kitchen');
+    if (recipe === undefined) throw new Error('falta una receta de cocina');
+    const run = setup('kitchen');
+    for (const input of recipe.inputs) give(run, input.item, input.qty);
+    run.step(1, process('kitchen', recipe.id));
+    let loud = 0;
+    for (let t = 0; t < HOUR; t++) {
+      run.step(1);
+      loud += run.world.fields.soundCount;
+    }
+    expect(loud).toBe(0);
   });
 });

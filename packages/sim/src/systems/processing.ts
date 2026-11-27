@@ -1,6 +1,8 @@
 // Procesado: cada trabajo termina en su tick y deja la salida en la mochila o, si el jugador se fue, en el suelo.
-// Toca: storage (consume y produce pilas), player (alcance) y, más adelante, economy (baseValue).
+// Toca: storage (consume y produce pilas), player (alcance), fields (la estación ruidosa suena mientras trabaja,
+// con el `process.started` como causa: de noche atrae) y, más adelante, economy (baseValue).
 import type { TickCtx } from '../tick';
+import { emitSound } from '../world/fields';
 import { removeJob } from '../world/processing';
 import type { World } from '../world/world';
 import { processingTables } from './processing-tables';
@@ -17,7 +19,11 @@ export function updateProcessing(world: World, ctx: TickCtx): void {
   const p = world.processing;
   // Hacia atrás: removeJob trae el último trabajo al hueco, que ya se revisó.
   for (let i = p.count - 1; i >= 0; i--) {
-    if (world.tick < (p.doneTick[i] ?? 0)) continue;
+    const doneTick = p.doneTick[i] ?? 0;
+    if (world.tick < doneTick) {
+      workNoise(world, ctx, i, doneTick - world.tick);
+      continue;
+    }
     const station = ctx.content.stations[p.stationIds[(p.station[i] ?? 0) - 1] ?? ''];
     const recipe = ctx.content.recipes[p.recipeIds[(p.recipe[i] ?? 0) - 1] ?? ''];
     const origin = p.origin[i] ?? 0;
@@ -35,4 +41,14 @@ export function updateProcessing(world: World, ctx: TickCtx): void {
     const tile = y * world.farm.width + x;
     depositOutput(world, ctx, recipe.output.item, recipe.output.qty, tile, done, near);
   }
+}
+
+/** Golpe de sierra o martillo del trabajo `i`, cada `noise.everyTicks` contando hacia atrás desde que termina. */
+function workNoise(world: World, ctx: TickCtx, i: number, left: number): void {
+  const p = world.processing;
+  const station = ctx.content.stations[p.stationIds[(p.station[i] ?? 0) - 1] ?? ''];
+  const noise = station?.noise;
+  if (station === undefined || noise === undefined || left % noise.everyTicks !== 0) return;
+  const [x, y] = station.position;
+  emitSound(world.fields, ctx.content.fields.sound, x + 0.5, y + 0.5, noise.loudness, p.origin[i] ?? 0);
 }

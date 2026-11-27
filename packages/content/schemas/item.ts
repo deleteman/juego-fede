@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { deprecation, entityId, textKey } from './common.ts';
 
-export const ITEM_KINDS = ['grain', 'produce', 'processed', 'fuel', 'tool'] as const;
+export const ITEM_KINDS = ['grain', 'produce', 'processed', 'fuel', 'tool', 'part'] as const;
 
 export const itemSchema = z
   .strictObject({
@@ -10,7 +10,7 @@ export const itemSchema = z
     kind: z
       .enum(ITEM_KINDS)
       .describe(
-        'Clase: decide en qué almacenes cabe (el silo solo acepta grano); tool = se gasta al usarlo (cal, cerillas)',
+        'Clase: decide en qué almacenes cabe (el silo solo acepta grano); tool = se gasta al usarlo (cal, cerillas); part = pieza para levantar o fabricar (tablas, clavos)',
       ),
     baseValue: z.number().positive().describe('Valor de referencia por unidad; procesar siempre lo sube'),
     shelfLife: z

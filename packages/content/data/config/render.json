@@ -105,14 +105,20 @@
     "biodiesel": "custom:biodiesel",
     "lime": "tiny-farm:74",
     "matches": "tiny-farm:72",
-    "firewood": "custom:firewood"
+    "firewood": "custom:firewood",
+    "scrap": "custom:scrap",
+    "plank": "custom:plank",
+    "stake": "custom:stake",
+    "hinge": "custom:hinge",
+    "nail": "custom:nail"
   },
   "places": {
     "silo": "tiny-farm:85",
     "cellar": "tiny-town:125",
     "press": "tiny-farm:98",
     "kitchen": "tiny-town:107",
-    "peddler": "tiny-town:57"
+    "peddler": "tiny-town:57",
+    "workbench": "custom:workbench"
   },
   "weaponIcons": {
     "hands": "custom:hands",

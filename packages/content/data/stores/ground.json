@@ -2,5 +2,5 @@
   "id": "ground",
   "nameKey": "store.ground.name",
   "role": "ground",
-  "accepts": ["grain", "produce", "processed", "fuel", "tool"]
+  "accepts": ["grain", "produce", "processed", "fuel", "tool", "part"]
 }

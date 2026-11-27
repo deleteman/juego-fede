@@ -2,7 +2,7 @@
   "id": "cellar",
   "nameKey": "store.cellar.name",
   "role": "placed",
-  "accepts": ["grain", "produce", "processed", "fuel", "tool"],
+  "accepts": ["grain", "produce", "processed", "fuel", "tool", "part"],
   "capacity": 100,
   "humidity": 0.4,
   "position": [10, 9]

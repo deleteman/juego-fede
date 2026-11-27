@@ -1,0 +1,17 @@
+{
+  "id": "saw-stakes",
+  "nameKey": "recipe.saw-stakes.name",
+  "station": "workbench",
+  "inputs": [
+    {
+      "item": "firewood",
+      "qty": 1
+    }
+  ],
+  "output": {
+    "item": "stake",
+    "qty": 3
+  },
+  "hours": 1,
+  "work": "saw"
+}

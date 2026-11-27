@@ -2,6 +2,6 @@
   "id": "backpack",
   "nameKey": "store.backpack.name",
   "role": "carried",
-  "accepts": ["grain", "produce", "processed", "fuel", "tool"],
+  "accepts": ["grain", "produce", "processed", "fuel", "tool", "part"],
   "capacity": 20
 }

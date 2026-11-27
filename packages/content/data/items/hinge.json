@@ -1,0 +1,6 @@
+{
+  "id": "hinge",
+  "nameKey": "item.hinge.name",
+  "kind": "part",
+  "baseValue": 6
+}

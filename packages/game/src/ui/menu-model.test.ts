@@ -51,13 +51,13 @@ describe('menu-model', () => {
     expect(m.rows[0]?.label).toMatch(/^tomates ×3 · \d+ c\/u$/);
   });
 
-  it('vende cal y cerillas de una en una a la derecha y no deja comprar sin monedas', () => {
+  it('vende cal, cerillas y chatarra de una en una a la derecha y no deja comprar sin monedas', () => {
     const f = frameWith([]);
     f.coins = 3;
     const m = buildMenu({ kind: 'place', place: place('peddler') }, f, CONTENT, t);
     expect(m.columns).toEqual(['Le vendes', 'Te vende']);
     const buying = m.rows.filter((r) => r.column === 1);
-    expect(buying.map((r) => r.label)).toEqual(['cal · 4 · no te alcanza', 'cerillas · 3']);
+    expect(buying.map((r) => r.label)).toEqual(['cal · 4 · no te alcanza', 'cerillas · 3', 'chatarra · 2']);
     expect(buying[0]?.command).toBeNull();
     expect(buying[1]?.command).toEqual({ type: 'buy', vendor: 'peddler', item: 'matches', qty: 1 });
   });

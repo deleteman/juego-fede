@@ -1,0 +1,17 @@
+{
+  "id": "hammer-nails",
+  "nameKey": "recipe.hammer-nails.name",
+  "station": "workbench",
+  "inputs": [
+    {
+      "item": "scrap",
+      "qty": 1
+    }
+  ],
+  "output": {
+    "item": "nail",
+    "qty": 4
+  },
+  "hours": 1,
+  "work": "hammer"
+}

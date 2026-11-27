@@ -1,0 +1,6 @@
+{
+  "id": "nail",
+  "nameKey": "item.nail.name",
+  "kind": "part",
+  "baseValue": 2.5
+}

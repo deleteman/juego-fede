@@ -1,0 +1,6 @@
+{
+  "id": "stake",
+  "nameKey": "item.stake.name",
+  "kind": "part",
+  "baseValue": 1.1
+}

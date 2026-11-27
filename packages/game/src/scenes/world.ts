@@ -5,6 +5,7 @@ import { createRenderFrame } from '../bridge/client';
 import { createAgentsView, type AgentsView } from '../render/agents-view';
 import { createAimMarker, type AimMarker } from '../render/aim-marker';
 import { createSoundWaves, type SoundWaves } from '../render/sound-waves';
+import { createStationFx, type StationFx } from '../render/fx/station-fx';
 import { createBrushView, type BrushView } from '../render/brush-view';
 import { createFarmView, type FarmView } from '../render/farm-view';
 import { createFieldsOverlay, type FieldsOverlay } from '../render/fields-overlay';
@@ -32,6 +33,7 @@ export class WorldScene extends Phaser.Scene {
   private camAnchor!: Phaser.GameObjects.Zone;
   private aimMarker!: AimMarker;
   private soundWaves!: SoundWaves;
+  private stationFx!: StationFx;
   private day = -1;
   private farm!: FarmView;
   private agents!: AgentsView;
@@ -94,6 +96,7 @@ export class WorldScene extends Phaser.Scene {
     this.playerShadow = createSpriteShadow(this, frameOf(CONTENT.render.player), DEPTH.shadows);
     this.aimMarker = createAimMarker(this, this.app, DEPTH.target);
     this.soundWaves = createSoundWaves(this, DEPTH.sound);
+    this.stationFx = createStationFx(this, DEPTH.fx, DEPTH.sound);
 
     this.player = this.add.sprite(TILE / 2, TILE / 2, SHEET_KEY, frameOf(CONTENT.render.player));
     const cam = this.cameras.main;
@@ -157,6 +160,7 @@ export class WorldScene extends Phaser.Scene {
       this.house.onSnapshot(latest, this.repaintShadows);
       this.hearth.onSnapshot(latest);
       this.soundWaves.onSnapshot(latest);
+      this.stationFx.onSnapshot(latest);
       const fo = this.app.fieldsOverlay;
       fo.max = this.fields.update(latest.fields, fo.mode);
     }
@@ -177,6 +181,7 @@ export class WorldScene extends Phaser.Scene {
     this.combat.update(delta, this.frame.tick);
     this.projectiles.draw(latest.projectiles, this.frame.tick);
     this.fx.update(delta);
+    this.stationFx.update(delta);
     this.trees.update(delta);
     this.trees.cull(view);
     const prev = this.app.client.previous();

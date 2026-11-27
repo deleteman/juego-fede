@@ -1,0 +1,9 @@
+{
+  "id": "workbench",
+  "nameKey": "station.workbench.name",
+  "position": [13, 4],
+  "noise": {
+    "loudness": 0.6,
+    "everyTicks": 20
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "hammer-hinges",
+  "nameKey": "recipe.hammer-hinges.name",
+  "station": "workbench",
+  "inputs": [
+    {
+      "item": "scrap",
+      "qty": 2
+    }
+  ],
+  "output": {
+    "item": "hinge",
+    "qty": 1
+  },
+  "hours": 2,
+  "work": "hammer"
+}

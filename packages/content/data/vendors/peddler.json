@@ -4,5 +4,9 @@
   "position": [8, 12],
   "buys": ["grain", "produce", "processed", "fuel"],
   "priceFactor": 1,
-  "sells": { "lime": 4, "matches": 3 }
+  "sells": {
+    "lime": 4,
+    "matches": 3,
+    "scrap": 2
+  }
 }

@@ -1,0 +1,6 @@
+{
+  "id": "plank",
+  "nameKey": "item.plank.name",
+  "kind": "part",
+  "baseValue": 1.2
+}
