@@ -1,10 +1,17 @@
-// Colocar, cablear, retirar y rearmar componentes (ADR 0005). Sin coste todavía: llega con la UI de 3.3.
+// Colocar, cablear, retirar, rearmar y probar componentes (ADR 0005). Colocar gasta el `cost` de content de la mochila
+// (el cable trampa, por casilla) y retirar lo devuelve; lo que no cabe en la mochila queda en el suelo.
+import type { Content } from '@barbecho/content';
+import { isNightAt } from '../core/calendar';
 import type { TickCtx } from '../tick';
+import { lightOf, removeLight } from '../world/fields';
+import { NO_TILE, unitsOf } from '../world/storage';
 import { treeLayers } from '../world/trees';
 import { portIndex, removeTrapRow, trapRow, type Traps } from '../world/traps';
 import { markTrapsDirty, reaches, trapScratch, tripwireTiles } from '../world/traps-graph';
 import type { World } from '../world/world';
 import type { Command } from '../core/commands';
+import { storageTables } from './storage-tables';
+import { depositOutput, takeUnits } from './storage-ops';
 import { TRAP_EVENTS } from './traps';
 
 /** Motivo de `trap.rejected` (actors[0]); la Crónica lo lee como `chronicle.trap.rejected.<clave>`. */
@@ -24,6 +31,10 @@ export const TRAP_REJECT = {
   wiresFull: 12,
   notRope: 13,
   armed: 14,
+  cost: 15,
+  night: 16,
+  notSensor: 17,
+  disarmed: 18,
 } as const;
 
 /** Clave de texto de cada motivo, en el orden de TRAP_REJECT. */
@@ -43,11 +54,20 @@ export const TRAP_REJECT_KEYS = [
   'wires-full',
   'not-rope',
   'armed',
+  'cost',
+  'night',
+  'not-sensor',
+  'disarmed',
 ] as const;
 
 type Of<T extends Command['type']> = Extract<Command, { type: T }>;
 
 const ROPE = new Set(['pressure-plate', 'tripwire', 'pit', 'blade']);
+/** Sensores que se prueban a mano: la cuerda da su pulso, la fotocélula se tapa `traps.testTicks`. */
+const ROPE_SENSORS = new Set(['pressure-plate', 'tripwire']);
+
+const behaviorOf = (content: Content, t: Traps, r: number): string =>
+  content.components[content.componentOrder[t.kind[r] ?? 0] ?? '']?.behavior ?? '';
 
 function reject(ctx: TickCtx, reason: number): void {
   ctx.emit({ type: TRAP_EVENTS.rejected, actors: [reason], cause: null });
@@ -90,6 +110,11 @@ export function applyTrapPlace(world: World, ctx: TickCtx, c: Of<'trapPlace'>): 
     if (blocked[tile] === 1) return reject(ctx, TRAP_REJECT.blocked);
     if ((s.tileNode[tile] ?? 0) !== 0) return reject(ctx, TRAP_REJECT.occupied);
   }
+  const backpack = storageTables(content).carried;
+  for (const a of def.cost) {
+    if (unitsOf(world.storage, a.item, backpack, NO_TILE) < a.qty * count) return reject(ctx, TRAP_REJECT.cost);
+  }
+  for (const a of def.cost) takeUnits(world.storage, a.item, backpack, NO_TILE, a.qty * count);
   const r = t.count++;
   t.kind[r] = kind;
   t.x[r] = c.x;
@@ -144,9 +169,45 @@ export function applyTrapRemove(world: World, ctx: TickCtx, c: Of<'trapRemove'>)
   const r = trapRow(t, c.id);
   if (r < 0) return reject(ctx, TRAP_REJECT.noNode);
   if (!inReach(world, ctx, t.x[r] ?? 0, t.y[r] ?? 0)) return reject(ctx, TRAP_REJECT.far);
-  const actors = [t.kind[r] ?? 0, tileOf(t, r, ctx.content.terrain.width)];
+  const content = ctx.content;
+  const width = content.terrain.width;
+  const tile = tileOf(t, r, width);
+  const def = content.components[content.componentOrder[t.kind[r] ?? 0] ?? ''];
+  const tiles = tripwireTiles(
+    t.x[r] ?? 0,
+    t.y[r] ?? 0,
+    t.x2[r] ?? 0,
+    t.y2[r] ?? 0,
+    width,
+    trapScratch(t, content).tiles,
+  );
+  if (def?.behavior === 'spotlight' && t.out[r] === 1) {
+    removeLight(world.fields, lightOf(world.fields, t.cause[r] ?? 0));
+  }
+  const actors = [t.kind[r] ?? 0, tile];
   removeTrapRow(t, r);
-  ctx.emit({ type: TRAP_EVENTS.removed, actors, cause: null });
+  const id = ctx.emit({ type: TRAP_EVENTS.removed, actors, cause: null });
+  for (const a of def?.cost ?? []) depositOutput(world, ctx, a.item, a.qty * tiles, tile, id);
+}
+
+/** Prueba de día: el sensor se dispara a mano y la cadena hace lo que haría de noche (lo evalúa traps.ts). */
+export function applyTrapTest(world: World, ctx: TickCtx, c: Of<'trapTest'>): void {
+  const content = ctx.content;
+  const t = world.traps;
+  const r = trapRow(t, c.id);
+  if (r < 0) return reject(ctx, TRAP_REJECT.noNode);
+  const b = behaviorOf(content, t, r);
+  const rope = ROPE_SENSORS.has(b);
+  if (!rope && b !== 'photocell') return reject(ctx, TRAP_REJECT.notSensor);
+  if (isNightAt(world.tick, content.config)) return reject(ctx, TRAP_REJECT.night);
+  if (rope && t.armed[r] !== 1) return reject(ctx, TRAP_REJECT.disarmed);
+  if (!inReach(world, ctx, t.x[r] ?? 0, t.y[r] ?? 0)) return reject(ctx, TRAP_REJECT.far);
+  t.counter[r] = rope ? 1 : content.traps.testTicks;
+  t.cause[r] = ctx.emit({
+    type: TRAP_EVENTS.tested,
+    actors: [t.kind[r] ?? 0, tileOf(t, r, content.terrain.width)],
+    cause: null,
+  });
 }
 
 export function applyTrapRearm(world: World, ctx: TickCtx, c: Of<'trapRearm'>): void {
@@ -154,9 +215,7 @@ export function applyTrapRearm(world: World, ctx: TickCtx, c: Of<'trapRearm'>): 
   const t = world.traps;
   const r = trapRow(t, c.id);
   if (r < 0) return reject(ctx, TRAP_REJECT.noNode);
-  if (!ROPE.has(content.components[content.componentOrder[t.kind[r] ?? 0] ?? '']?.behavior ?? '')) {
-    return reject(ctx, TRAP_REJECT.notRope);
-  }
+  if (!ROPE.has(behaviorOf(content, t, r))) return reject(ctx, TRAP_REJECT.notRope);
   if (t.armed[r] === 1) return reject(ctx, TRAP_REJECT.armed);
   if (!inReach(world, ctx, t.x[r] ?? 0, t.y[r] ?? 0)) return reject(ctx, TRAP_REJECT.far);
   t.armed[r] = 1;

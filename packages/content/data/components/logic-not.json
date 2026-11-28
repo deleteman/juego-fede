@@ -2,5 +2,11 @@
   "id": "logic-not",
   "nameKey": "component.logic-not.name",
   "behavior": "not",
+  "cost": [
+    {
+      "item": "scrap",
+      "qty": 2
+    }
+  ],
   "draw": 1
 }

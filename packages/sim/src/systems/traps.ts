@@ -3,14 +3,15 @@
 // rearmar; la batería, una carga que gastan los eléctricos por cada tick activo. Los actuadores emiten
 // `trap.fired` con la causa encadenada desde el sensor y actúan en el mundo (trap-actuators.ts: caída, tajo, ruido, cal).
 // Toca: zombies y jugador (pisan; los zombies caen y se cortan), luz y calendario (fotocélula), fields (sonido),
-// mycelium (cal) y la Crónica.
+// mycelium (cal), luz (foco) y la Crónica. Una prueba de día (`trapTest`) deja en `counter` del sensor los ticks
+// que se da por activado y en `cause` el `trap.tested`.
 import { isNightAt } from '../core/calendar';
 import type { TickCtx } from '../tick';
 import { cellOf, fieldScratch } from '../world/fields';
-import { PORT_POWER, WHO_NONE, WHO_PLAYER, type Traps } from '../world/traps';
+import { PORT_POWER, WHO_NONE, WHO_PLAYER, WHO_TEST, type Traps } from '../world/traps';
 import { BEHAVIOR, trapScratch, type TrapScratch } from '../world/traps-graph';
 import { NO_EVENT, type World } from '../world/world';
-import { anyOpenPit, fallIntoPits, pulseSpeaker, slash, spray, TRAP_HIT } from './trap-actuators';
+import { anyOpenPit, fallIntoPits, light, pulseSpeaker, slash, spray, TRAP_HIT } from './trap-actuators';
 
 export const TRAP_EVENTS = {
   /** actors: [tipo de componente, tile]; cause: null. */
@@ -21,9 +22,11 @@ export const TRAP_EVENTS = {
   removed: 'trap.removed',
   /** actors: [tipo de componente, tile]; cause: null. */
   rearmed: 'trap.rearmed',
+  /** actors: [tipo de sensor, tile]; cause: null. La prueba de día del jugador. */
+  tested: 'trap.tested',
   /** actors: [tipo de la batería, tile]; cause: lo que la estaba gastando. */
   drained: 'trap.drained',
-  /** actors: [tipo de sensor, tile, quién (WHO_*)]; cause: null. */
+  /** actors: [tipo de sensor, tile, quién (WHO_*)]; cause: null, o el `trap.tested` si es una prueba (WHO_TEST). */
   sensed: 'trap.sensed',
   /** actors: [tipo de actuador, tile]; cause: el sensor (o lo que encendió la cadena). */
   fired: 'trap.fired',
@@ -85,10 +88,10 @@ export function updateTraps(world: World, ctx: TickCtx): void {
   const width = content.terrain.width;
   sense(world, s, width, content.terrain.height);
   const night = isNightAt(world.tick, content.config);
-  const light = fieldScratch(world.fields).light;
+  const lit = fieldScratch(world.fields).light;
   for (let k = 0; k < t.count; k++) {
     const n = s.order[k] ?? 0;
-    evaluate(world, ctx, t, s, n, night, light, width);
+    evaluate(world, ctx, t, s, n, night, lit, width);
   }
   if (anyOpenPit(t, s)) fallIntoPits(world, ctx, s); // tras el grafo: cae también quien lo pisa al abrirse
 }
@@ -100,7 +103,7 @@ function evaluate(
   s: TrapScratch,
   n: number,
   night: boolean,
-  light: Float32Array,
+  lit: Float32Array,
   width: number,
 ): void {
   // Entradas: O de los cables de cada puerto; la causa es la más reciente de las entradas activas (los ids crecen):
@@ -130,19 +133,27 @@ function evaluate(
   switch (behavior) {
     case B['pressure-plate']:
     case B.tripwire: {
-      const who = s.who[n] ?? WHO_NONE;
+      const test = (t.counter[n] ?? 0) > 0;
+      const who = test ? WHO_TEST : (s.who[n] ?? WHO_NONE);
+      t.counter[n] = 0;
       if (t.armed[n] === 1 && who !== WHO_NONE) {
         t.armed[n] = 0;
         out = 1;
-        t.cause[n] = ctx.emit({ type: TRAP_EVENTS.sensed, actors: [kind, tile, who], cause: null });
+        const cause = test ? causeOrNull(t.cause[n] ?? NO_EVENT) : null;
+        t.cause[n] = ctx.emit({ type: TRAP_EVENTS.sensed, actors: [kind, tile, who], cause });
       }
       break;
     }
     case B.photocell: {
-      const dark = night && (light[cellOf(world.fields, t.x[n] ?? 0, t.y[n] ?? 0)] ?? 0) < (s.darkBelow[kind] ?? 0);
+      const left = t.counter[n] ?? 0;
+      if (left > 0) t.counter[n] = left - 1; // tapada a mano en una prueba de día
+      const dark =
+        left > 0 || (night && (lit[cellOf(world.fields, t.x[n] ?? 0, t.y[n] ?? 0)] ?? 0) < (s.darkBelow[kind] ?? 0));
       out = dark ? draw(t, s, ctx, n, cost, width) : 0;
       if (out === 1 && prevOut === 0) {
-        t.cause[n] = ctx.emit({ type: TRAP_EVENTS.sensed, actors: [kind, tile, WHO_NONE], cause: null });
+        const cause = left > 0 ? causeOrNull(t.cause[n] ?? NO_EVENT) : null;
+        const who = left > 0 ? WHO_TEST : WHO_NONE;
+        t.cause[n] = ctx.emit({ type: TRAP_EVENTS.sensed, actors: [kind, tile, who], cause });
       }
       break;
     }
@@ -198,6 +209,14 @@ function evaluate(
         if (behavior === B.speaker) pulseSpeaker(world, ctx, s, n, prevOut === 0);
         else spray(world, ctx, s, n);
       }
+      break;
+    }
+    case B.spotlight: {
+      out = in0 === 1 ? draw(t, s, ctx, n, cost, width) : 0;
+      if (out === 1 && prevOut === 0) {
+        t.cause[n] = ctx.emit({ type: TRAP_EVENTS.fired, actors: [kind, tile], cause: causeOrNull(inCause) });
+      }
+      if (out !== prevOut) light(world, s, n, out);
       break;
     }
     default:

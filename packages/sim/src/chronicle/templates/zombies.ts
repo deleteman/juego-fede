@@ -16,7 +16,21 @@ export const ZOMBIE_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
   [ZOMBIE_EVENTS.diverted]: counted('chronicle.zombies.diverted'),
   [ZOMBIE_EVENTS.smelled]: counted('chronicle.zombies.smelled'),
   [ZOMBIE_EVENTS.sighted]: counted('chronicle.zombies.sighted'),
-  [ZOMBIE_EVENTS.lured]: counted('chronicle.zombies.lured'),
+  // actors[1]: 0 = la ventana del hogar; si no, 1 + tipo del foco que los atrae.
+  [ZOMBIE_EVENTS.lured]: (e, c) => {
+    const source = e.actors[1] ?? 0;
+    if (source === 0) return { key: 'chronicle.zombies.lured', params: { count: e.actors[0] ?? 0 } };
+    const w = c.terrain.width;
+    const tile = e.actors[2] ?? 0;
+    return {
+      key: 'chronicle.zombies.lured.spotlight',
+      params: {
+        count: e.actors[0] ?? 0,
+        component: { key: `component.${c.componentOrder[source - 1] ?? 'unknown'}.definite` },
+        tile: `${tile % w},${Math.floor(tile / w)}`,
+      },
+    };
+  },
   [ZOMBIE_EVENTS.herded]: counted('chronicle.zombies.herded'),
   [GRITON_EVENTS.screamed]: () => ({ key: 'chronicle.zombies.screamed', params: {} }),
   // Sin plural: una horda nunca es de uno (horde.minAgents ≥ 2).

@@ -14,7 +14,7 @@ import { CLEARED_BY, limeArea } from './mycelium';
 import { TRAP_EVENTS } from './traps';
 import { spawnErrante } from './zombies-sense';
 
-const GOLDEN_CORPSES_1000 = 44917598;
+const GOLDEN_CORPSES_1000 = 2455519837;
 const W = C.terrain.width;
 const BLOCK_AT = C.corpses.blockAt;
 const pit = C.components['pit'];

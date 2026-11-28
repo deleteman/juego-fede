@@ -2,5 +2,11 @@
   "id": "logic-or",
   "nameKey": "component.logic-or.name",
   "behavior": "or",
+  "cost": [
+    {
+      "item": "scrap",
+      "qty": 2
+    }
+  ],
   "draw": 1
 }

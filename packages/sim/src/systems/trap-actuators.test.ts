@@ -8,7 +8,7 @@ import { MYCELIUM_EVENTS } from './mycelium';
 import { TRAP_EVENTS } from './traps';
 import { spawnErrante } from './zombies-sense';
 
-const GOLDEN_ACTUATORS_1000 = 2132826430;
+const GOLDEN_ACTUATORS_1000 = 3822358097;
 const W = C.terrain.width;
 const blade = C.components['blade'];
 const pit = C.components['pit'];
@@ -139,6 +139,44 @@ describe('trap-actuators', () => {
     expect(of(r, MYCELIUM_EVENTS.cleared)[0]?.cause).toBe(fired?.id);
     expect(m.lime[node]).toBe(C.mycelium.lime.hours);
     expect(m.lime[5 * W + 10]).toBe(0); // fuera del radio
+  });
+
+  it('el foco alumbra con la causa de su disparo mientras su entrada vale 1 y se apaga al caer', () => {
+    const r = rig();
+    const not = place(r, 'logic-not', 5, 5); // NO sin entrada: 1 mientras tenga batería
+    const spot = place(r, 'spotlight', 7, 5);
+    power(r, spot, 7, 7);
+    wire(r, not, spot);
+    expect(r.world.fields.lightCount).toBe(0); // el NO aún no tiene batería
+    const b = power(r, not, 5, 7);
+    step(r);
+    const fired = of(r, TRAP_EVENTS.fired).find((e) => e.actors[0] === kindOf('spotlight'));
+    expect(out(r, spot)).toBe(1);
+    expect(r.world.fields.lightCount).toBe(1);
+    expect(r.world.fields.lightCause[0]).toBe(fired?.id);
+    expect(r.world.fields.lightX[0]).toBeCloseTo(7.5);
+    applyCommand(r.world, { type: 'trapRemove', id: b }); // sin batería el NO cae a 0
+    r.world.player.x = 5.5;
+    r.world.player.y = 8.5;
+    step(r, 2);
+    expect(out(r, spot)).toBe(0);
+    expect(r.world.fields.lightCount).toBe(0);
+  });
+
+  it('retirar un foco encendido quita su luz', () => {
+    const r = rig();
+    const not = place(r, 'logic-not', 5, 5);
+    const spot = place(r, 'spotlight', 7, 5);
+    power(r, spot, 7, 7);
+    power(r, not, 5, 7);
+    wire(r, not, spot);
+    step(r);
+    expect(r.world.fields.lightCount).toBe(1);
+    r.world.player.x = 7.5;
+    r.world.player.y = 6.5;
+    applyCommand(r.world, { type: 'trapRemove', id: spot });
+    step(r);
+    expect(r.world.fields.lightCount).toBe(0);
   });
 
   it('es determinista: placa → cuchilla y foso con errantes dan el mismo hash a 1.000 ticks', () => {

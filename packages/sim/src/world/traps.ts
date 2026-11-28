@@ -11,6 +11,8 @@ export const PORT_POWER = 2;
 
 /** Quién activa un sensor (actors[2] de `trap.sensed`): el jugador, 1 + tipo de zombie, o nadie. */
 export const WHO_PLAYER = 0;
+/** Lo disparó el jugador a mano en una prueba de día (`trapTest`). */
+export const WHO_TEST = 254;
 export const WHO_NONE = 255;
 
 export type Traps = {

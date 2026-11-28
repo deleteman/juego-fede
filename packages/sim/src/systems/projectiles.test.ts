@@ -11,7 +11,7 @@ import { loudestAt } from './fields-query';
 import { updateFields } from './fields';
 import { updateProjectiles } from './projectiles';
 
-const GOLDEN_FLIGHT = 793071321;
+const GOLDEN_FLIGHT = 2117647772;
 const weapon = (id: string) => TEST_CONTENT.weapons[id];
 const SYSTEMS = [updateCombat, updateProjectiles, updateFields];
 

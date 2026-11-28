@@ -29,6 +29,14 @@ Trampas y automatización de la granja son el mismo sistema (GDD, «Trampas y au
 
 **Orden en el tick.** `updateTraps` va después de mover agentes y del clima, y antes de los campos. Así los sensores leen las posiciones del tick y lo que emitan los actuadores (3.2) entra en los campos ese mismo tick.
 
+## Ampliación 3.3a (2026-11-28, OK de Fernando)
+
+- **Coste.** Cada componente lleva `cost` en su JSON, con materiales del banco (tablas, estacas, clavos, bisagras, chatarra); el cable trampa lo paga por casilla. `trapPlace` lo gasta de la mochila o rechaza con `cost`; `trapRemove` lo devuelve (lo que no cabe, al suelo). Los cables no cuestan. Las doce piezas, y el foco, están disponibles desde el principio; los planos llegan con las ruinas.
+- **Foco** (`spotlight`, eléctrico, puerto `in`): mientras su entrada vale 1 añade una fuente al campo de luz con la causa de su `trap.fired`, y la quita al caer.
+- **Luces que atraen.** `zombies-lure.ts` generaliza el señuelo de la ventana del hogar: cada tick reúne la ventana encendida y, de noche, los focos encendidos (como mucho 8). El zombie que ve una (alcance y sin muros) va a la más cercana; `zombies.lured` lleva la fuente y la causa. El fuego y los zombies ardiendo alumbran pero no atraen.
+- **Prueba de día** (`trapTest`): solo de día y sobre un sensor. La cuerda da su pulso (y se desarma) y la fotocélula se da por tapada `traps.testTicks`; la cuenta vive en `counter` y la causa es el `trap.tested`, con `WHO_TEST` en el `trap.sensed`.
+- **Snapshot v18**: bloque de trampas con id, tipo, casillas, armado/encendido, carga de batería y cables con su señal. Guardado v25: el foco entra en el índice 10 de `componentOrder` y la migración corre los tipos de 10 en adelante.
+
 ## Alternativas descartadas
 
 - Permitir ciclos con un tick de retardo implícito: hace el grafo opaco de leer y abre osciladores sin coste. Los ciclos con memoria (cerrojo, alternador) serán componentes propios.

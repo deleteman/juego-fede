@@ -7,7 +7,7 @@ import { createCtx, tick, type SimContent, type TickCtx } from '../src/tick';
 import { cellOf, fieldScratch } from '../src/world/fields';
 import { trapRow } from '../src/world/traps';
 import { applyCommand, createWorld, type World } from '../src/world/world';
-import { contentWithWalls } from './builders';
+import { contentWithWalls, stockFor } from './builders';
 
 const comp = (id: string, patch: object): Component => ({ ...(CONTENT.components[id] as Component), ...patch });
 
@@ -45,7 +45,9 @@ export function step(r: Rig, n = 1): void {
 export function place(r: Rig, component: string, x: number, y: number, x2 = x, y2 = y): number {
   r.world.player.x = x + 0.5;
   r.world.player.y = y + 1.5;
-  applyCommand(r.world, { type: 'trapPlace', component, x, y, x2, y2 });
+  const command = { type: 'trapPlace', component, x, y, x2, y2 } as const;
+  stockFor(r.world, r.ctx, command);
+  applyCommand(r.world, command);
   step(r);
   r.world.player.x = 1.5;
   r.world.player.y = 22.5;

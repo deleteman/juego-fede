@@ -1,10 +1,12 @@
 // Lo que hacen los actuadores en el mundo (3.2): la cuchilla corta a quien está al alcance, el foso abierto se traga
 // al zombie que lo pisa, el altavoz suena en el campo de sonido y el aspersor encala su radio. Cada efecto lleva la
 // causa del disparo (`trap.fired`), así que la Crónica remonta del zombie muerto al sensor que lo empezó.
-// Toca: zombies (daño por tipo, empuje), fields (ruido de cada golpe y del altavoz), mycelium (la cal) y la Crónica.
+// El foco alumbra (una fuente del campo de luz con la causa de su disparo) y de noche atrae (zombies-lure.ts).
+// Toca: zombies (daño por tipo, empuje), fields (ruido de cada golpe y del altavoz, luz del foco), mycelium (la cal)
+// y la Crónica.
 // El jugador no cae ni recibe tajos: ve su trampa (los humanos llegarán con su propia tarea).
 import type { TickCtx } from '../tick';
-import { emitSound } from '../world/fields';
+import { addLight, emitSound, lightOf, removeLight } from '../world/fields';
 import type { Traps } from '../world/traps';
 import { BEHAVIOR, type TrapScratch } from '../world/traps-graph';
 import type { World } from '../world/world';
@@ -58,6 +60,19 @@ export function spray(world: World, ctx: TickCtx, s: TrapScratch, n: number): vo
   const t = world.traps;
   const tile = (t.y[n] ?? 0) * ctx.content.terrain.width + (t.x[n] ?? 0);
   limeArea(world, ctx, tile, s.radius[t.kind[n] ?? 0] ?? 0, t.cause[n] ?? 0);
+}
+
+/** El foco de la fila `n` se enciende (`on` = 1) o se apaga: su luz lleva la causa de su `trap.fired`. */
+export function light(world: World, s: TrapScratch, n: number, on: number): void {
+  const t = world.traps;
+  const f = world.fields;
+  const cause = t.cause[n] ?? 0;
+  if (on === 0) {
+    removeLight(f, lightOf(f, cause));
+    return;
+  }
+  const kind = t.kind[n] ?? 0;
+  addLight(f, (t.x[n] ?? 0) + 0.5, (t.y[n] ?? 0) + 0.5, s.level[kind] ?? 0, s.lightRadius[kind] ?? 0, cause);
 }
 
 /** ¿Hay algún foso abierto? Si no, `fallIntoPits` no recorre a los zombies. O(componentes). */

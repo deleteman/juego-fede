@@ -110,6 +110,13 @@ export function loadContent(root: string): LoadResult {
       issues.push({ file: `data/structures/${s.id}.json`, path: 'fell.item', message: 'objeto que no existe' });
     }
   }
+  for (const c of Object.values(components)) {
+    c.cost.forEach((a, k) => {
+      if (!(a.item in items)) {
+        issues.push({ file: `data/components/${c.id}.json`, path: `cost.${k}.item`, message: 'objeto que no existe' });
+      }
+    });
+  }
   if (mycelium !== null && !(mycelium.lime.item in items)) {
     issues.push({ file: 'data/config/mycelium.json', path: 'lime.item', message: 'objeto que no existe' });
   }

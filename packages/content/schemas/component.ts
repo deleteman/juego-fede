@@ -16,6 +16,7 @@ export const COMPONENT_BEHAVIORS = [
   'speaker',
   'lime-sprayer',
   'battery',
+  'spotlight',
 ] as const;
 export type ComponentBehavior = (typeof COMPONENT_BEHAVIORS)[number];
 
@@ -33,14 +34,24 @@ export const COMPONENT_INPUTS: Readonly<Record<ComponentBehavior, readonly strin
   speaker: ['in'],
   'lime-sprayer': ['in'],
   battery: [],
+  spotlight: ['in'],
 };
 
 /** Puerto de alimentación de los componentes eléctricos: solo admite cables desde una batería. */
 export const POWER_PORT = 'power';
 
+const amount = z.strictObject({
+  item: entityId.describe('Objeto de data/items'),
+  qty: z.int().positive().describe('Unidades'),
+});
+
 const base = {
   id: entityId,
   nameKey: textKey.describe('Clave del nombre visible, con su `.definite` («la placa de presión»)'),
+  cost: z
+    .array(amount)
+    .min(1)
+    .describe('Lo que gasta de la mochila al colocarlo y devuelve al retirarlo; el cable trampa lo paga por casilla'),
 };
 
 const draw = z
@@ -131,8 +142,22 @@ const battery = z
   })
   .describe('Batería: alimenta por cable a los eléctricos');
 
+const spotlight = z
+  .strictObject({
+    ...base,
+    behavior: z.literal('spotlight'),
+    draw,
+    level: z.number().positive().max(1).describe('Luz que da en su casilla mientras su entrada vale 1 (campo de luz)'),
+    radius: z.number().positive().describe('Tiles que alumbra alrededor'),
+    sightTiles: z
+      .number()
+      .positive()
+      .describe('De noche, el zombie que lo tiene a la vista a esta distancia o menos acude a él'),
+  })
+  .describe('Foco: alumbra mientras su entrada vale 1; de noche atrae a los zombies que lo ven');
+
 export const componentSchema = z
-  .discriminatedUnion('behavior', [rope, pit, blade, photocell, timer, logic, speaker, limeSprayer, battery])
+  .discriminatedUnion('behavior', [rope, pit, blade, photocell, timer, logic, speaker, limeSprayer, battery, spotlight])
   .describe('Componente de trampa o automatización (data/components/<id>.json)');
 
 export type Component = z.infer<typeof componentSchema>;
@@ -143,6 +168,11 @@ export const trapsSchema = z
     wireCapacity: z.int().min(1).max(0xffff).describe('Cables como máximo en la región activa'),
     wireLength: z.number().positive().describe('Distancia máxima en tiles entre los dos extremos de un cable'),
     tripwireLength: z.int().min(1).max(32).describe('Tiles como máximo que cruza un cable trampa tendido'),
+    testTicks: z
+      .int()
+      .min(1)
+      .max(0xffff)
+      .describe('Prueba de día: ticks que una fotocélula se da por tapada al probarla a mano'),
   })
   .describe('Límites del grafo de componentes (data/config/traps.json)');
 

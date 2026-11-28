@@ -4,7 +4,7 @@
 // Toca: fire (prende lo que pisa), fields (su luz la ven los demás) y la tabla de zombies (se consume).
 import type { TickCtx } from '../tick';
 import { removeAgent, type AgentTable } from '../world/agents';
-import { addLight, removeLight, type Fields } from '../world/fields';
+import { addLight, lightOf, removeLight, type Fields } from '../world/fields';
 import { NO_EVENT, type World } from '../world/world';
 import { treeLayers } from '../world/trees';
 import { catchTile } from './fire';
@@ -102,7 +102,3 @@ function follow(f: Fields, cause: number, tx: number, ty: number, light: BurnLig
 }
 
 /** Fila de la luz con esa causa, o −1 (la tabla de luces estaba llena al prenderse). */
-function lightOf(f: Fields, cause: number): number {
-  for (let k = 0; k < f.lightCount; k++) if (f.lightCause[k] === cause) return k;
-  return -1;
-}

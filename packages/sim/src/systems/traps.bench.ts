@@ -2,7 +2,7 @@
 // Peor caso: 50 componentes en 8 cadenas (placa Y fotocélula → temporizador → foso, con batería) más un NO con su batería,
 // de noche (todo lo eléctrico gasta), con 300 errantes repartidos que pisan las placas, rearmadas en cada vuelta.
 import { test } from 'vitest';
-import { contentWithWalls } from '../../tests/builders';
+import { contentWithWalls, stockFor } from '../../tests/builders';
 import type { Command } from '../core/commands';
 import { createCtx, tick } from '../tick';
 import { applyCommand, createWorld } from '../world/world';
@@ -16,6 +16,7 @@ const ctx = createCtx(world, content);
 function run(command: Command, x: number, y: number): number {
   world.player.x = x + 0.5;
   world.player.y = y + 1.5;
+  stockFor(world, ctx, command);
   applyCommand(world, command);
   tick(world, ctx, []);
   return world.traps.id[world.traps.count - 1] ?? 0;

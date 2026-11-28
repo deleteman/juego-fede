@@ -13,7 +13,13 @@ import { checkTool } from '../systems/tool-verbs';
 import { applySleep } from '../systems/rest';
 import { applyMove, applyPickup } from '../systems/storage-commands';
 import { applyWhistle } from '../systems/whistle';
-import { applyTrapPlace, applyTrapRearm, applyTrapRemove, applyTrapWire } from '../systems/trap-commands';
+import {
+  applyTrapPlace,
+  applyTrapRearm,
+  applyTrapRemove,
+  applyTrapTest,
+  applyTrapWire,
+} from '../systems/trap-commands';
 import type { TickCtx } from '../tick';
 import type { World } from '../world/world';
 import type { Command } from './commands';
@@ -100,6 +106,9 @@ export function applyQueued(world: World, command: Command, ctx: TickCtx): void 
       return;
     case 'trapRearm':
       applyTrapRearm(world, ctx, command);
+      return;
+    case 'trapTest':
+      applyTrapTest(world, ctx, command);
       return;
   }
 }

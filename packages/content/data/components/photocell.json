@@ -2,6 +2,12 @@
   "id": "photocell",
   "nameKey": "component.photocell.name",
   "behavior": "photocell",
+  "cost": [
+    {
+      "item": "scrap",
+      "qty": 2
+    }
+  ],
   "draw": 1,
   "darkBelow": 0.2
 }

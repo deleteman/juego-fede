@@ -2,6 +2,12 @@
   "id": "speaker",
   "nameKey": "component.speaker.name",
   "behavior": "speaker",
+  "cost": [
+    {
+      "item": "scrap",
+      "qty": 3
+    }
+  ],
   "draw": 4,
   "loudness": 3,
   "everyTicks": 10

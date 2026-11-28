@@ -1,5 +1,5 @@
 // El hogar: prende de noche cuando el jugador entra en una casa en pie (despierto o dormido). La ventana da luz (los
-// zombies que la ven acuden, zombies-hearth.ts) y la chimenea suelta humo, que deja olor y viaja con el viento
+// zombies que la ven acuden, zombies-lure.ts) y la chimenea suelta humo, que deja olor y viaja con el viento
 // (fields). Al salir quedan las brasas: sigue ardiendo `embersHours` y se apaga entonces o al amanecer, lo que llegue
 // antes; así la casa se ve encendida desde fuera. Sin coste de leña por ahora.
 // Toca: rest y sites (refugio y casa en pie), fields (luz y olor), zombies (la ventana atrae) y la Crónica.

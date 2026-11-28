@@ -220,6 +220,12 @@ export function markLightDirty(f: Fields): void {
   fieldScratch(f).lightDirty = 1;
 }
 
+/** Fila de la fuente de luz con causa `cause`, o −1. */
+export function lightOf(f: Fields, cause: number): number {
+  for (let k = 0; k < f.lightCount; k++) if (f.lightCause[k] === cause) return k;
+  return -1;
+}
+
 /** Quita la fuente `i` moviendo la última a su hueco. */
 export function removeLight(f: Fields, i: number): void {
   const last = f.lightCount - 1;

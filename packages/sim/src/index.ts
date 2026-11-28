@@ -5,6 +5,7 @@ export { serialize, deserialize, SCHEMA_VERSION, type DeserializeResult } from '
 export { hashWorld } from './core/hash';
 export { REACH_UNIT, SOUND_RAYS } from './world/fields';
 export { MAX_SOUND_VIEWS, type SoundView } from './core/snapshot-sounds';
+export { MAX_TRAP_VIEWS, MAX_WIRE_VIEWS, TRAP_FLAG, WIRE_FLAG, type TrapView } from './core/snapshot-traps';
 export {
   writeSnapshot,
   readSnapshot,

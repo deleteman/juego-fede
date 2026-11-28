@@ -14,7 +14,7 @@ import { ZKIND, ZSTATE, zombieScratch } from '../world/zombies';
 import { loudestFrom } from './fields-query';
 import { isNight } from './rest';
 import { gradientStep, pulseCause, seedZombies } from './zombies-sense';
-import { litWindow, LURE, seesWindow } from './zombies-hearth';
+import { emitLured, gatherLures, LURED, seesLure } from './zombies-lure';
 import { treeLayers } from '../world/trees';
 import { collide, MOVE } from './zombies-collide';
 
@@ -27,7 +27,7 @@ export const ZOMBIE_EVENTS = {
   smelled: 'zombies.smelled',
   sighted: 'zombies.sighted',
   herded: 'zombies.herded',
-  /** actors: [cuántos]; cause: el `hearth.lit` de la ventana que vieron. */
+  /** actors: [cuántos, fuente (0 = ventana, 1 + tipo de componente), tile]; cause: el `hearth.lit` o el `trap.fired` del foco. */
   lured: 'zombies.lured',
 } as const;
 
@@ -60,8 +60,7 @@ export function updateZombies(world: World, ctx: TickCtx): void {
   let smelled = 0;
   let sighted = 0;
   let herded = 0;
-  let lured = 0;
-  const lure = litWindow(world, ctx);
+  const lures = gatherLures(world, ctx, night);
 
   // Sentidos y transiciones. Prioridad: ver > oír > oler > rebaño; la memoria caduca al final.
   // A las funciones solo se pasan filas, enteros y arrays: un double suelto se encaja en cada llamada.
@@ -90,9 +89,12 @@ export function updateZombies(world: World, ctx: TickCtx): void {
       continue;
     }
     if (prev === ZSTATE.chase) t.state[i] = ZSTATE.investigate; // lo perdió de vista: va a donde lo vio
-    if (lure === 1 && !calm && seesWindow(terrain, z, i, tick) === 1) {
-      if (prev === ZSTATE.drift || prev === ZSTATE.herd) lured++;
-      continue;
+    if (lures > 0 && !calm) {
+      const k = seesLure(terrain, z, i, tick, lures);
+      if (k > 0) {
+        if (prev === ZSTATE.drift || prev === ZSTATE.herd) LURED[k - 1] = (LURED[k - 1] ?? 0) + 1;
+        continue;
+      }
     }
     s.at[0] = x;
     s.at[1] = y;
@@ -162,7 +164,7 @@ export function updateZombies(world: World, ctx: TickCtx): void {
   if (sighted > 0) ctx.emit({ type: ZOMBIE_EVENTS.sighted, actors: [sighted], cause: null });
   if (smelled > 0) ctx.emit({ type: ZOMBIE_EVENTS.smelled, actors: [smelled], cause: null });
   if (herded > 0) ctx.emit({ type: ZOMBIE_EVENTS.herded, actors: [herded], cause: null });
-  if (lured > 0) ctx.emit({ type: ZOMBIE_EVENTS.lured, actors: [lured], cause: (LURE[5] ?? 1) - 1 });
+  if (lures > 0) emitLured(ctx, lures, ZOMBIE_EVENTS.lured);
 }
 
 /** `memC` guarda id + 1 para que 0 (el valor de una fila nueva) signifique «sin causa». */

@@ -2,5 +2,11 @@
   "id": "logic-and",
   "nameKey": "component.logic-and.name",
   "behavior": "and",
+  "cost": [
+    {
+      "item": "scrap",
+      "qty": 2
+    }
+  ],
   "draw": 1
 }

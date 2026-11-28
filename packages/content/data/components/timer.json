@@ -2,6 +2,16 @@
   "id": "timer",
   "nameKey": "component.timer.name",
   "behavior": "timer",
+  "cost": [
+    {
+      "item": "scrap",
+      "qty": 2
+    },
+    {
+      "item": "nail",
+      "qty": 1
+    }
+  ],
   "draw": 1,
   "delay": 20,
   "period": 600

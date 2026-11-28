@@ -84,7 +84,9 @@ export type Command =
   /** Retira el componente `id` y sus cables. */
   | { readonly type: 'trapRemove'; readonly id: number }
   /** Vuelve a tensar la cuerda del componente mecánico `id` (placa, cable trampa, foso, cuchilla). */
-  | { readonly type: 'trapRearm'; readonly id: number };
+  | { readonly type: 'trapRearm'; readonly id: number }
+  /** Prueba de día: dispara a mano el sensor `id` (placa, cable trampa o fotocélula). */
+  | { readonly type: 'trapTest'; readonly id: number };
 
 export type CommandType = Command['type'];
 
@@ -115,6 +117,7 @@ export const COMMAND_OPCODES: Readonly<Record<CommandType, number>> = {
   trapWire: 22,
   trapRemove: 23,
   trapRearm: 24,
+  trapTest: 25,
 };
 
 /** Coordenada en u16; −1 (sin tile) viaja como 0xffff y vuelve como −1. */
@@ -170,6 +173,7 @@ export function commandPayloadSize(command: Command): number {
       return 8 + strSize(command.port);
     case 'trapRemove':
     case 'trapRearm':
+    case 'trapTest':
       return 4;
     case 'till':
     case 'water':
@@ -248,6 +252,7 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
       return writeStr(view, o + 8, command.port);
     case 'trapRemove':
     case 'trapRearm':
+    case 'trapTest':
       view.setUint32(o, command.id >>> 0, true);
       return o + 4;
   }
@@ -378,7 +383,10 @@ export function readCommand(
     }
     case 23:
     case 24:
-      return { command: { type: op === 23 ? 'trapRemove' : 'trapRearm', id: view.getUint32(o, true) }, next: o + 4 };
+    case 25: {
+      const type = op === 23 ? 'trapRemove' : op === 24 ? 'trapRearm' : 'trapTest';
+      return { command: { type, id: view.getUint32(o, true) }, next: o + 4 };
+    }
     default:
       return null;
   }

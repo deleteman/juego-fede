@@ -1,10 +1,13 @@
 import type { Command } from '../core/commands';
+import type { SimEvent } from '../core/events';
 import { describe, expect, it } from 'vitest';
-import { contentWithWalls } from '../../tests/builders';
+import { contentWithWalls, stockFor } from '../../tests/builders';
 import { createCtx, tick, type TickCtx } from '../tick';
-import { trapRow } from '../world/traps';
+import { NO_TILE, unitsOf } from '../world/storage';
+import { trapRow, WHO_TEST } from '../world/traps';
 import { trapScratch } from '../world/traps-graph';
 import { applyCommand, createWorld, type World } from '../world/world';
+import { grantCarried } from './storage-ops';
 import { TRAP_REJECT } from './trap-commands';
 import { TRAP_EVENTS, updateTraps } from './traps';
 
@@ -19,9 +22,10 @@ function rig(): Rig {
 }
 
 /** Aplica el comando con el jugador junto a (x, y) y devuelve los eventos del tick. */
-function run(r: Rig, command: Command, x: number, y: number): { type: string; actors: readonly number[] }[] {
+function run(r: Rig, command: Command, x: number, y: number): SimEvent[] {
   r.world.player.x = x + 0.5;
   r.world.player.y = y + 1.5;
+  stockFor(r.world, r.ctx, command);
   applyCommand(r.world, command);
   tick(r.world, r.ctx, [updateTraps]);
   return r.ctx.events;
@@ -32,7 +36,9 @@ function place(r: Rig, component: string, x: number, y: number, x2 = x, y2 = y):
   return r.world.traps.id[r.world.traps.count - 1] ?? 0;
 }
 
-const rejected = (events: { type: string; actors: readonly number[] }[]): number | undefined =>
+const held = (r: Rig, item: string): number => unitsOf(r.world.storage, item, 'backpack', NO_TILE);
+
+const rejected = (events: readonly SimEvent[]): number | undefined =>
   events.find((e) => e.type === TRAP_EVENTS.rejected)?.actors[0];
 
 describe('trap-commands', () => {
@@ -156,5 +162,77 @@ describe('trap-commands', () => {
     expect(rejected(run(r, { type: 'trapPlace', component: 'pit', x: 6, y: 5, x2: 6, y2: 5 }, 6, 5))).toBe(
       TRAP_REJECT.full,
     );
+  });
+
+  it('gasta el coste de la mochila al colocar y lo devuelve al retirar', () => {
+    const r = rig();
+    const pit = place(r, 'pit', 5, 5);
+    expect([held(r, 'stake'), held(r, 'plank')]).toEqual([0, 0]);
+    run(r, { type: 'trapRemove', id: pit }, 5, 5);
+    expect([held(r, 'stake'), held(r, 'plank')]).toEqual([4, 2]);
+  });
+
+  it('el cable trampa cobra su coste por casilla tendida', () => {
+    const r = rig();
+    grantCarried(r.world, r.ctx, 'scrap', 6);
+    applyCommand(r.world, { type: 'trapPlace', component: 'tripwire', x: 5, y: 3, x2: 8, y2: 3 });
+    r.world.player.x = 5.5;
+    r.world.player.y = 4.5;
+    tick(r.world, r.ctx, [updateTraps]);
+    expect(r.world.traps.count).toBe(1);
+    expect(held(r, 'scrap')).toBe(2); // 4 casillas × 1
+  });
+
+  it('rechaza colocar sin material y no gasta lo que sí había', () => {
+    const r = rig();
+    grantCarried(r.world, r.ctx, 'stake', 4); // faltan las tablas
+    r.world.player.x = 5.5;
+    r.world.player.y = 6.5;
+    applyCommand(r.world, { type: 'trapPlace', component: 'pit', x: 5, y: 5, x2: 5, y2: 5 });
+    tick(r.world, r.ctx, [updateTraps]);
+    expect(rejected(r.ctx.events)).toBe(TRAP_REJECT.cost);
+    expect(r.world.traps.count).toBe(0);
+    expect(held(r, 'stake')).toBe(4);
+  });
+
+  it('probar de día dispara la placa con la causa de la prueba, la desarma y la cadena actúa', () => {
+    const r = rig();
+    const plate = place(r, 'pressure-plate', 5, 5);
+    const pit = place(r, 'pit', 7, 5);
+    run(r, { type: 'trapWire', from: plate, to: pit, port: 'in' }, 7, 5);
+    const events = run(r, { type: 'trapTest', id: plate }, 5, 5);
+    const tested = events.find((e) => e.type === TRAP_EVENTS.tested);
+    const sensed = events.find((e) => e.type === TRAP_EVENTS.sensed);
+    const fired = events.find((e) => e.type === TRAP_EVENTS.fired);
+    expect(sensed?.actors[2]).toBe(WHO_TEST);
+    expect(sensed?.cause).toBe(tested?.id);
+    expect(fired?.cause).toBe(sensed?.id);
+    expect(r.world.traps.armed[trapRow(r.world.traps, plate)]).toBe(0);
+    expect(rejected(run(r, { type: 'trapTest', id: plate }, 5, 5))).toBe(TRAP_REJECT.disarmed);
+  });
+
+  it('probar tapa la fotocélula traps.testTicks ticks y luego vuelve a mirar la luz', () => {
+    const r = rig();
+    const cell = place(r, 'photocell', 5, 5);
+    const b = place(r, 'battery', 5, 7);
+    run(r, { type: 'trapWire', from: b, to: cell, port: 'power' }, 5, 5);
+    r.world.tick = 35; // de día y lejos del anochecer: un día son 100 ticks
+    run(r, { type: 'trapTest', id: cell }, 5, 5);
+    const row = trapRow(r.world.traps, cell);
+    expect(r.world.traps.out[row]).toBe(1);
+    for (let k = 1; k < C.traps.testTicks; k++) tick(r.world, r.ctx, [updateTraps]);
+    expect(r.world.traps.out[row]).toBe(1);
+    tick(r.world, r.ctx, [updateTraps]);
+    expect(r.world.traps.out[row]).toBe(0);
+  });
+
+  it('rechaza probar de noche, lo que no es sensor y lo que está lejos', () => {
+    const r = rig();
+    const plate = place(r, 'pressure-plate', 5, 5);
+    const pit = place(r, 'pit', 7, 5);
+    expect(rejected(run(r, { type: 'trapTest', id: pit }, 7, 5))).toBe(TRAP_REJECT.notSensor);
+    expect(rejected(run(r, { type: 'trapTest', id: plate }, 20, 5))).toBe(TRAP_REJECT.far);
+    r.world.tick = 95;
+    expect(rejected(run(r, { type: 'trapTest', id: plate }, 5, 5))).toBe(TRAP_REJECT.night);
   });
 });

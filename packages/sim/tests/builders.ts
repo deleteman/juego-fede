@@ -2,8 +2,11 @@
 import { CONTENT } from '@barbecho/content';
 import type { Command } from '../src/core/commands';
 import { createCtx, SYSTEMS, tick, type SimContent, type System, type TickCtx } from '../src/tick';
+import { grantCarried } from '../src/systems/storage-ops';
+import { storageTables } from '../src/systems/storage-tables';
 import { spawnErrante } from '../src/systems/zombies-sense';
 import { spawnAgent } from '../src/world/agents';
+import { NO_TILE, unitsOf } from '../src/world/storage';
 import { applyCommand, createWorld, type Weather, type World } from '../src/world/world';
 import { ZKIND } from '../src/world/zombies';
 
@@ -66,6 +69,23 @@ export function worldWith(spec: WorldSpec = {}): World {
     for (const [x, y] of spec.gritones) spawnAgent(world.zombies.agents, ZKIND.griton, x, y);
   }
   return world;
+}
+
+/**
+ * Completa en la mochila lo que cuesta colocar `component` (`tiles` casillas de cable trampa): solo lo que falta, para
+ * que los intentos rechazados no la llenen. Fuera del tick, como `?backpack=`. No hace nada si el comando no es colocar.
+ */
+export function stockFor(world: World, ctx: TickCtx, command: Command): void {
+  if (command.type !== 'trapPlace') return;
+  const def = ctx.content.components[command.component];
+  if (def === undefined) return;
+  const tiles =
+    def.behavior === 'tripwire' ? Math.max(Math.abs(command.x2 - command.x), Math.abs(command.y2 - command.y)) + 1 : 1;
+  const backpack = storageTables(ctx.content).carried;
+  for (const a of def.cost) {
+    const missing = a.qty * tiles - unitsOf(world.storage, a.item, backpack, NO_TILE);
+    if (missing > 0) grantCarried(world, ctx, a.item, missing);
+  }
 }
 
 export function ctxFor(world: World, content: SimContent = TEST_CONTENT): TickCtx {

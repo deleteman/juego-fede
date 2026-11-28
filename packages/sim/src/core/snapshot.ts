@@ -1,6 +1,6 @@
 // Snapshot de lo visible para el render, en un ArrayBuffer transferible (ADR 0003).
-// v17 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×6 · mochila · trabajos · almacenes · agentes
-// · proyectiles · luces · campos · solares · ondas.
+// v18 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×6 · mochila · trabajos · almacenes · agentes
+// · proyectiles · luces · campos · solares · ondas · trampas.
 //   0 version u16 · 2 flags u16 (bit0 dormido, bit1 lluvia, bit2 noche) · 4 tick u32 · 8 x f32 · 12 y f32
 //  16 coins u32 · 20 windDir u8 · 21 backpackCount u8 · 22 jobCount u8 · 23 storedCount u8
 //  24 width u16 · 26 height u16 · 28 playerFlags u8 (PLAYER_FLAG) · 29 stamina u8 (/ max × 255)
@@ -13,7 +13,7 @@
 //  almacenes fijos, MAX_STORED × entrada (store u8 = índice + 1 en storeOrder · item · fresh · — · qty)
 //  Ambas tablas van agregadas por (almacén, objeto). Agentes: ver snapshot-agents.ts; proyectiles: snapshot-projectiles.ts;
 //  luces: snapshot-lights.ts; campos: snapshot-fields.ts;
-//  solares: snapshot-sites.ts; ondas de sonido (v16): snapshot-sounds.ts.
+//  solares: snapshot-sites.ts; ondas de sonido (v16): snapshot-sounds.ts; trampas (v18): snapshot-traps.ts.
 import type { Content } from '@barbecho/content';
 import { isNightAt, ticksPerHour } from './calendar';
 import { aggregate, ENTRY } from './snapshot-entries';
@@ -25,12 +25,13 @@ import { LIGHTS_BYTES, readLights, writeLights } from './snapshot-lights';
 import { FIELDS_BYTES, readFields, writeFields } from './snapshot-fields';
 import { readSites, SITES_BYTES, writeSites } from './snapshot-sites';
 import { readSounds, SOUNDS_BYTES, writeSounds } from './snapshot-sounds';
+import { readTraps, TRAPS_BYTES, writeTraps } from './snapshot-traps';
 import { MAX_BACKPACK, MAX_JOB_VIEWS, MAX_STORED, type SnapshotFrame } from './snapshot-frame';
 import { processingTables } from '../systems/processing-tables';
 import { storageTables } from '../systems/storage-tables';
 import type { World } from '../world/world';
 
-export const SNAPSHOT_VERSION = 17;
+export const SNAPSHOT_VERSION = 18;
 const HEADER = 32;
 
 export const SNAP_FLAG = { sleeping: 1 << 0, raining: 1 << 1, night: 1 << 2 } as const;
@@ -49,7 +50,8 @@ export function snapshotBytes(width: number, height: number): number {
     LIGHTS_BYTES +
     FIELDS_BYTES +
     SITES_BYTES +
-    SOUNDS_BYTES
+    SOUNDS_BYTES +
+    TRAPS_BYTES
   );
 }
 
@@ -130,6 +132,7 @@ export function writeSnapshot(world: World, content: Content, out: ArrayBuffer):
   writeFields(view, fields, world);
   writeSites(view, fields + FIELDS_BYTES, world, content);
   writeSounds(view, fields + FIELDS_BYTES + SITES_BYTES, world);
+  writeTraps(view, fields + FIELDS_BYTES + SITES_BYTES + SOUNDS_BYTES, world, content);
 }
 
 /** Lee `buf` sobre `out`; false si la versión o el tamaño del mapa no coinciden (cliente y worker desfasados). */
@@ -180,5 +183,6 @@ export function readSnapshot(buf: ArrayBuffer, out: SnapshotFrame): boolean {
   readFields(view, fields, out.fields);
   readSites(view, fields + FIELDS_BYTES, out.sites);
   readSounds(view, fields + FIELDS_BYTES + SITES_BYTES, out.sounds);
+  readTraps(view, fields + FIELDS_BYTES + SITES_BYTES + SOUNDS_BYTES, out.traps);
   return true;
 }

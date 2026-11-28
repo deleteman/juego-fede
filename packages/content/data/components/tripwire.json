@@ -1,5 +1,11 @@
 {
   "id": "tripwire",
   "nameKey": "component.tripwire.name",
-  "behavior": "tripwire"
+  "behavior": "tripwire",
+  "cost": [
+    {
+      "item": "scrap",
+      "qty": 1
+    }
+  ]
 }

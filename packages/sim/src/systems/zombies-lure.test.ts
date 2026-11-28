@@ -10,9 +10,12 @@ import { updateFields } from './fields';
 import { HEARTH_EVENTS, updateHearth } from './hearth';
 import { updateMovement } from './movement';
 import { updateZombies, ZOMBIE_EVENTS } from './zombies';
+import { DAY, kindOf, NIGHT, of, place, power, rig, wire, type Rig } from '../../tests/traps-rig';
+import { TRAP_EVENTS, updateTraps } from './traps';
+import { spawnErrante } from './zombies-sense';
 
 // Golden de 1.000 ticks: seed 7, hogar encendido y 4 errantes alrededor de la casa.
-const GOLDEN_LURE = 2607565494;
+const GOLDEN_LURE = 619278251;
 const HOUSE = TEST_CONTENT.sites['house'];
 if (HOUSE === undefined) throw new Error('falta el solar house en content');
 const [BX, BY] = HOUSE.bed;
@@ -42,7 +45,7 @@ function step(run: Run, n: number): void {
 
 const state = (run: Run, i = 0): number => run.world.zombies.agents.state[i] ?? -1;
 
-describe('zombies-hearth', () => {
+describe('zombies-lure', () => {
   it('va a la ventana encendida cuando la ve de noche desde más lejos de lo que ve al jugador', () => {
     const far = Math.min(SIGHT - 1, 12);
     const run = setup({ tick: MIDNIGHT, zombies: [[WX + 0.5, WY + 0.5 + far]] });
@@ -92,5 +95,40 @@ describe('zombies-hearth', () => {
     };
     expect(once()).toBe(once());
     expect(once()).toBe(GOLDEN_LURE);
+  });
+
+  /** Foco en (12, 5) encendido por un NO sin entrada, con su batería y la del NO; un errante a `dy` tiles al sur. */
+  function spotlightRig(at: number, dy: number): Rig {
+    const r = rig(at);
+    const not = place(r, 'logic-not', 10, 5);
+    const spot = place(r, 'spotlight', 12, 5);
+    power(r, not, 10, 7);
+    power(r, spot, 12, 7);
+    wire(r, not, spot);
+    r.world.zombies.seeded = 1;
+    spawnErrante(r.world.zombies, 12.5, 5.5 + dy);
+    for (let k = 0; k < 2; k++) {
+      tick(r.world, r.ctx, [updateTraps, updateZombies]);
+      r.events.push(...r.ctx.events);
+    }
+    return r;
+  }
+
+  it('de noche va al foco encendido que ve, y la Crónica lo atribuye a su disparo', () => {
+    const r = spotlightRig(NIGHT, 15);
+    const t = r.world.zombies.agents;
+    expect(t.state[0]).toBe(ZSTATE.investigate);
+    expect(t.memX[0]).toBeCloseTo(12.5);
+    expect(t.memY[0]).toBeCloseTo(5.5);
+    const fired = of(r, TRAP_EVENTS.fired).find((e) => e.actors[0] === kindOf('spotlight'));
+    const [lured] = of(r, ZOMBIE_EVENTS.lured);
+    expect(lured?.actors).toEqual([1, 1 + kindOf('spotlight'), 5 * r.world.farm.width + 12]);
+    expect(lured?.cause).toBe(fired?.id);
+  });
+
+  it('de día el foco alumbra pero no atrae', () => {
+    const r = spotlightRig(DAY, 15);
+    expect(r.world.zombies.agents.state[0]).toBe(ZSTATE.drift);
+    expect(of(r, ZOMBIE_EVENTS.lured)).toHaveLength(0);
   });
 });

@@ -3,7 +3,7 @@ import type { Content } from '@barbecho/content';
 import { HIT_KEYS } from '../../systems/damage';
 import { TRAP_REJECT_KEYS } from '../../systems/trap-commands';
 import { TRAP_EVENTS } from '../../systems/traps';
-import { WHO_PLAYER } from '../../world/traps';
+import { WHO_PLAYER, WHO_TEST } from '../../world/traps';
 import type { ChronicleParam, ChronicleTemplate } from '../template';
 
 const ZOMBIE_IDS = ['errante', 'griton'] as const;
@@ -23,6 +23,7 @@ export const TRAP_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
   [TRAP_EVENTS.placed]: (e, c) => ({ key: 'chronicle.trap.placed', params: at(c, e.actors[0], e.actors[1]) }),
   [TRAP_EVENTS.removed]: (e, c) => ({ key: 'chronicle.trap.removed', params: at(c, e.actors[0], e.actors[1]) }),
   [TRAP_EVENTS.rearmed]: (e, c) => ({ key: 'chronicle.trap.rearmed', params: at(c, e.actors[0], e.actors[1]) }),
+  [TRAP_EVENTS.tested]: (e, c) => ({ key: 'chronicle.trap.tested', params: at(c, e.actors[0], e.actors[1]) }),
   [TRAP_EVENTS.drained]: (e, c) => ({ key: 'chronicle.trap.drained', params: at(c, e.actors[0], e.actors[1]) }),
   [TRAP_EVENTS.wired]: (e, c) => ({
     key: 'chronicle.trap.wired',
@@ -31,6 +32,7 @@ export const TRAP_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
   [TRAP_EVENTS.sensed]: (e, c) => {
     const b = behavior(c, e.actors[0]);
     const who = e.actors[2] ?? 0;
+    if (who === WHO_TEST) return { key: 'chronicle.trap.sensed.test', params: at(c, e.actors[0], e.actors[1]) };
     if (b === 'photocell' || who !== WHO_PLAYER) {
       const zombie = ZOMBIE_IDS[who - 1] ?? 'errante';
       return {

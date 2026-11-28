@@ -2,6 +2,16 @@
   "id": "pit",
   "nameKey": "component.pit.name",
   "behavior": "pit",
+  "cost": [
+    {
+      "item": "stake",
+      "qty": 4
+    },
+    {
+      "item": "plank",
+      "qty": 2
+    }
+  ],
   "noise": 0.4,
   "capacity": 6
 }

@@ -27,6 +27,19 @@ describe('component', () => {
     expect(componentSchema.safeParse(noReach).error?.issues[0]?.path).toEqual(['reachTiles']);
   });
 
+  it('valida el foco cuando el JSON es el de data/components/spotlight.json', () => {
+    expect(componentSchema.safeParse(read('../data/components/spotlight.json')).success).toBe(true);
+  });
+
+  it('falla en cost cuando viene vacío', () => {
+    expect(componentSchema.safeParse({ ...(plate as object), cost: [] }).error?.issues[0]?.path).toEqual(['cost']);
+  });
+
+  it('falla en level cuando el foco alumbra más que 1', () => {
+    const spot = read('../data/components/spotlight.json') as object;
+    expect(componentSchema.safeParse({ ...spot, level: 2 }).error?.issues[0]?.path).toEqual(['level']);
+  });
+
   it('falla cuando un mecánico trae gasto de batería', () => {
     expect(componentSchema.safeParse({ ...(plate as object), draw: 1 }).success).toBe(false);
   });

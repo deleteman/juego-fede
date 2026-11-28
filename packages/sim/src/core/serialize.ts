@@ -1,4 +1,5 @@
 // Guardado binario little-endian con versión (ADR 0002).
+// v25: como v24; el tipo de componente se corre un puesto desde el foco (ver serialize-traps.ts).
 // v24: v23 con el bloque corpses tras traps (ver serialize-corpses.ts).
 // v23: v22 con el bloque traps tras sites (ver serialize-traps.ts).
 // v22: v21 con el hogar por solar en el bloque sites (ver serialize-sites.ts).
@@ -74,7 +75,7 @@ import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
 export { BODY_BYTES, COMBAT_BYTES };
 
-export const SCHEMA_VERSION = 24;
+export const SCHEMA_VERSION = 25;
 const LIFE_BYTES = 5;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
@@ -295,7 +296,7 @@ function readBody(view: DataView, version: number): DeserializeResult {
   }
   let traps = emptyTraps(1, 1);
   if (version >= 23) {
-    const read = readTraps(view, o);
+    const read = readTraps(view, o, version);
     traps = read.traps;
     o = read.next;
   }

@@ -2,6 +2,20 @@
   "id": "blade",
   "nameKey": "component.blade.name",
   "behavior": "blade",
+  "cost": [
+    {
+      "item": "scrap",
+      "qty": 3
+    },
+    {
+      "item": "plank",
+      "qty": 1
+    },
+    {
+      "item": "hinge",
+      "qty": 1
+    }
+  ],
   "noise": 0.5,
   "reachTiles": 1.5,
   "pushTiles": 0.5

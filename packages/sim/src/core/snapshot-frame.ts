@@ -4,6 +4,7 @@ import { copyFieldView, createFieldView, type FieldView } from './snapshot-field
 import { copyLightView, createLightView, type LightView } from './snapshot-lights';
 import { copySiteView, createSiteView, type SiteView } from './snapshot-sites';
 import { copySoundView, createSoundView, type SoundView } from './snapshot-sounds';
+import { copyTrapView, createTrapView, type TrapView } from './snapshot-traps';
 import { copyProjectileView, createProjectileView, type ProjectileView } from './snapshot-projectiles';
 
 export const MAX_BACKPACK = 32;
@@ -65,6 +66,8 @@ export type SnapshotFrame = {
   readonly sites: SiteView;
   /** Pulsos de sonido recién emitidos con su alcance por rumbo, para dibujar la onda. */
   readonly sounds: SoundView;
+  /** Componentes de trampa colocados, su señal y sus cables (v18). */
+  readonly traps: TrapView;
 };
 
 export function createFrame(width: number, height: number): SnapshotFrame {
@@ -106,6 +109,7 @@ export function createFrame(width: number, height: number): SnapshotFrame {
     fields: createFieldView(),
     sites: createSiteView(),
     sounds: createSoundView(),
+    traps: createTrapView(),
   };
 }
 
@@ -145,4 +149,5 @@ export function copyFrame(from: SnapshotFrame, to: SnapshotFrame): void {
   copyFieldView(from.fields, to.fields);
   copySiteView(from.sites, to.sites);
   copySoundView(from.sounds, to.sounds);
+  copyTrapView(from.traps, to.traps);
 }

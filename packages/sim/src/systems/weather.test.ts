@@ -7,7 +7,7 @@ import { createCtx, tick, type SimContent } from '../tick';
 import type { World } from '../world/world';
 import { updateWeather, WEATHER_EVENTS } from './weather';
 
-const GOLDEN_WEATHER = 587647955;
+const GOLDEN_WEATHER = 2261785090;
 
 /** TEST_CONTENT (ticksPerDay 100 → 4 ticks por hora) con el mismo clima en las cuatro estaciones. */
 function contentWith(overrides: Partial<WeatherSeason> = {}, daysPerSeason = 2): SimContent {

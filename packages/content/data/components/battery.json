@@ -2,5 +2,11 @@
   "id": "battery",
   "nameKey": "component.battery.name",
   "behavior": "battery",
+  "cost": [
+    {
+      "item": "scrap",
+      "qty": 4
+    }
+  ],
   "charge": 6000
 }

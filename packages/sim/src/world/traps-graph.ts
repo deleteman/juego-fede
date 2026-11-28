@@ -39,6 +39,10 @@ export type TrapScratch = {
   radius: Int32Array;
   /** Foso: cadáveres que le caben. */
   capacity: Int32Array;
+  /** Foco: luz, radio que alumbra y distancia a la que lo ve un zombie (al cuadrado). */
+  level: Float64Array;
+  lightRadius: Float64Array;
+  sight2: Float64Array;
   /** Orden topológico de las filas. */
   order: Int16Array;
   /** Cables que entran en cada fila: inWire[inStart[n] .. inStart[n + 1]), en orden de cable. */
@@ -88,6 +92,9 @@ function newScratch(t: Traps, content: TrapsContent): TrapScratch {
     everyTicks: new Int32Array(kinds),
     radius: new Int32Array(kinds),
     capacity: new Int32Array(kinds),
+    level: new Float64Array(kinds),
+    lightRadius: new Float64Array(kinds),
+    sight2: new Float64Array(kinds),
     order: new Int16Array(t.capacity),
     inStart: new Int32Array(t.capacity + 1),
     inWire: new Int32Array(t.wireCapacity),
@@ -117,6 +124,11 @@ function newScratch(t: Traps, content: TrapsContent): TrapScratch {
       s.everyTicks[k] = c.everyTicks;
     }
     if (c.behavior === 'lime-sprayer') s.radius[k] = c.radius;
+    if (c.behavior === 'spotlight') {
+      s.level[k] = c.level;
+      s.lightRadius[k] = c.radius;
+      s.sight2[k] = c.sightTiles * c.sightTiles;
+    }
   });
   return s;
 }

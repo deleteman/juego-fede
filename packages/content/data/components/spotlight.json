@@ -1,0 +1,15 @@
+{
+  "id": "spotlight",
+  "nameKey": "component.spotlight.name",
+  "behavior": "spotlight",
+  "cost": [
+    {
+      "item": "scrap",
+      "qty": 3
+    }
+  ],
+  "draw": 2,
+  "level": 1,
+  "radius": 6,
+  "sightTiles": 24
+}

@@ -1,5 +1,15 @@
 {
   "id": "pressure-plate",
   "nameKey": "component.pressure-plate.name",
-  "behavior": "pressure-plate"
+  "behavior": "pressure-plate",
+  "cost": [
+    {
+      "item": "plank",
+      "qty": 1
+    },
+    {
+      "item": "nail",
+      "qty": 2
+    }
+  ]
 }
