@@ -5,6 +5,7 @@ import type { SimClient } from './bridge/client';
 import type { OrientationControl } from './platform/orientation';
 import type { FieldMode } from './render/fields-read';
 import type { CombatQueue } from './render/fx/combat-queue';
+import type { TrapQueue } from './render/fx/trap-queue';
 import type { RenderProbe } from './render/render-probe';
 import type { Feed } from './ui/feed';
 import type { FrameStats } from './ui/frame-stats';
@@ -35,6 +36,8 @@ export type App = {
   readonly aim: { x: number; y: number; active: boolean };
   /** Eventos `combat.*` del worker pendientes de efecto; los vacía World (render/fx/combat-fx.ts). */
   readonly combat: CombatQueue;
+  /** Eventos `trap.*` del worker pendientes de efecto; los vacía World (render/fx/trap-fx.ts). */
+  readonly traps: TrapQueue;
   /** Overlay de campos del debug: la UI escribe el campo, World pinta y devuelve su máximo crudo. */
   readonly fieldsOverlay: { mode: FieldMode; max: number };
 };

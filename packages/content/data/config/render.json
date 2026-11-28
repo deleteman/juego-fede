@@ -121,6 +121,21 @@
     "peddler": "tiny-town:57",
     "workbench": "custom:workbench"
   },
+  "components": {
+    "pressure-plate": "custom:trap-pressure-plate",
+    "tripwire": "custom:trap-tripwire",
+    "pit": "custom:trap-pit",
+    "blade": "custom:trap-blade",
+    "lime-sprayer": "custom:trap-lime-sprayer",
+    "speaker": "custom:trap-speaker",
+    "spotlight": "custom:trap-spotlight",
+    "battery": "custom:trap-battery",
+    "photocell": "custom:trap-photocell",
+    "timer": "custom:trap-timer",
+    "logic-and": "custom:trap-logic-and",
+    "logic-or": "custom:trap-logic-or",
+    "logic-not": "custom:trap-logic-not"
+  },
   "weaponIcons": {
     "hands": "custom:hands",
     "shovel": "custom:shovel",

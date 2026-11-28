@@ -9,6 +9,7 @@ import { platformSaveStore } from './platform/save-native';
 import type { SaveFiles } from './platform/save-store';
 import { createOrientation, nativeOrientationPort } from './platform/orientation';
 import { createCombatQueue } from './render/fx/combat-queue';
+import { createTrapQueue } from './render/fx/trap-queue';
 import { attachRenderProbe, createRenderProbe } from './render/render-probe';
 import { BootScene } from './scenes/boot';
 import { PreloadScene } from './scenes/preload';
@@ -42,6 +43,7 @@ const describe = createDescriber(t, CONTENT);
 const feed = createFeed();
 
 const combat = createCombatQueue();
+const traps = createTrapQueue();
 const client = startSim({
   seed,
   width: CONTENT.terrain.width,
@@ -58,6 +60,7 @@ const client = startSim({
   onEvents: (events) => {
     for (const e of events) {
       combat.push(e);
+      traps.push(e);
       const line = describe(e);
       if (line !== null) feed.push(line, performance.now());
     }
@@ -84,6 +87,7 @@ const app: App = {
   target: { x: 0, y: 0, visible: false, agent: false, fx: 0, fy: 1 },
   aim: { x: 0, y: 0, active: false },
   combat,
+  traps,
   fieldsOverlay: { mode: FIELD_MODE.off, max: 0 },
 };
 

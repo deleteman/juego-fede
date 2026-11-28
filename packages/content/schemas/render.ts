@@ -90,6 +90,9 @@ export const renderSchema = z
     coin: frameRef.describe('Icono de monedas del HUD'),
     items: z.record(z.string(), frameRef).describe('Icono por objeto (data/items)'),
     places: z.record(z.string(), frameRef).describe('Sprite por almacén fijo, estación o vendedor (por id)'),
+    components: z
+      .record(z.string(), frameRef)
+      .describe('Sprite de cada pieza de trampa (data/components), en el suelo y en la paleta de montar'),
     weaponIcons: z
       .record(z.string(), frameRef)
       .describe('Icono de cada arma (data/weapons) en el selector y dentro del botón al golpear'),

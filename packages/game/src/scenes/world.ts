@@ -6,6 +6,8 @@ import { createAgentsView, type AgentsView } from '../render/agents-view';
 import { createAimMarker, type AimMarker } from '../render/aim-marker';
 import { createSoundWaves, type SoundWaves } from '../render/sound-waves';
 import { createStationFx, type StationFx } from '../render/fx/station-fx';
+import { createTrapFx, type TrapFx } from '../render/fx/trap-fx';
+import { createTrapView, type TrapView } from '../render/trap-view';
 import { createBrushView, type BrushView } from '../render/brush-view';
 import { createFarmView, type FarmView } from '../render/farm-view';
 import { createCorpseView, type CorpseView } from '../render/corpse-view';
@@ -35,6 +37,8 @@ export class WorldScene extends Phaser.Scene {
   private aimMarker!: AimMarker;
   private soundWaves!: SoundWaves;
   private stationFx!: StationFx;
+  private trapView!: TrapView;
+  private trapFx!: TrapFx;
   private day = -1;
   private farm!: FarmView;
   private corpses!: CorpseView;
@@ -100,6 +104,13 @@ export class WorldScene extends Phaser.Scene {
     this.aimMarker = createAimMarker(this, this.app, DEPTH.target);
     this.soundWaves = createSoundWaves(this, DEPTH.sound);
     this.stationFx = createStationFx(this, DEPTH.fx, DEPTH.sound);
+    // Cables y piezas a ras de suelo sobre las marcas chamuscadas; el brillo de la señal, sobre la noche.
+    this.trapView = createTrapView(this, CONTENT, {
+      ground: DEPTH.scorch + 0.002,
+      shadow: DEPTH.shadows,
+      lit: DEPTH.sound,
+    });
+    this.trapFx = createTrapFx(this, DEPTH.fx, DEPTH.sound);
 
     this.player = this.add.sprite(TILE / 2, TILE / 2, SHEET_KEY, frameOf(CONTENT.render.player));
     const cam = this.cameras.main;
@@ -165,6 +176,7 @@ export class WorldScene extends Phaser.Scene {
       this.hearth.onSnapshot(latest);
       this.soundWaves.onSnapshot(latest);
       this.stationFx.onSnapshot(latest);
+      this.trapView.onSnapshot(latest);
       const fo = this.app.fieldsOverlay;
       fo.max = this.fields.update(latest.fields, fo.mode);
     }
@@ -186,6 +198,9 @@ export class WorldScene extends Phaser.Scene {
     this.projectiles.draw(latest.projectiles, this.frame.tick);
     this.fx.update(delta);
     this.stationFx.update(delta);
+    this.trapFx.drain(this.app.traps);
+    this.trapFx.update(delta);
+    this.trapView.update(now);
     this.trees.update(delta);
     this.trees.cull(view);
     const prev = this.app.client.previous();

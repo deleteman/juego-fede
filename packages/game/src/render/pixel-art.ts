@@ -3,6 +3,7 @@
 
 import { AGENT_SPRITES } from './agent-sprites';
 import { UI_ICONS } from './pixel-icons';
+import { TRAP_SPRITES } from './trap-sprites';
 
 export const PALETTE: Readonly<Record<string, string>> = {
   y: '#f2c53d', // amarillo pétalo
@@ -450,6 +451,7 @@ export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
   ],
   ...UI_ICONS,
   ...AGENT_SPRITES,
+  ...TRAP_SPRITES,
 };
 
 /** Pinta `sprite` en (x, y) de un contexto 2D, píxel a píxel. */
