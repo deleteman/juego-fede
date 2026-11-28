@@ -2,5 +2,7 @@
   "id": "speaker",
   "nameKey": "component.speaker.name",
   "behavior": "speaker",
-  "draw": 4
+  "draw": 4,
+  "loudness": 3,
+  "everyTicks": 10
 }

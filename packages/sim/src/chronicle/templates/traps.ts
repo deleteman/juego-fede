@@ -1,5 +1,6 @@
 // Crónica del grafo de componentes (ADR 0005): colocar, cablear, sensores que se activan y actuadores que disparan.
 import type { Content } from '@barbecho/content';
+import { HIT_KEYS } from '../../systems/damage';
 import { TRAP_REJECT_KEYS } from '../../systems/trap-commands';
 import { TRAP_EVENTS } from '../../systems/traps';
 import { WHO_PLAYER } from '../../world/traps';
@@ -42,6 +43,13 @@ export const TRAP_TEMPLATES: Readonly<Record<string, ChronicleTemplate>> = {
   [TRAP_EVENTS.fired]: (e, c) => ({
     key: `chronicle.trap.fired.${behavior(c, e.actors[0])}`,
     params: at(c, e.actors[0], e.actors[1]),
+  }),
+  [TRAP_EVENTS.hit]: (e, c) => ({
+    key: `chronicle.trap.hit.${behavior(c, e.actors[0])}.${HIT_KEYS[e.actors[3] ?? 0] ?? 'stunned'}`,
+    params: {
+      ...at(c, e.actors[0], e.actors[2]),
+      zombie: { key: `zombie.${ZOMBIE_IDS[e.actors[1] ?? 0] ?? 'errante'}.indefinite` },
+    },
   }),
   [TRAP_EVENTS.rejected]: (e) => ({
     key: `chronicle.trap.rejected.${TRAP_REJECT_KEYS[e.actors[0] ?? 0] ?? 'unknown'}`,

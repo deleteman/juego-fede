@@ -17,6 +17,7 @@ import { FIRE_EVENTS } from '../systems/fire';
 import { CLEARED_BY, MYCELIUM_EVENTS } from '../systems/mycelium';
 import { TOOL_EVENTS, TOOL_REJECT } from '../systems/tool-commands';
 import { TRAP_EVENTS } from '../systems/traps';
+import { HIT } from '../systems/damage';
 import { TRAP_REJECT } from '../systems/trap-commands';
 import { WHO_NONE, WHO_PLAYER } from '../world/traps';
 import { FUEL } from '../world/fire';
@@ -89,6 +90,7 @@ describe('chronicle', () => {
     for (let k = 0; k < CONTENT.componentOrder.length; k++) {
       for (const type of Object.values(TRAP_EVENTS)) {
         if (type === TRAP_EVENTS.sensed || type === TRAP_EVENTS.fired || type === TRAP_EVENTS.rejected) continue;
+        if (type === TRAP_EVENTS.hit) continue;
         samples.push(ev(type, [k, 5, 0]));
       }
       const b = CONTENT.components[CONTENT.componentOrder[k] ?? '']?.behavior;
@@ -99,6 +101,11 @@ describe('chronicle', () => {
       if (b === 'photocell') samples.push(ev(TRAP_EVENTS.sensed, [k, 5, WHO_NONE]));
       if (b === 'pit' || b === 'blade' || b === 'speaker' || b === 'lime-sprayer')
         samples.push(ev(TRAP_EVENTS.fired, [k, 5]));
+      for (const kind of Object.values(ZKIND)) {
+        if (b === 'blade')
+          for (const hit of [HIT.downed, HIT.killed]) samples.push(ev(TRAP_EVENTS.hit, [k, kind, 5, hit]));
+        if (b === 'pit') samples.push(ev(TRAP_EVENTS.hit, [k, kind, 5, HIT.killed]));
+      }
     }
     for (const reason of Object.values(TRAP_REJECT)) samples.push(ev(TRAP_EVENTS.rejected, [reason]));
     for (const e of samples) expect(CHRONICLE_TEMPLATES[e.type], e.type).toBeDefined();

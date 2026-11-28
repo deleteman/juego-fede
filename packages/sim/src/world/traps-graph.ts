@@ -30,6 +30,13 @@ export type TrapScratch = {
   delay: Int32Array;
   period: Int32Array;
   darkBelow: Float64Array;
+  /** Actuadores: ruido (foso, cuchilla), alcance y empuje (cuchilla), volumen y cadencia (altavoz), radio (aspersor). */
+  noise: Float64Array;
+  reach: Float64Array;
+  pushTiles: Float64Array;
+  loudness: Float64Array;
+  everyTicks: Int32Array;
+  radius: Int32Array;
   /** Orden topológico de las filas. */
   order: Int16Array;
   /** Cables que entran en cada fila: inWire[inStart[n] .. inStart[n + 1]), en orden de cable. */
@@ -72,6 +79,12 @@ function newScratch(t: Traps, content: TrapsContent): TrapScratch {
     delay: new Int32Array(kinds),
     period: new Int32Array(kinds),
     darkBelow: new Float64Array(kinds),
+    noise: new Float64Array(kinds),
+    reach: new Float64Array(kinds),
+    pushTiles: new Float64Array(kinds),
+    loudness: new Float64Array(kinds),
+    everyTicks: new Int32Array(kinds),
+    radius: new Int32Array(kinds),
     order: new Int16Array(t.capacity),
     inStart: new Int32Array(t.capacity + 1),
     inWire: new Int32Array(t.wireCapacity),
@@ -90,6 +103,16 @@ function newScratch(t: Traps, content: TrapsContent): TrapScratch {
       s.period[k] = c.period;
     }
     if (c.behavior === 'photocell') s.darkBelow[k] = c.darkBelow;
+    if (c.behavior === 'pit' || c.behavior === 'blade') s.noise[k] = c.noise;
+    if (c.behavior === 'blade') {
+      s.reach[k] = c.reachTiles;
+      s.pushTiles[k] = c.pushTiles;
+    }
+    if (c.behavior === 'speaker') {
+      s.loudness[k] = c.loudness;
+      s.everyTicks[k] = c.everyTicks;
+    }
+    if (c.behavior === 'lime-sprayer') s.radius[k] = c.radius;
   });
   return s;
 }

@@ -1,14 +1,16 @@
 // Grafo de componentes (ADR 0005): cada tick, los sensores leen el mundo y la señal recorre los cables en orden
 // topológico. Señales booleanas; varias entradas en un puerto se combinan con O. La cuerda es un disparo y
 // rearmar; la batería, una carga que gastan los eléctricos por cada tick activo. Los actuadores emiten
-// `trap.fired` con la causa encadenada desde el sensor; sus efectos en el mundo (caída, daño, ruido, cal) son 3.2.
-// Toca: zombies y jugador (pisan), luz y calendario (fotocélula), la Crónica.
+// `trap.fired` con la causa encadenada desde el sensor y actúan en el mundo (trap-actuators.ts: caída, tajo, ruido, cal).
+// Toca: zombies y jugador (pisan; los zombies caen y se cortan), luz y calendario (fotocélula), fields (sonido),
+// mycelium (cal) y la Crónica.
 import { isNightAt } from '../core/calendar';
 import type { TickCtx } from '../tick';
 import { cellOf, fieldScratch } from '../world/fields';
 import { PORT_POWER, WHO_NONE, WHO_PLAYER, type Traps } from '../world/traps';
 import { BEHAVIOR, trapScratch, type TrapScratch } from '../world/traps-graph';
 import { NO_EVENT, type World } from '../world/world';
+import { anyOpenPit, fallIntoPits, pulseSpeaker, slash, spray, TRAP_HIT } from './trap-actuators';
 
 export const TRAP_EVENTS = {
   /** actors: [tipo de componente, tile]; cause: null. */
@@ -25,6 +27,8 @@ export const TRAP_EVENTS = {
   sensed: 'trap.sensed',
   /** actors: [tipo de actuador, tile]; cause: el sensor (o lo que encendió la cadena). */
   fired: 'trap.fired',
+  /** actors: [tipo de actuador, tipo de zombie, tile, HIT]; cause: el disparo. Lo emite trap-actuators.ts. */
+  hit: TRAP_HIT,
   /** actors: [motivo (TRAP_REJECT)]; cause: null. */
   rejected: 'trap.rejected',
 } as const;
@@ -86,6 +90,7 @@ export function updateTraps(world: World, ctx: TickCtx): void {
     const n = s.order[k] ?? 0;
     evaluate(world, ctx, t, s, n, night, light, width);
   }
+  if (anyOpenPit(t, s)) fallIntoPits(world, ctx, s); // tras el grafo: cae también quien lo pisa al abrirse
 }
 
 function evaluate(
@@ -174,9 +179,10 @@ function evaluate(
       let fired = 0;
       if (rising0 && t.armed[n] === 1) {
         t.armed[n] = 0;
-        t.cause[n] = inCause;
         fired = 1;
-        ctx.emit({ type: TRAP_EVENTS.fired, actors: [kind, tile], cause: causeOrNull(inCause) });
+        // El disparo es la causa de lo que haga (caídas, tajos) y de lo que cuelgue de su salida.
+        t.cause[n] = ctx.emit({ type: TRAP_EVENTS.fired, actors: [kind, tile], cause: causeOrNull(inCause) });
+        if (behavior === B.blade) slash(world, ctx, s, n, t.cause[n] ?? NO_EVENT);
       }
       // El foso queda abierto hasta rearmarlo; la cuchilla da un golpe y queda caída.
       out = behavior === B.pit ? 1 - (t.armed[n] ?? 0) : fired;
@@ -186,8 +192,11 @@ function evaluate(
     case B['lime-sprayer']: {
       out = in0 === 1 ? draw(t, s, ctx, n, cost, width) : 0;
       if (out === 1 && prevOut === 0) {
-        t.cause[n] = inCause;
-        ctx.emit({ type: TRAP_EVENTS.fired, actors: [kind, tile], cause: causeOrNull(inCause) });
+        t.cause[n] = ctx.emit({ type: TRAP_EVENTS.fired, actors: [kind, tile], cause: causeOrNull(inCause) });
+      }
+      if (out === 1) {
+        if (behavior === B.speaker) pulseSpeaker(world, ctx, s, n, prevOut === 0);
+        else spray(world, ctx, s, n);
       }
       break;
     }

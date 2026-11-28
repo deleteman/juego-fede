@@ -5,6 +5,7 @@ import { componentSchema, trapsSchema } from './component.ts';
 const read = (path: string): unknown => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const timer = read('../data/components/timer.json');
 const plate = read('../data/components/pressure-plate.json');
+const blade = read('../data/components/blade.json');
 const traps = read('../data/config/traps.json');
 
 describe('component', () => {
@@ -18,6 +19,12 @@ describe('component', () => {
 
   it('falla en delay cuando no es entero', () => {
     expect(componentSchema.safeParse({ ...(timer as object), delay: 2.5 }).error?.issues[0]?.path).toEqual(['delay']);
+  });
+
+  it('falla en reachTiles cuando la cuchilla no lo trae', () => {
+    const noReach: Record<string, unknown> = { ...(blade as object) };
+    delete noReach['reachTiles'];
+    expect(componentSchema.safeParse(noReach).error?.issues[0]?.path).toEqual(['reachTiles']);
   });
 
   it('falla cuando un mecánico trae gasto de batería', () => {

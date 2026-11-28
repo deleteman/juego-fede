@@ -2,5 +2,6 @@
   "id": "lime-sprayer",
   "nameKey": "component.lime-sprayer.name",
   "behavior": "lime-sprayer",
-  "draw": 2
+  "draw": 2,
+  "radius": 2
 }

@@ -50,8 +50,24 @@ const draw = z
 
 /** Mecánicos: los mueve la cuerda; disparan una vez y quedan desarmados hasta que alguien los rearma. */
 const rope = z
-  .strictObject({ ...base, behavior: z.enum(['pressure-plate', 'tripwire', 'pit', 'blade']) })
-  .describe('Mecánico (cuerda): un disparo y rearmar');
+  .strictObject({ ...base, behavior: z.enum(['pressure-plate', 'tripwire']) })
+  .describe('Sensor mecánico (cuerda): un disparo y rearmar');
+
+const noise = z.number().min(0).describe('Volumen en el campo de sonido de cada zombie que alcanza (0 = silencioso)');
+
+const pit = z
+  .strictObject({ ...base, behavior: z.literal('pit'), noise })
+  .describe('Foso (cuerda): se abre en el flanco y queda abierto; el zombie que lo pisa abierto cae y muere');
+
+const blade = z
+  .strictObject({
+    ...base,
+    behavior: z.literal('blade'),
+    noise,
+    reachTiles: z.number().positive().describe('Distancia desde el centro de su casilla a la que corta'),
+    pushTiles: z.number().min(0).describe('Tiles que aparta del centro de su casilla a cada zombie que corta'),
+  })
+  .describe('Cuchilla (cuerda): un tajo en el flanco; derriba a quien esté al alcance y remata al derribado');
 
 const photocell = z
   .strictObject({
@@ -75,9 +91,28 @@ const timer = z
   })
   .describe('Temporizador: retrasa un pulso o late solo');
 
-const electric = z
-  .strictObject({ ...base, behavior: z.enum(['and', 'or', 'not', 'speaker', 'lime-sprayer']), draw })
-  .describe('Eléctrico: lógica (placas Arduino) o actuador que actúa mientras su entrada vale 1');
+const logic = z
+  .strictObject({ ...base, behavior: z.enum(['and', 'or', 'not']), draw })
+  .describe('Placa Arduino: lógica eléctrica');
+
+const speaker = z
+  .strictObject({
+    ...base,
+    behavior: z.literal('speaker'),
+    draw,
+    loudness: z.number().positive().describe('Volumen de cada pulso en el campo de sonido'),
+    everyTicks: z.int().min(1).max(0xffff).describe('Ticks entre dos pulsos mientras su entrada vale 1'),
+  })
+  .describe('Altavoz: suena en el campo de sonido mientras su entrada vale 1');
+
+const limeSprayer = z
+  .strictObject({
+    ...base,
+    behavior: z.literal('lime-sprayer'),
+    draw,
+    radius: z.int().min(0).max(8).describe('Casillas alrededor de la suya que encala (0 = solo la suya)'),
+  })
+  .describe('Aspersor de cal: mientras su entrada vale 1, encala su radio (mata nodos, la esporulación no sube)');
 
 const battery = z
   .strictObject({
@@ -88,7 +123,7 @@ const battery = z
   .describe('Batería: alimenta por cable a los eléctricos');
 
 export const componentSchema = z
-  .discriminatedUnion('behavior', [rope, photocell, timer, electric, battery])
+  .discriminatedUnion('behavior', [rope, pit, blade, photocell, timer, logic, speaker, limeSprayer, battery])
   .describe('Componente de trampa o automatización (data/components/<id>.json)');
 
 export type Component = z.infer<typeof componentSchema>;

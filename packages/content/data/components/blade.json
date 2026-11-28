@@ -1,5 +1,8 @@
 {
   "id": "blade",
   "nameKey": "component.blade.name",
-  "behavior": "blade"
+  "behavior": "blade",
+  "noise": 0.5,
+  "reachTiles": 1.5,
+  "pushTiles": 0.5
 }

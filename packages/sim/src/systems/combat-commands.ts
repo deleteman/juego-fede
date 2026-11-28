@@ -4,14 +4,14 @@
 // Una pasada O(zombies) por comando, no por tick: la rejilla de vecinos es del tick anterior.
 import type { Command } from '../core/commands';
 import type { TickCtx } from '../tick';
-import { removeAgent } from '../world/agents';
 import { emitSound } from '../world/fields';
 import { apartBySite } from '../world/sites';
 import type { World } from '../world/world';
-import { ZSTATE } from '../world/zombies';
 import { COMBAT_EVENTS, COMBAT_REJECT } from './combat';
 import { isGrabbed } from './grab';
-import { causeRef } from './zombies';
+import { applyHit, damageCode, HIT, hitOutcome, pushFrom } from './damage';
+
+export { stun } from './damage';
 
 type Attack = Extract<Command, { type: 'attack' }>;
 
@@ -64,49 +64,22 @@ export function applyAttack(world: World, ctx: TickCtx, cmd: Attack): void {
   const y = t.y[i] ?? 0;
   const state = t.state[i] ?? 0;
   const actors = [c.weaponOrder.indexOf(cmd.weapon), t.kind[i] ?? 0, Math.floor(y) * c.terrain.width + Math.floor(x)];
+  const outcome = hitOutcome(state, damageCode(weapon.damage));
+  if (outcome < 0) return; // un arma sin daño no toca (no la hay cuerpo a cuerpo)
   let id: number;
-  if (state === ZSTATE.down) {
+  if (outcome === HIT.killed) {
     const downed = t.memC[i] ?? 0;
     id = ctx.emit({ type: COMBAT_EVENTS.killed, actors, cause: downed > 0 ? downed - 1 : null });
-    removeAgent(t, t.indexToId[i] ?? -1);
-  } else if (weapon.damage === 'cut' || (weapon.damage === 'blunt' && state === ZSTATE.stunned)) {
-    id = ctx.emit({ type: COMBAT_EVENTS.downed, actors, cause: null });
-    t.state[i] = ZSTATE.down;
-    t.hold[i] = world.tick + c.combat.downTicks;
-    t.memC[i] = causeRef(id); // el remate y el levantarse apuntan a este derribo
-    t.vx[i] = 0;
-    t.vy[i] = 0;
-  } else if (weapon.damage === 'none') {
-    return; // un arma sin daño no toca (no la hay cuerpo a cuerpo)
   } else {
-    id = ctx.emit({ type: COMBAT_EVENTS.stunned, actors, cause: null });
-    stun(world, ctx, i);
-    push(world, ctx, i, weapon.pushTiles);
+    const type = outcome === HIT.downed ? COMBAT_EVENTS.downed : COMBAT_EVENTS.stunned;
+    id = ctx.emit({ type, actors, cause: null });
   }
+  applyHit(world, ctx, i, outcome, id);
+  if (outcome === HIT.stunned) push(world, ctx, i, weapon.pushTiles);
   emitSound(world.fields, c.fields.sound, x, y, weapon.noise, id);
-}
-
-/** Deja quieto al zombie de la fila `i` los ticks de aturdimiento de content (renueva si ya lo estaba). */
-export function stun(world: World, ctx: TickCtx, i: number): void {
-  const t = world.zombies.agents;
-  t.state[i] = ZSTATE.stunned;
-  t.hold[i] = world.tick + ctx.content.combat.stunTicks;
-  t.vx[i] = 0;
-  t.vy[i] = 0;
 }
 
 /** Aparta al zombie de la fila `i` del jugador `tiles` tiles, sin salir del mapa. */
 export function push(world: World, ctx: TickCtx, i: number, tiles: number): void {
-  if (tiles <= 0) return;
-  const t = world.zombies.agents;
-  const p = world.player;
-  const x = t.x[i] ?? 0;
-  const y = t.y[i] ?? 0;
-  const dx = x - p.x;
-  const dy = y - p.y;
-  const d = Math.sqrt(dx * dx + dy * dy);
-  if (d === 0) return;
-  const { width, height } = ctx.content.terrain;
-  t.x[i] = Math.min(width - 0.01, Math.max(0, x + (dx / d) * tiles));
-  t.y[i] = Math.min(height - 0.01, Math.max(0, y + (dy / d) * tiles));
+  pushFrom(world, ctx, i, world.player.x, world.player.y, tiles);
 }

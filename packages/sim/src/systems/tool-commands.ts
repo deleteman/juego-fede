@@ -7,7 +7,7 @@ import { NO_TILE, unitsOf } from '../world/storage';
 import { NO_EVENT, type World } from '../world/world';
 import { catchTile, FIRE_EVENTS } from './fire';
 import { fireTables, fuelAt, fuelKindAt } from './fire-tables';
-import { CLEARED_BY, clearNodeAt, MYCELIUM_EVENTS } from './mycelium';
+import { limeArea, MYCELIUM_EVENTS } from './mycelium';
 import { takeUnits } from './storage-ops';
 import { storageTables } from './storage-tables';
 import { treeLayers } from '../world/trees';
@@ -94,17 +94,6 @@ export function applyLime(world: World, ctx: TickCtx, cmd: Extract<Command, { ty
   if (i < 0 || world.player.sleeping === 1) return;
   const lime = ctx.content.mycelium.lime;
   if (!spend(world, ctx, lime.item)) return;
-  const m = world.mycelium;
-  const w = m.width;
-  const x0 = i % w;
-  const y0 = (i - x0) / w;
   const id = ctx.emit({ type: MYCELIUM_EVENTS.limed, actors: [i], cause: null });
-  for (let y = Math.max(0, y0 - lime.radius); y <= Math.min(m.height - 1, y0 + lime.radius); y++) {
-    for (let x = Math.max(0, x0 - lime.radius); x <= Math.min(w - 1, x0 + lime.radius); x++) {
-      const j = y * w + x;
-      clearNodeAt(world, ctx, j, CLEARED_BY.lime, id);
-      if (m.lime[j] === 0) m.limeCount++;
-      m.lime[j] = lime.hours;
-    }
-  }
+  limeArea(world, ctx, i, lime.radius, id);
 }

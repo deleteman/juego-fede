@@ -111,6 +111,23 @@ function wearLime(m: Mycelium, n: number): void {
  * Mata el nodo del tile `i` si lo hay (cal o fuego): la casilla vuelve a 0 y deja de soltar esporas.
  * Emite `mycelium.cleared` con `cause`; devuelve si había nodo.
  */
+/** Encala el cuadrado de `radius` casillas alrededor del tile `i`: mata sus nodos y renueva su cal. `cause` = quien encala. */
+export function limeArea(world: World, ctx: TickCtx, i: number, radius: number, cause: number): void {
+  const m = world.mycelium;
+  const w = m.width;
+  const hours = ctx.content.mycelium.lime.hours;
+  const x0 = i % w;
+  const y0 = (i - x0) / w;
+  for (let y = Math.max(0, y0 - radius); y <= Math.min(m.height - 1, y0 + radius); y++) {
+    for (let x = Math.max(0, x0 - radius); x <= Math.min(w - 1, x0 + radius); x++) {
+      const j = y * w + x;
+      clearNodeAt(world, ctx, j, CLEARED_BY.lime, cause);
+      if (m.lime[j] === 0) m.limeCount++;
+      m.lime[j] = hours;
+    }
+  }
+}
+
 export function clearNodeAt(world: World, ctx: TickCtx, i: number, by: number, cause: number): boolean {
   const m = world.mycelium;
   const k = nodeAt(m, i);
