@@ -12,7 +12,7 @@ import { updateMovement } from './movement';
 import { updateZombies, ZOMBIE_EVENTS } from './zombies';
 
 // Golden de 1.000 ticks: seed 7, hogar encendido y 4 errantes alrededor de la casa.
-const GOLDEN_LURE = 3282140849;
+const GOLDEN_LURE = 3687724141;
 const HOUSE = TEST_CONTENT.sites['house'];
 if (HOUSE === undefined) throw new Error('falta el solar house en content');
 const [BX, BY] = HOUSE.bed;

@@ -5,6 +5,9 @@ import { deepFreeze } from './freeze.ts';
 
 export type {
   Bundle as Content,
+  Component,
+  ComponentBehavior,
+  TrapsConfig,
   Config,
   Crop,
   FieldsConfig,
@@ -26,7 +29,15 @@ export type {
   WeatherSeason,
   ZombiesConfig,
 } from '../schemas/index.ts';
-export { FARM_VERBS, HANDS, SEASONS, WIND_DIRS } from '../schemas/index.ts';
+export {
+  COMPONENT_BEHAVIORS,
+  COMPONENT_INPUTS,
+  FARM_VERBS,
+  HANDS,
+  POWER_PORT,
+  SEASONS,
+  WIND_DIRS,
+} from '../schemas/index.ts';
 export { createTranslator, resolveLocale, type TextParams, type Translate } from './i18n.ts';
 export type { CropId } from '../generated/bundle.ts';
 

@@ -1,0 +1,6 @@
+{
+  "id": "logic-not",
+  "nameKey": "component.logic-not.name",
+  "behavior": "not",
+  "draw": 1
+}

@@ -1,0 +1,7 @@
+{
+  "id": "photocell",
+  "nameKey": "component.photocell.name",
+  "behavior": "photocell",
+  "draw": 1,
+  "darkBelow": 0.2
+}

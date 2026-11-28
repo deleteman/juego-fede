@@ -1,7 +1,9 @@
 // Lee y valida todo data/: lo usan content:check y content:build.
 import {
+  componentSchema,
   configSchema,
   cropSchema,
+  trapsSchema,
   farmSchema,
   fieldsSchema,
   HANDS,
@@ -64,6 +66,8 @@ export function loadContent(root: string): LoadResult {
   const structures = read.entities(structureSchema, 'data/structures');
   const sites = read.entities(siteSchema, 'data/sites');
   const weapons = read.entities(weaponSchema, 'data/weapons');
+  const components = read.entities(componentSchema, 'data/components');
+  const traps = read.single(trapsSchema, 'data/config/traps.json');
   const weather: Partial<Record<Season, WeatherSeason>> = read.entities(weatherSchema, 'data/weather');
   for (const season of SEASONS) {
     if (weather[season] === undefined) {
@@ -183,7 +187,12 @@ export function loadContent(root: string): LoadResult {
     ...Object.values(vendors).map((v) => ({ file: `data/vendors/${v.id}.json`, key: v.nameKey })),
     ...Object.values(weapons).map((w) => ({ file: `data/weapons/${w.id}.json`, key: w.nameKey })),
     ...Object.values(sites).map((s) => ({ file: `data/sites/${s.id}.json`, key: s.nameKey })),
+    ...Object.values(components).map((c) => ({ file: `data/components/${c.id}.json`, key: c.nameKey })),
   ];
+  const componentOrder = Object.keys(components).sort();
+  if (componentOrder.length > 255) {
+    issues.push({ file: 'data/components/', path: '', message: 'más de 255 componentes' });
+  }
   for (const { file, key } of named) {
     if (reference !== undefined && !(key in reference)) {
       issues.push({ file, path: 'nameKey', message: `no existe el texto "${key}"` });
@@ -194,6 +203,9 @@ export function loadContent(root: string): LoadResult {
     return { ok: false, issues, files };
   }
   if (fields === null || zombies === null || mycelium === null || fire === null || combat === null || body === null) {
+    return { ok: false, issues, files };
+  }
+  if (traps === null) {
     return { ok: false, issues, files };
   }
   if (!isComplete(weather)) {
@@ -229,6 +241,9 @@ export function loadContent(root: string): LoadResult {
       treeOrder: treeOrder(structures),
       sites,
       siteOrder: Object.keys(sites).sort(),
+      components,
+      componentOrder,
+      traps,
       render,
       weather,
       text,

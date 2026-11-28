@@ -1,0 +1,8 @@
+{
+  "id": "timer",
+  "nameKey": "component.timer.name",
+  "behavior": "timer",
+  "draw": 1,
+  "delay": 20,
+  "period": 600
+}

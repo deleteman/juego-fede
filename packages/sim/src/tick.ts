@@ -20,6 +20,7 @@ import { updateWeather } from './systems/weather';
 import { updateZombies } from './systems/zombies';
 import { updateGrab } from './systems/grab';
 import { updateExposure } from './systems/exposure';
+import { updateTraps } from './systems/traps';
 import type { Content } from '@barbecho/content';
 import { ensureFarm } from './world/farm';
 import { ensureFields } from './world/fields';
@@ -27,6 +28,7 @@ import { ensureFire } from './world/fire';
 import { ensureProjectiles } from './world/projectiles';
 import { ensureSites } from './world/sites';
 import { ensureTrees } from './world/trees';
+import { ensureTraps } from './world/traps';
 import { ensureMycelium } from './world/mycelium';
 import { ensureStorage } from './world/storage';
 import { ensureZombies } from './world/zombies';
@@ -61,6 +63,7 @@ export const SYSTEMS: readonly System[] = [
   updateZombieBurn, // tras fire: se prende quien pisa una casilla que ya arde; antes de fields: su luz cuenta este tick
   updateMycelium, // tras farm (humedad y restos de esta hora) y antes de fields: lo que sueltan los nodos viaja este tick
   updateHearth, // tras movement (dentro o fuera) y rest; antes de fields: la luz de la ventana y el humo cuentan ya
+  updateTraps, // tras movement (pisa quien ya se movió); antes de fields: lo que emitan los actuadores (3.2) cuenta ya
   updateFields, // tras weather (lluvia y viento de este tick) y movement (el olor cae donde está el jugador)
   updateZombies, // tras fields: oye los pulsos ya avanzados y ve con la luz de este tick
   updateGrab, // tras zombies: agarra quien ya ha llegado al contacto; muerde quien agotó su tiempo
@@ -85,6 +88,7 @@ export function createCtx(world: World, content: SimContent, options: CtxOptions
   ensureProjectiles(world.projectiles, content); // y a los proyectiles (v < 17)
   ensureTrees(world.trees, content); // rehace lo talado desde content (y v < 19: sin golpes)
   ensureSites(world.sites, world.trees, content); // y los muros alzados (v < 21: todo en ruina)
+  ensureTraps(world.traps, content); // y el grafo de componentes (v < 23: sin componentes)
   return {
     world,
     rng: createRng(world.seed, world.rng),

@@ -8,6 +8,7 @@ import { createFields, type Fields } from './fields';
 import { createFire, type Fire } from './fire';
 import { createSites, type Sites } from './sites';
 import { createTrees, type Trees } from './trees';
+import { createTraps, type Traps } from './traps';
 import { createMycelium, type Mycelium } from './mycelium';
 import { createProcessing, type Processing } from './processing';
 import { createProjectiles, type Projectiles } from './projectiles';
@@ -89,6 +90,8 @@ export type World = {
   readonly sites: Sites;
   /** Piedras y petardos en vuelo (projectiles.ts). */
   readonly projectiles: Projectiles;
+  /** Grafo de componentes: trampas y automatización (ADR 0005). */
+  readonly traps: Traps;
   readonly rng: RngStates;
   /** Comandos pendientes; se vacía al inicio de cada tick. */
   readonly commands: Command[];
@@ -138,6 +141,7 @@ export function createWorld(
     | 'combat'
     | 'farm'
     | 'siteOrder'
+    | 'traps'
   >,
 ): World {
   const player = createPlayer();
@@ -158,6 +162,7 @@ export function createWorld(
     trees: createTrees(content),
     sites: createSites(content),
     projectiles: createProjectiles(content),
+    traps: createTraps(content),
     rng: new Map(),
     commands: [],
   };

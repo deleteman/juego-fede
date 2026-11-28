@@ -22,6 +22,7 @@ import type { Weapon } from './weapon.ts';
 import type { I18n } from './i18n.ts';
 import type { SEASONS } from './common.ts';
 import type { TextTable } from './text.ts';
+import type { Component, TrapsConfig } from './component.ts';
 import type { WeatherSeason } from './weather.ts';
 
 export { cropSchema, type Crop } from './crop.ts';
@@ -44,6 +45,16 @@ export { fireSchema, type FireConfig } from './fire.ts';
 export { combatSchema, type CombatConfig } from './combat.ts';
 export { bodySchema, type BodyConfig } from './body.ts';
 export { weaponSchema, WEAPON_DELIVERIES, DAMAGE_KINDS, type Weapon } from './weapon.ts';
+export {
+  componentSchema,
+  trapsSchema,
+  COMPONENT_BEHAVIORS,
+  COMPONENT_INPUTS,
+  POWER_PORT,
+  type Component,
+  type ComponentBehavior,
+  type TrapsConfig,
+} from './component.ts';
 export { configSchema, type Config } from './config.ts';
 export { i18nSchema, type I18n } from './i18n.ts';
 export { textSchema, type TextTable } from './text.ts';
@@ -110,6 +121,12 @@ export type Bundle = {
   readonly sites: Readonly<Record<string, Site>>;
   /** Ids de solar ordenados: el índice es lo que guardan el estado y los eventos. */
   readonly siteOrder: readonly string[];
+  /** Componentes de trampa y automatización (ADR 0005). */
+  readonly components: Readonly<Record<string, Component>>;
+  /** Ids de componente ordenados: el índice es lo que guardan el estado y los eventos. */
+  readonly componentOrder: readonly string[];
+  /** Límites del grafo de componentes. */
+  readonly traps: TrapsConfig;
   readonly render: RenderConfig;
   readonly terrain: Terrain;
   /** Clima por estación; están las cuatro. */

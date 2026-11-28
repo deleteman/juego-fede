@@ -1,0 +1,5 @@
+{
+  "id": "pressure-plate",
+  "nameKey": "component.pressure-plate.name",
+  "behavior": "pressure-plate"
+}

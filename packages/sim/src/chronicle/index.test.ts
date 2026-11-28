@@ -16,6 +16,9 @@ import { ZOMBIE_EVENTS } from '../systems/zombies';
 import { FIRE_EVENTS } from '../systems/fire';
 import { CLEARED_BY, MYCELIUM_EVENTS } from '../systems/mycelium';
 import { TOOL_EVENTS, TOOL_REJECT } from '../systems/tool-commands';
+import { TRAP_EVENTS } from '../systems/traps';
+import { TRAP_REJECT } from '../systems/trap-commands';
+import { WHO_NONE, WHO_PLAYER } from '../world/traps';
 import { FUEL } from '../world/fire';
 import { ZKIND } from '../world/zombies';
 import { CHRONICLE_TEMPLATES } from './index';
@@ -77,13 +80,39 @@ describe('chronicle', () => {
         for (const kind of Object.values(ZKIND)) samples.push(ev(type, [w, kind, 5]));
       }
     }
-    for (const e of samples) {
-      const line = CHRONICLE_TEMPLATES[e.type]?.(e, CONTENT);
-      const key = line?.key ?? '';
-      expect(es[key] ?? es[`${key}.other`], key).toBeDefined();
-      for (const p of Object.values(line?.params ?? {})) {
-        if (typeof p === 'object') expect(es[p.key]).toBeDefined();
+    expectKeys(es, samples);
+  });
+
+  it('cuenta cada evento del grafo de componentes con claves que existen', () => {
+    const es = CONTENT.text[CONTENT.i18n.defaultLocale] ?? {};
+    const samples: SimEvent[] = [];
+    for (let k = 0; k < CONTENT.componentOrder.length; k++) {
+      for (const type of Object.values(TRAP_EVENTS)) {
+        if (type === TRAP_EVENTS.sensed || type === TRAP_EVENTS.fired || type === TRAP_EVENTS.rejected) continue;
+        samples.push(ev(type, [k, 5, 0]));
       }
+      const b = CONTENT.components[CONTENT.componentOrder[k] ?? '']?.behavior;
+      if (b === 'pressure-plate' || b === 'tripwire') {
+        for (const who of [WHO_PLAYER, 1 + ZKIND.errante, 1 + ZKIND.griton])
+          samples.push(ev(TRAP_EVENTS.sensed, [k, 5, who]));
+      }
+      if (b === 'photocell') samples.push(ev(TRAP_EVENTS.sensed, [k, 5, WHO_NONE]));
+      if (b === 'pit' || b === 'blade' || b === 'speaker' || b === 'lime-sprayer')
+        samples.push(ev(TRAP_EVENTS.fired, [k, 5]));
     }
+    for (const reason of Object.values(TRAP_REJECT)) samples.push(ev(TRAP_EVENTS.rejected, [reason]));
+    for (const e of samples) expect(CHRONICLE_TEMPLATES[e.type], e.type).toBeDefined();
+    expectKeys(es, samples);
   });
 });
+
+function expectKeys(es: Readonly<Record<string, string>>, samples: readonly SimEvent[]): void {
+  for (const e of samples) {
+    const line = CHRONICLE_TEMPLATES[e.type]?.(e, CONTENT);
+    const key = line?.key ?? '';
+    expect(es[key] ?? es[`${key}.other`], key).toBeDefined();
+    for (const p of Object.values(line?.params ?? {})) {
+      if (typeof p === 'object') expect(es[p.key], p.key).toBeDefined();
+    }
+  }
+}

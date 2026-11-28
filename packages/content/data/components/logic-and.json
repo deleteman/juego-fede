@@ -1,0 +1,6 @@
+{
+  "id": "logic-and",
+  "nameKey": "component.logic-and.name",
+  "behavior": "and",
+  "draw": 1
+}

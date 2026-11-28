@@ -33,7 +33,7 @@ function climbInto(world: World, y: number): number {
 }
 
 // Golden de movement solo, 1.000 ticks, seed 7, wanderScript. Si cambia, el commit explica por qué.
-const GOLDEN_MOVEMENT = 2165025873;
+const GOLDEN_MOVEMENT = 2413250965;
 
 function stepWith(world: World, dx: number, dy: number): void {
   applyCommand(world, { type: 'setMoveIntent', dx, dy });

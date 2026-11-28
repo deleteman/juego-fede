@@ -1,0 +1,6 @@
+{
+  "capacity": 64,
+  "wireCapacity": 128,
+  "wireLength": 12,
+  "tripwireLength": 6
+}

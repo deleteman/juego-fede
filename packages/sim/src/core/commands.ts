@@ -66,7 +66,25 @@ export type Command =
   /** Esquive: impulso corto en la dirección (dx, dy); si es nula, en la del joystick. */
   | { readonly type: 'dodge'; readonly dx: number; readonly dy: number }
   /** Toque rápido para soltarse de un agarrón; fuera de uno no hace nada. */
-  | { readonly type: 'struggle' };
+  | { readonly type: 'struggle' }
+  /**
+   * Coloca un componente de trampa (id de content) en el tile (x, y); el cable trampa se tiende hasta (x2, y2),
+   * el resto ignora (x2, y2). ADR 0005.
+   */
+  | {
+      readonly type: 'trapPlace';
+      readonly component: string;
+      readonly x: number;
+      readonly y: number;
+      readonly x2: number;
+      readonly y2: number;
+    }
+  /** Cable del componente `from` al puerto `port` ('in', 'a', 'b' o 'power') del componente `to` (ids estables). */
+  | { readonly type: 'trapWire'; readonly from: number; readonly to: number; readonly port: string }
+  /** Retira el componente `id` y sus cables. */
+  | { readonly type: 'trapRemove'; readonly id: number }
+  /** Vuelve a tensar la cuerda del componente mecánico `id` (placa, cable trampa, foso, cuchilla). */
+  | { readonly type: 'trapRearm'; readonly id: number };
 
 export type CommandType = Command['type'];
 
@@ -93,6 +111,10 @@ export const COMMAND_OPCODES: Readonly<Record<CommandType, number>> = {
   struggle: 18,
   chop: 19,
   build: 20,
+  trapPlace: 21,
+  trapWire: 22,
+  trapRemove: 23,
+  trapRearm: 24,
 };
 
 /** Coordenada en u16; −1 (sin tile) viaja como 0xffff y vuelve como −1. */
@@ -142,6 +164,13 @@ export function commandPayloadSize(command: Command): number {
       return 8 + strSize(command.weapon);
     case 'dodge':
       return 8;
+    case 'trapPlace':
+      return strSize(command.component) + 8;
+    case 'trapWire':
+      return 8 + strSize(command.port);
+    case 'trapRemove':
+    case 'trapRearm':
+      return 4;
     case 'till':
     case 'water':
     case 'harvest':
@@ -206,6 +235,21 @@ export function writeCommand(view: DataView, o: number, command: Command): numbe
       view.setFloat32(o, command.dx, true);
       view.setFloat32(o + 4, command.dy, true);
       return o + 8;
+    case 'trapPlace':
+      o = writeStr(view, o, command.component);
+      view.setUint16(o, coordOut(command.x), true);
+      view.setUint16(o + 2, coordOut(command.y), true);
+      view.setUint16(o + 4, coordOut(command.x2), true);
+      view.setUint16(o + 6, coordOut(command.y2), true);
+      return o + 8;
+    case 'trapWire':
+      view.setUint32(o, command.from >>> 0, true);
+      view.setUint32(o + 4, command.to >>> 0, true);
+      return writeStr(view, o + 8, command.port);
+    case 'trapRemove':
+    case 'trapRearm':
+      view.setUint32(o, command.id >>> 0, true);
+      return o + 4;
   }
 }
 
@@ -315,6 +359,26 @@ export function readCommand(
       };
     case 18:
       return { command: { type: 'struggle' }, next: o };
+    case 21: {
+      const component = readStr(view, o);
+      o = component.next;
+      const [x, y, x2, y2] = [0, 2, 4, 6].map((d) => coordIn(view.getUint16(o + d, true))) as [
+        number,
+        number,
+        number,
+        number,
+      ];
+      return { command: { type: 'trapPlace', component: component.value, x, y, x2, y2 }, next: o + 8 };
+    }
+    case 22: {
+      const port = readStr(view, o + 8);
+      const from = view.getUint32(o, true);
+      const to = view.getUint32(o + 4, true);
+      return { command: { type: 'trapWire', from, to, port: port.value }, next: port.next };
+    }
+    case 23:
+    case 24:
+      return { command: { type: op === 23 ? 'trapRemove' : 'trapRearm', id: view.getUint32(o, true) }, next: o + 4 };
     default:
       return null;
   }

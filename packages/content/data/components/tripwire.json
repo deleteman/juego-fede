@@ -1,0 +1,5 @@
+{
+  "id": "tripwire",
+  "nameKey": "component.tripwire.name",
+  "behavior": "tripwire"
+}

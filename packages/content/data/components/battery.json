@@ -1,0 +1,6 @@
+{
+  "id": "battery",
+  "nameKey": "component.battery.name",
+  "behavior": "battery",
+  "charge": 6000
+}

@@ -1,0 +1,6 @@
+{
+  "id": "speaker",
+  "nameKey": "component.speaker.name",
+  "behavior": "speaker",
+  "draw": 4
+}
