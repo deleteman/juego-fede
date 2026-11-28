@@ -8,7 +8,7 @@ import { MYCELIUM_EVENTS } from './mycelium';
 import { TRAP_EVENTS } from './traps';
 import { spawnErrante } from './zombies-sense';
 
-const GOLDEN_ACTUATORS_1000 = 2425095115;
+const GOLDEN_ACTUATORS_1000 = 2132826430;
 const W = C.terrain.width;
 const blade = C.components['blade'];
 const pit = C.components['pit'];

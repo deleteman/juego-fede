@@ -9,6 +9,7 @@ import { createFire, type Fire } from './fire';
 import { createSites, type Sites } from './sites';
 import { createTrees, type Trees } from './trees';
 import { createTraps, type Traps } from './traps';
+import { createCorpses, type Corpses } from './corpses';
 import { createMycelium, type Mycelium } from './mycelium';
 import { createProcessing, type Processing } from './processing';
 import { createProjectiles, type Projectiles } from './projectiles';
@@ -92,6 +93,8 @@ export type World = {
   readonly projectiles: Projectiles;
   /** Grafo de componentes: trampas y automatización (ADR 0005). */
   readonly traps: Traps;
+  /** Pila de cadáveres por casilla (3.2b). */
+  readonly corpses: Corpses;
   readonly rng: RngStates;
   /** Comandos pendientes; se vacía al inicio de cada tick. */
   readonly commands: Command[];
@@ -163,6 +166,7 @@ export function createWorld(
     sites: createSites(content),
     projectiles: createProjectiles(content),
     traps: createTraps(content),
+    corpses: createCorpses(content),
     rng: new Map(),
     commands: [],
   };

@@ -10,6 +10,7 @@ import { BEHAVIOR, type TrapScratch } from '../world/traps-graph';
 import type { World } from '../world/world';
 import { applyHit, DAMAGE, HIT, hitOutcome, pushFrom } from './damage';
 import { limeArea } from './mycelium';
+import { pitFull } from './corpses';
 
 /** actors: [tipo de actuador, tipo de zombie, tile del zombie, qué le pasa (HIT)]; cause: el `trap.fired`. */
 export const TRAP_HIT = 'trap.hit';
@@ -67,7 +68,7 @@ export function anyOpenPit(t: Traps, s: TrapScratch): boolean {
   return false;
 }
 
-/** El zombie que está sobre un foso abierto cae y muere (daño de caída); suena el golpe. O(zombies). */
+/** El zombie que está sobre un foso abierto y no lleno cae y muere (daño de caída); suena el golpe. O(zombies). */
 export function fallIntoPits(world: World, ctx: TickCtx, s: TrapScratch): void {
   const t = world.traps;
   const z = world.zombies.agents;
@@ -80,7 +81,7 @@ export function fallIntoPits(world: World, ctx: TickCtx, s: TrapScratch): void {
     const n = (s.tileNode[tile] ?? 0) - 1;
     if (n < 0 || t.out[n] !== 1) continue;
     const kind = t.kind[n] ?? 0;
-    if (s.behavior[kind] !== BEHAVIOR.pit) continue;
+    if (s.behavior[kind] !== BEHAVIOR.pit || pitFull(world, ctx.content, n, tile)) continue; // lleno: se cruza
     const outcome = hitOutcome(z.state[i] ?? 0, DAMAGE.fall);
     const id = ctx.emit({ type: TRAP_HIT, actors: [kind, z.kind[i] ?? 0, tile, outcome], cause: t.cause[n] ?? 0 });
     applyHit(world, ctx, i, outcome, id);

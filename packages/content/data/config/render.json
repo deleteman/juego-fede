@@ -74,6 +74,7 @@
   "ash": "custom:ash",
   "limed": "custom:limed",
   "flames": ["custom:flame-a", "custom:flame-b", "custom:flame-c"],
+  "corpses": ["custom:corpses-1", "custom:corpses-2", "custom:corpses-3"],
   "crops": {
     "wheat": {
       "growing": ["tiny-farm:52", "tiny-farm:64", "tiny-farm:65"],

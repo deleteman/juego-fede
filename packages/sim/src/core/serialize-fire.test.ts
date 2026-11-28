@@ -11,6 +11,7 @@ import { myceliumBytes } from './serialize-mycelium';
 import { waterBytes } from './serialize-water';
 import { sitesBytes } from './serialize-sites';
 import { trapsBytes } from './serialize-traps';
+import { corpsesBytes } from './serialize-corpses';
 import { treesBytes } from './serialize-trees';
 
 const n = TEST_CONTENT.terrain.width * TEST_CONTENT.terrain.height;
@@ -71,7 +72,8 @@ describe('serialize-fire', () => {
       projectilesBytes(world.projectiles) +
       treesBytes(world.trees) +
       sitesBytes(world.sites) +
-      trapsBytes(world.traps);
+      trapsBytes(world.traps) +
+      corpsesBytes(world.corpses);
     const lime = cells * 2; // la cal va al final del bloque mycelium, justo antes del bloque fire
     const at = full.byteLength - 2 - 4 - fire - lime;
     const src = new Uint8Array(full);

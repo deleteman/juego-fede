@@ -1,12 +1,14 @@
 // Daño por tipo, común a las armas del jugador y a los actuadores de trampa: el tipo y el estado del zombie
 // deciden si queda aturdido, derribado o muerto. Contundente aturde (a un aturdido lo derriba), cortante derriba,
 // la caída mata, y cualquier golpe a un derribado lo remata. Quien golpea emite su evento y su ruido.
-// Toca: zombies (estado, inmovilización, la fila desaparece al morir) y combat.ts (que levanta a los inmovilizados).
+// Toca: zombies (estado, inmovilización, la fila desaparece al morir), corpses (cada muerte deja uno) y combat.ts
+// (que levanta a los inmovilizados).
 import type { TickCtx } from '../tick';
 import { removeAgent } from '../world/agents';
 import type { World } from '../world/world';
 import { ZSTATE } from '../world/zombies';
 import { causeRef } from './zombies';
+import { addCorpse } from './corpses';
 
 /** Tipos de daño. `light` y `none` (armas) no hieren: distraen o no tocan. */
 export const DAMAGE = { blunt: 0, cut: 1, fall: 2, light: 3, none: 4 } as const;
@@ -32,7 +34,10 @@ export function hitOutcome(state: number, damage: number): number {
 export function applyHit(world: World, ctx: TickCtx, i: number, outcome: number, id: number): void {
   const t = world.zombies.agents;
   if (outcome === HIT.killed) {
+    const w = ctx.content.terrain.width;
+    const tile = Math.floor(t.y[i] ?? 0) * w + Math.floor(t.x[i] ?? 0);
     removeAgent(t, t.indexToId[i] ?? -1);
+    addCorpse(world, ctx, tile, id); // las muertes por arma y por trampa dejan cadáver; el fuego, no
   } else if (outcome === HIT.downed) {
     t.state[i] = ZSTATE.down;
     t.hold[i] = world.tick + ctx.content.combat.downTicks;

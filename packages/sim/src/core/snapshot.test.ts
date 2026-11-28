@@ -117,6 +117,15 @@ describe('snapshot', () => {
     expect([...f.puddle.subarray(0, 4)]).toEqual([0, 255, 0, Math.round(((minDepth * 1.5) / maxDepth) * 255)]);
   });
 
+  it('lleva los cadáveres de cada tile', () => {
+    const world = worldWith();
+    world.corpses.pile[2] = 3;
+    world.corpses.pile[5] = 255;
+    world.corpses.count = 2;
+    const f = roundTrip(world);
+    expect([...f.corpses.subarray(0, 6)]).toEqual([0, 0, 3, 0, 0, 255]);
+  });
+
   it('marca los restos de un cultivo marchito sin marcar labrado', () => {
     const world = worldWith();
     world.farm.tilled[5] = 2;

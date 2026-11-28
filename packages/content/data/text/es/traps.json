@@ -54,5 +54,12 @@
   "chronicle.trap.rejected.duplicate": "Ese cable ya está puesto.",
   "chronicle.trap.rejected.wires-full": "No caben más cables.",
   "chronicle.trap.rejected.not-rope": "Eso no se rearma: funciona con batería.",
-  "chronicle.trap.rejected.armed": "Ya está armado."
+  "chronicle.trap.rejected.armed": "Ya está armado.",
+  "chronicle.corpse.blocked.one": "Se amontona {count} cadáver y ya no se puede pasar ({tile}).",
+  "chronicle.corpse.blocked.other": "Se amontonan {count} cadáveres y ya no se puede pasar ({tile}).",
+  "chronicle.corpse.pit-full": "{component} se llena de cadáveres: ahora se cruza por encima ({tile}).",
+  "chronicle.corpse.cleared.lime.one": "La cal deshace {count} cadáver ({tile}).",
+  "chronicle.corpse.cleared.lime.other": "La cal deshace {count} cadáveres ({tile}).",
+  "chronicle.corpse.cleared.fire.one": "El fuego quema {count} cadáver ({tile}).",
+  "chronicle.corpse.cleared.fire.other": "El fuego quema {count} cadáveres ({tile})."
 }

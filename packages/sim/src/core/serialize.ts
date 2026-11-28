@@ -1,4 +1,5 @@
 // Guardado binario little-endian con versión (ADR 0002).
+// v24: v23 con el bloque corpses tras traps (ver serialize-corpses.ts).
 // v23: v22 con el bloque traps tras sites (ver serialize-traps.ts).
 // v22: v21 con el hogar por solar en el bloque sites (ver serialize-sites.ts).
 // v21: v20 con el bloque sites tras trees (ver serialize-sites.ts).
@@ -55,6 +56,8 @@ import { readSites, sitesBytes, writeSites } from './serialize-sites';
 import { readTrees, treesBytes, writeTrees } from './serialize-trees';
 import { readTraps, trapsBytes, writeTraps } from './serialize-traps';
 import { emptyTraps } from '../world/traps';
+import { corpsesBytes, readCorpses, writeCorpses } from './serialize-corpses';
+import { emptyCorpses } from '../world/corpses';
 import { readWater, waterBytes, writeWater } from './serialize-water';
 import {
   BODY_BYTES,
@@ -71,7 +74,7 @@ import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 
 export { BODY_BYTES, COMBAT_BYTES };
 
-export const SCHEMA_VERSION = 23;
+export const SCHEMA_VERSION = 24;
 const LIFE_BYTES = 5;
 const WEATHER_BYTES = 6;
 const MAGIC = 0x43425242; // "BRBC" en little-endian
@@ -102,6 +105,7 @@ export function serialize(world: World): ArrayBuffer {
     treesBytes(world.trees) +
     sitesBytes(world.sites) +
     trapsBytes(world.traps) +
+    corpsesBytes(world.corpses) +
     2 +
     4;
   for (const bytes of encoded) {
@@ -144,6 +148,7 @@ export function serialize(world: World): ArrayBuffer {
   o = writeTrees(view, o, world.trees);
   o = writeSites(view, o, world.sites);
   o = writeTraps(view, o, world.traps);
+  o = writeCorpses(view, o, world.corpses);
   view.setUint16(o, names.length, true);
   o += 2;
   for (let i = 0; i < names.length; i++) {
@@ -294,6 +299,12 @@ function readBody(view: DataView, version: number): DeserializeResult {
     traps = read.traps;
     o = read.next;
   }
+  let corpses = emptyCorpses(0, 0);
+  if (version >= 24) {
+    const read = readCorpses(view, o);
+    corpses = read.corpses;
+    o = read.next;
+  }
   const rng = readStreams(view, o);
   const commands = readCommands(view, rng.next, version);
   if (!commands.ok) return commands;
@@ -317,6 +328,7 @@ function readBody(view: DataView, version: number): DeserializeResult {
       trees,
       sites,
       traps,
+      corpses,
       rng: rng.value,
       commands: commands.value,
     },

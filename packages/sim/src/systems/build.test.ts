@@ -59,7 +59,7 @@ const wallsAcross = (world: World): number =>
   wallsBetweenTiles(treeLayers(world.trees, C), OX, BY, OX + HOUSE.size[0] - 1, BY, 8);
 
 /** Golden de determinismo: cambia solo con intención (el commit explica por qué). */
-const GOLDEN = 862372122;
+const GOLDEN = 2384099233;
 
 describe('build', () => {
   it('aporta una leña de la mochila por golpe y suena donde golpea', () => {

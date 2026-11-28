@@ -2,6 +2,7 @@
 import {
   componentSchema,
   configSchema,
+  corpsesSchema,
   cropSchema,
   trapsSchema,
   farmSchema,
@@ -68,6 +69,7 @@ export function loadContent(root: string): LoadResult {
   const weapons = read.entities(weaponSchema, 'data/weapons');
   const components = read.entities(componentSchema, 'data/components');
   const traps = read.single(trapsSchema, 'data/config/traps.json');
+  const corpses = read.single(corpsesSchema, 'data/config/corpses.json');
   const weather: Partial<Record<Season, WeatherSeason>> = read.entities(weatherSchema, 'data/weather');
   for (const season of SEASONS) {
     if (weather[season] === undefined) {
@@ -205,7 +207,7 @@ export function loadContent(root: string): LoadResult {
   if (fields === null || zombies === null || mycelium === null || fire === null || combat === null || body === null) {
     return { ok: false, issues, files };
   }
-  if (traps === null) {
+  if (traps === null || corpses === null) {
     return { ok: false, issues, files };
   }
   if (!isComplete(weather)) {
@@ -244,6 +246,7 @@ export function loadContent(root: string): LoadResult {
       components,
       componentOrder,
       traps,
+      corpses,
       render,
       weather,
       text,

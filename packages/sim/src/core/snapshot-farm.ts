@@ -1,4 +1,4 @@
-// Tabla de granja del snapshot: W·H × 5 bytes desde `start` (ver el formato en snapshot.ts).
+// Tabla de granja del snapshot: W·H × 6 bytes desde `start` (ver el formato en snapshot.ts).
 import type { Content } from '@barbecho/content';
 import { farmTables } from '../systems/farm-tables';
 import type { World } from '../world/world';
@@ -7,7 +7,7 @@ import { treeLayers } from '../world/trees';
 /** Valor de crop en el snapshot para un nodo de micelio (un nodo nunca tiene cultivo: content admite ≤ 254). */
 export const NODE_CROP = 0xff;
 /** Bytes por tile en la tabla de granja. */
-export const FARM_TILE_BYTES = 5;
+export const FARM_TILE_BYTES = 6;
 const TILE = FARM_TILE_BYTES;
 
 /**
@@ -34,6 +34,7 @@ export type FarmView = {
   readonly ground: Uint8Array;
   readonly moisture: Uint8Array;
   readonly puddle: Uint8Array;
+  readonly corpses: Uint8Array;
 };
 
 /** Índice + 1 en content.cropOrder y banda de humedad por slot del World; se rellenan en cada escritura. */
@@ -54,6 +55,7 @@ export function writeFarm(view: DataView, start: number, world: World, content: 
   const fire = world.fire;
   const lime = world.mycelium.lime;
   const cleared = treeLayers(world.trees, content).cleared;
+  const pile = world.corpses.pile;
   const { minDepth, maxDepth } = content.farm.puddle;
   let o = start;
   for (let i = 0; i < n; i++, o += TILE) {
@@ -76,6 +78,7 @@ export function writeFarm(view: DataView, start: number, world: World, content: 
     view.setUint8(o + 3, Math.round((f.moisture[i] ?? 0) * 255));
     const depth = f.puddle[i] ?? 0;
     view.setUint8(o + 4, depth >= minDepth ? Math.max(1, Math.min(255, Math.round((depth / maxDepth) * 255))) : 0);
+    view.setUint8(o + 5, pile[i] ?? 0);
   }
   const my = world.mycelium;
   for (let k = 0; k < my.nodeCount; k++) {
@@ -91,5 +94,6 @@ export function readFarm(view: DataView, start: number, n: number, out: FarmView
     out.ground[i] = view.getUint8(o + 2);
     out.moisture[i] = view.getUint8(o + 3);
     out.puddle[i] = view.getUint8(o + 4);
+    out.corpses[i] = view.getUint8(o + 5);
   }
 }

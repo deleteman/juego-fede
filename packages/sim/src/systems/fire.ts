@@ -10,6 +10,7 @@ import { FUEL, type Fire } from '../world/fire';
 import { NO_EVENT, type World } from '../world/world';
 import { FUEL_SCALE, fireTables, fuelAt, fuelKindAt, SIDE_DX, SIDE_DY } from './fire-tables';
 import { CLEARED_BY, clearNodeAt } from './mycelium';
+import { clearCorpses } from './corpses';
 import { treeLayers } from '../world/trees';
 
 export const FIRE_EVENTS = {
@@ -107,6 +108,7 @@ export function catchTile(world: World, ctx: TickCtx, i: number, kind: number, c
   if (farm.tilled[i] === TILLED.withered) farm.tilled[i] = TILLED.no; // los restos arden: no queda materia orgánica
 
   clearNodeAt(world, ctx, i, CLEARED_BY.fire, cause);
+  clearCorpses(world, ctx, i, CLEARED_BY.fire, cause); // los cadáveres arden
   const f = world.fields;
   const x = i % fire.width;
   const cx = Math.min(f.cellsW - 1, (x / f.cellTiles) | 0);

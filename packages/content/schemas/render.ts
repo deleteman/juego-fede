@@ -74,6 +74,9 @@ export const renderSchema = z
     ash: frameRef.describe('Suelo quemado: ceniza tras el fuego (y, teñido, la casilla mientras arde)'),
     limed: frameRef.describe('Suelo encalado mientras dura la cal'),
     flames: z.tuple([frameRef, frameRef, frameRef]).describe('Llamas sobre una casilla ardiendo; se alternan en bucle'),
+    corpses: z
+      .tuple([frameRef, frameRef, frameRef])
+      .describe('Pila de cadáveres de una casilla: uno, unos pocos y el montón que ya choca (corpses.blockAt)'),
     crops: z
       .record(
         z.string(),

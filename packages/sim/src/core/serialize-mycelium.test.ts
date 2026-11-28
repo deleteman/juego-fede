@@ -10,6 +10,7 @@ import { waterBytes } from './serialize-water';
 import { BODY_BYTES, COMBAT_BYTES, deserialize, serialize } from './serialize';
 import { sitesBytes } from './serialize-sites';
 import { trapsBytes } from './serialize-traps';
+import { corpsesBytes } from './serialize-corpses';
 import { treesBytes } from './serialize-trees';
 
 const n = TEST_CONTENT.terrain.width * TEST_CONTENT.terrain.height;
@@ -72,7 +73,8 @@ describe('serialize-mycelium', () => {
       projectilesBytes(world.projectiles) +
       treesBytes(world.trees) +
       sitesBytes(world.sites) +
-      trapsBytes(world.traps);
+      trapsBytes(world.traps) +
+      corpsesBytes(world.corpses);
     // Tras el bloque fire solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
     const at = full.byteLength - 2 - 4 - bytes;
     const src = new Uint8Array(full);

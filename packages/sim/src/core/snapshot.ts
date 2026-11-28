@@ -1,5 +1,5 @@
 // Snapshot de lo visible para el render, en un ArrayBuffer transferible (ADR 0003).
-// v16 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×5 · mochila · trabajos · almacenes · agentes
+// v17 (LE), tamaño fijo para un mapa W×H: cabecera de 32 bytes · granja W·H×6 · mochila · trabajos · almacenes · agentes
 // · proyectiles · luces · campos · solares · ondas.
 //   0 version u16 · 2 flags u16 (bit0 dormido, bit1 lluvia, bit2 noche) · 4 tick u32 · 8 x f32 · 12 y f32
 //  16 coins u32 · 20 windDir u8 · 21 backpackCount u8 · 22 jobCount u8 · 23 storedCount u8
@@ -7,6 +7,7 @@
 //  30 exposure u8 (× 255) · 31 grabTaps u8 (toques dados en el agarrón en curso)
 //  granja, por tile: crop u8 (índice + 1 en cropOrder; 0 = nada; NODE_CROP = nodo) · flags u8 (FARM_FLAG) · ground u8 (GROUND_FLAG)
 //    · moisture u8 (humedad del suelo × 255) · puddle u8 (0 = sin charco; si no, profundidad / maxDepth × 255, ≥ 1)
+//    · corpses u8 (cadáveres en la casilla, v17)
 //  mochila, MAX_BACKPACK × entrada (store 0 · item u8 = índice + 1 en itemOrder · fresh u8 0–255 · — · qty u16)
 //  trabajos, MAX_JOB_VIEWS × (station u8 · recipe u8 = índices + 1 · hoursLeft u16)
 //  almacenes fijos, MAX_STORED × entrada (store u8 = índice + 1 en storeOrder · item · fresh · — · qty)
@@ -29,7 +30,7 @@ import { processingTables } from '../systems/processing-tables';
 import { storageTables } from '../systems/storage-tables';
 import type { World } from '../world/world';
 
-export const SNAPSHOT_VERSION = 16;
+export const SNAPSHOT_VERSION = 17;
 const HEADER = 32;
 
 export const SNAP_FLAG = { sleeping: 1 << 0, raining: 1 << 1, night: 1 << 2 } as const;

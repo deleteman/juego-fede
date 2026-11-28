@@ -14,9 +14,10 @@ import { WEATHER_EVENTS } from '../systems/weather';
 import { WHISTLE_EVENTS } from '../systems/whistle';
 import { ZOMBIE_EVENTS } from '../systems/zombies';
 import { FIRE_EVENTS } from '../systems/fire';
-import { CLEARED_BY, MYCELIUM_EVENTS } from '../systems/mycelium';
+import { CLEARED_BY, MYCELIUM_EVENTS, NODE_REASON } from '../systems/mycelium';
 import { TOOL_EVENTS, TOOL_REJECT } from '../systems/tool-commands';
 import { TRAP_EVENTS } from '../systems/traps';
+import { CORPSE_EVENTS } from '../systems/corpses';
 import { HIT } from '../systems/damage';
 import { TRAP_REJECT } from '../systems/trap-commands';
 import { WHO_NONE, WHO_PLAYER } from '../world/traps';
@@ -108,6 +109,18 @@ describe('chronicle', () => {
       }
     }
     for (const reason of Object.values(TRAP_REJECT)) samples.push(ev(TRAP_EVENTS.rejected, [reason]));
+    for (const e of samples) expect(CHRONICLE_TEMPLATES[e.type], e.type).toBeDefined();
+    expectKeys(es, samples);
+  });
+
+  it('cuenta los cadáveres que estorban, el foso lleno y lo que limpian cal y fuego', () => {
+    const es = CONTENT.text[CONTENT.i18n.defaultLocale] ?? {};
+    const samples = [
+      ev(CORPSE_EVENTS.blocked, [5, 4]),
+      ev(CORPSE_EVENTS.pitFull, [CONTENT.componentOrder.indexOf('pit'), 5]),
+      ...Object.values(CLEARED_BY).map((by) => ev(CORPSE_EVENTS.cleared, [5, 1, by])),
+      ev(MYCELIUM_EVENTS.node, [5, NODE_REASON.corpses]),
+    ];
     for (const e of samples) expect(CHRONICLE_TEMPLATES[e.type], e.type).toBeDefined();
     expectKeys(es, samples);
   });

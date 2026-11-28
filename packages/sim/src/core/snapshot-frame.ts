@@ -37,6 +37,8 @@ export type SnapshotFrame = {
   readonly moisture: Uint8Array;
   /** Charco por tile: 0 = no hay; si no, profundidad relativa a farm.puddle.maxDepth, 1–255. */
   readonly puddle: Uint8Array;
+  /** Cadáveres por tile (0–255): game dibuja la pila; desde corpses.blockAt choca. */
+  readonly corpses: Uint8Array;
   backpackCount: number;
   readonly bpItem: Uint8Array;
   readonly bpFresh: Uint8Array;
@@ -84,6 +86,7 @@ export function createFrame(width: number, height: number): SnapshotFrame {
     ground: new Uint8Array(width * height),
     moisture: new Uint8Array(width * height),
     puddle: new Uint8Array(width * height),
+    corpses: new Uint8Array(width * height),
     backpackCount: 0,
     bpItem: new Uint8Array(MAX_BACKPACK),
     bpFresh: new Uint8Array(MAX_BACKPACK),
@@ -122,6 +125,7 @@ export function copyFrame(from: SnapshotFrame, to: SnapshotFrame): void {
   to.ground.set(from.ground);
   to.moisture.set(from.moisture);
   to.puddle.set(from.puddle);
+  to.corpses.set(from.corpses);
   to.backpackCount = from.backpackCount;
   to.bpItem.set(from.bpItem);
   to.bpFresh.set(from.bpFresh);

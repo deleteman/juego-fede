@@ -17,9 +17,11 @@ import { BODY_BYTES, COMBAT_BYTES, deserialize, serialize } from './serialize';
 import { sitesBytes } from './serialize-sites';
 import { emptyTraps } from '../world/traps';
 import { trapsBytes } from './serialize-traps';
+import { corpsesBytes } from './serialize-corpses';
 import { treesBytes } from './serialize-trees';
 import { emptySites } from '../world/sites';
 import { emptyTrees } from '../world/trees';
+import { emptyCorpses } from '../world/corpses';
 
 function roundTrip(world: World): World {
   const result = deserialize(serialize(world));
@@ -161,6 +163,7 @@ describe('serialize', () => {
     Object.assign(expected.trees, emptyTrees(0, 0));
     Object.assign(expected.sites, emptySites(0));
     Object.assign(expected.traps, emptyTraps(1, 1));
+    Object.assign(expected.corpses, emptyCorpses(0, 0));
     expected.player.stamina = 0; // sin bloque combat: carga sin aliento y lo recupera en segundos
     expect(result.world).toEqual(expected);
   });
@@ -180,6 +183,7 @@ describe('serialize', () => {
     Object.assign(expected.trees, emptyTrees(0, 0));
     Object.assign(expected.sites, emptySites(0));
     Object.assign(expected.traps, emptyTraps(1, 1));
+    Object.assign(expected.corpses, emptyCorpses(0, 0));
     expected.player.stamina = 0; // sin bloque combat: carga sin aliento y lo recupera en segundos
     expect(result.world).toEqual(expected);
     expect(result.world.weather).toEqual({ precip: 0, windDir: 0, seasonEvent: NO_EVENT, rainEvent: NO_EVENT });
@@ -196,7 +200,8 @@ describe('serialize', () => {
       projectilesBytes(world.projectiles) +
       treesBytes(world.trees) +
       sitesBytes(world.sites) +
-      trapsBytes(world.traps);
+      trapsBytes(world.traps) +
+      corpsesBytes(world.corpses);
     const at = full.byteLength - 2 - 4 - tail;
     const out = new Uint8Array(full.byteLength - tail);
     out.set(full.subarray(0, at));

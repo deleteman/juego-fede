@@ -8,6 +8,7 @@ import { createSoundWaves, type SoundWaves } from '../render/sound-waves';
 import { createStationFx, type StationFx } from '../render/fx/station-fx';
 import { createBrushView, type BrushView } from '../render/brush-view';
 import { createFarmView, type FarmView } from '../render/farm-view';
+import { createCorpseView, type CorpseView } from '../render/corpse-view';
 import { createFieldsOverlay, type FieldsOverlay } from '../render/fields-overlay';
 import { createHouseView, type HouseView } from '../render/house-view';
 import { createCombatFx, type CombatFx } from '../render/fx/combat-fx';
@@ -36,6 +37,7 @@ export class WorldScene extends Phaser.Scene {
   private stationFx!: StationFx;
   private day = -1;
   private farm!: FarmView;
+  private corpses!: CorpseView;
   private agents!: AgentsView;
   private weather!: WeatherView;
   private fx!: GroundFx;
@@ -71,6 +73,7 @@ export class WorldScene extends Phaser.Scene {
     const occlusion = map.createLayer('occlusion', tileset)?.setDepth(DEPTH.occlusion) ?? null;
     if (objects == null) throw new Error('el mapa no tiene la capa objects');
     this.farm = createFarmView(this, CONTENT, DEPTH.crops);
+    this.corpses = createCorpseView(this, CONTENT, DEPTH.shadows);
     this.soil = createSoilView(this, CONTENT, DEPTH.crops);
     this.water = createWaterFx(this, DEPTH.water, DEPTH.fx);
     this.agents = createAgentsView(this, DEPTH.fx, DEPTH.shadows);
@@ -152,6 +155,7 @@ export class WorldScene extends Phaser.Scene {
     if (latest.tick !== this.drawnTick) {
       this.drawnTick = latest.tick;
       this.farm.update(latest);
+      this.corpses.update(latest);
       this.soil.update(latest);
       this.fx.onSnapshot(latest);
       this.water.onSnapshot(latest);

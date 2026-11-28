@@ -10,7 +10,7 @@ import { HEARTH_EVENTS, updateHearth } from './hearth';
 import { updateFields } from './fields';
 
 // Golden de 1.000 ticks: seed 7, jugador entrando y saliendo cada 37 ticks con hogar y campos.
-const GOLDEN_HEARTH = 3748630576;
+const GOLDEN_HEARTH = 2348436251;
 const C = TEST_CONTENT;
 const HOUSE = C.sites['house'];
 if (HOUSE === undefined) throw new Error('falta el solar house en content');

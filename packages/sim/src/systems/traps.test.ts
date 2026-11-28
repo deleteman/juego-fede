@@ -9,7 +9,7 @@ import { ZKIND } from '../world/zombies';
 import { spawnErrante } from './zombies-sense';
 import { TRAP_EVENTS } from './traps';
 
-const GOLDEN_TRAPS_1000 = 3132249964;
+const GOLDEN_TRAPS_1000 = 2870184455;
 const comp = (id: string, patch: object): Component => ({ ...(CONTENT.components[id] as Component), ...patch });
 
 describe('traps', () => {

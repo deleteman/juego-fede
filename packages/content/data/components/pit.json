@@ -2,5 +2,6 @@
   "id": "pit",
   "nameKey": "component.pit.name",
   "behavior": "pit",
-  "noise": 0.4
+  "noise": 0.4,
+  "capacity": 6
 }

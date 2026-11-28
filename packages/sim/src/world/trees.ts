@@ -18,6 +18,8 @@ export type Trees = {
   built: Uint8Array;
   /** Caja de choque de cada casilla de `built` [x0, y0, x1, y1] en 1/16 de tile (4 por casilla); derivada. */
   builtBox: Uint8Array;
+  /** 1 = pila de cadáveres que choca (corpses.blockAt o más, fuera de un foso). Derivado de world.corpses, no se guarda. */
+  heaped: Uint8Array;
 };
 
 /** Capas derivadas del terreno con los árboles talados quitados. */
@@ -48,7 +50,14 @@ export const SUB = 16;
 
 export function emptyTrees(width: number, height: number): Trees {
   const n = width * height;
-  return { width, height, chopped: new Uint8Array(n), built: new Uint8Array(n), builtBox: new Uint8Array(n * 4) };
+  return {
+    width,
+    height,
+    chopped: new Uint8Array(n),
+    built: new Uint8Array(n),
+    builtBox: new Uint8Array(n * 4),
+    heaped: new Uint8Array(n),
+  };
 }
 
 /**
@@ -116,6 +125,7 @@ export function treeLayers(trees: Trees, content: TreeContent): TreeLayers {
     const s = treeAt(content, i);
     if (s?.fell !== undefined && (trees.chopped[i] ?? 0) >= s.fell.hits) clearTree(layers, content, i);
   }
+  for (let i = 0; i < n; i++) if (trees.heaped[i] === 1) restoreSolid(layers, trees, i);
   cache.set(trees, layers);
   return layers;
 }
@@ -123,6 +133,27 @@ export function treeLayers(trees: Trees, content: TreeContent): TreeLayers {
 /** Tira las capas vivas de `trees`: la próxima `treeLayers` las rehace (p. ej. al alzar o tirar muros). */
 export function invalidateTreeLayers(trees: Trees): void {
   cache.delete(trees);
+}
+
+/**
+ * Rehace lo que choca en la casilla `i` sin tirar la caché (la pila de cadáveres cambia dentro del tick): lo alzado
+ * del solar manda; si no, la pila choca en toda la casilla; si no, el tronco en pie; si no, nada.
+ */
+export function restoreSolid(layers: TreeLayers, trees: Trees, i: number): void {
+  const b = trees.built[i] ?? 0;
+  if (b !== 0) return; // muro, puerta o sólido de la etapa: no lo toca la pila
+  const o = i * 4;
+  if (trees.heaped[i] === 1) {
+    layers.solid[i] = SOLID_ALL;
+    layers.box[o] = 0;
+    layers.box[o + 1] = 0;
+    layers.box[o + 2] = SUB;
+    layers.box[o + 3] = SUB;
+    return;
+  }
+  const trunk = layers.cleared[i] === 1 ? undefined : treeAt(layers.content, i)?.trunkBox;
+  layers.solid[i] = trunk === undefined ? 0 : SOLID_ALL;
+  for (let k = 0; k < 4; k++) layers.box[o + k] = trunk?.[k] ?? 0;
 }
 
 /** Estructura del árbol cuya base es `i`, o undefined si ahí no hay árbol. */

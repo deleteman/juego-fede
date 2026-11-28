@@ -56,7 +56,16 @@ const rope = z
 const noise = z.number().min(0).describe('Volumen en el campo de sonido de cada zombie que alcanza (0 = silencioso)');
 
 const pit = z
-  .strictObject({ ...base, behavior: z.literal('pit'), noise })
+  .strictObject({
+    ...base,
+    behavior: z.literal('pit'),
+    noise,
+    capacity: z
+      .int()
+      .min(1)
+      .max(255)
+      .describe('Cadáveres que caben en el foso; lleno, se camina por encima y deja de tumbar'),
+  })
   .describe('Foso (cuerda): se abre en el flanco y queda abierto; el zombie que lo pisa abierto cae y muere');
 
 const blade = z

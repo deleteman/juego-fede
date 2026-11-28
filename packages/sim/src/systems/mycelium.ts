@@ -1,17 +1,18 @@
 // Micelio: la esporulación de cada casilla se acerca cada hora a un objetivo que fijan humedad, sombra,
 // materia orgánica, esporas en el aire y la red de vecinos. Las casillas que saturan esperan; la red fructifica
 // de a un nodo (uno al azar entre las que están a la vista cada node.minHoursBetween), que tira de la red de alrededor y suelta esporas.
-// Toca: farm (lee humedad y restos; un nodo se come la cosecha), fields (lee y escribe esporas en el aire),
+// Toca: farm (lee humedad y restos; un nodo se come la cosecha), corpses (las pilas son materia orgánica; la cal las limpia), fields (lee y escribe esporas en el aire),
 // zombies (siguen el gradiente de esporas: el nodo los atrae sin tocar su código).
 import type { Content } from '@barbecho/content';
 import { calendarAt, createCalendar, ticksPerHour } from '../core/calendar';
 import type { TickCtx } from '../tick';
 import { TILLED } from '../world/farm';
 import { nodeAt, removeNode, type Mycelium } from '../world/mycelium';
-import type { World } from '../world/world';
+import { NO_EVENT, type World } from '../world/world';
 import { farmTables, openAt, type FarmTables } from './farm-tables';
 import { WITHER, witherCrop } from './farm';
 import { treeLayers } from '../world/trees';
+import { clearCorpses } from './corpses';
 
 export const MYCELIUM_EVENTS = { node: 'mycelium.node', limed: 'mycelium.limed', cleared: 'mycelium.cleared' } as const;
 
@@ -19,8 +20,16 @@ export const MYCELIUM_EVENTS = { node: 'mycelium.node', limed: 'mycelium.limed',
 export const CLEARED_BY = { lime: 0, fire: 1 } as const;
 
 /** Lo que más empujó a la casilla a saturar (actors[1] de `mycelium.node`). */
-export const NODE_REASON = { moisture: 0, shade: 1, organic: 2, airborne: 3, network: 4, puddle: 5 } as const;
-const REASONS = 6;
+export const NODE_REASON = {
+  moisture: 0,
+  shade: 1,
+  organic: 2,
+  airborne: 3,
+  network: 4,
+  puddle: 5,
+  corpses: 6,
+} as const;
+const REASONS = 7;
 
 const cal = createCalendar();
 /** Por rejilla, creado una vez: la esporulación de la hora anterior (los vecinos se leen de aquí) y las casillas saturadas que esperan. */
@@ -122,6 +131,7 @@ export function limeArea(world: World, ctx: TickCtx, i: number, radius: number, 
     for (let x = Math.max(0, x0 - radius); x <= Math.min(w - 1, x0 + radius); x++) {
       const j = y * w + x;
       clearNodeAt(world, ctx, j, CLEARED_BY.lime, cause);
+      clearCorpses(world, ctx, j, CLEARED_BY.lime, cause);
       if (m.lime[j] === 0) m.limeCount++;
       m.lime[j] = hours;
     }
@@ -166,6 +176,9 @@ function targetAt(world: World, ctx: TickCtx, ft: FarmTables, prev: Float32Array
   const growth = farm.growth[i] ?? 0;
   const organic = farm.tilled[i] === TILLED.withered ? 1 : (farm.crop[i] ?? 0) !== 0 && growth > 1 ? growth - 1 : 0;
   terms[NODE_REASON.organic] = tg.organic * organic;
+  // Cadáveres: materia orgánica también; cada uno suma corpses.organic, hasta corpses.organicMax por pila.
+  const dead = Math.min((world.corpses.pile[i] ?? 0) * ctx.content.corpses.organic, ctx.content.corpses.organicMax);
+  terms[NODE_REASON.corpses] = tg.organic * dead;
   terms[NODE_REASON.airborne] = tg.airborne * air;
   terms[NODE_REASON.network] = (tg.network * nb * moist) / 400;
   terms[NODE_REASON.puddle] = tg.puddle * (farm.puddle[i] ?? 0); // el agua quieta empapa y no deja airear
@@ -182,7 +195,14 @@ function sprout(world: World, ctx: TickCtx, i: number): void {
   const node = ctx.content.mycelium.node;
   let reason = 0;
   for (let k = 1; k < REASONS; k++) if ((terms[k] ?? 0) > (terms[reason] ?? 0)) reason = k;
-  const cause = reason === NODE_REASON.organic ? (farm.plantEvent[i] ?? null) : null;
+  // Si fueron restos, su cultivo es la causa; si fue una pila de cadáveres, la última muerte.
+  const dead = world.corpses.event[i] ?? NO_EVENT;
+  const cause =
+    reason === NODE_REASON.organic
+      ? (farm.plantEvent[i] ?? null)
+      : reason === NODE_REASON.corpses && dead !== NO_EVENT
+        ? dead
+        : null;
   const id = ctx.emit({ type: MYCELIUM_EVENTS.node, actors: [i, reason], cause });
   m.spore[i] = ctx.content.mycelium.saturation;
   m.nodeTile[m.nodeCount] = i;

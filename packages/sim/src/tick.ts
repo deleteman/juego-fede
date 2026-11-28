@@ -29,6 +29,7 @@ import { ensureProjectiles } from './world/projectiles';
 import { ensureSites } from './world/sites';
 import { ensureTrees } from './world/trees';
 import { ensureTraps } from './world/traps';
+import { ensureCorpses } from './systems/corpses';
 import { ensureMycelium } from './world/mycelium';
 import { ensureStorage } from './world/storage';
 import { ensureZombies } from './world/zombies';
@@ -89,6 +90,7 @@ export function createCtx(world: World, content: SimContent, options: CtxOptions
   ensureTrees(world.trees, content); // rehace lo talado desde content (y v < 19: sin golpes)
   ensureSites(world.sites, world.trees, content); // y los muros alzados (v < 21: todo en ruina)
   ensureTraps(world.traps, content); // y el grafo de componentes (v < 23: sin componentes)
+  ensureCorpses(world, content); // y las pilas que chocan (v < 24: sin cadáveres); tras trees y traps
   return {
     world,
     rng: createRng(world.seed, world.rng),

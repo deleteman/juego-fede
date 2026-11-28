@@ -5,6 +5,7 @@ import { deserialize, serialize } from './serialize';
 import { BODY_BYTES, COMBAT_BYTES, COMBAT_V14_BYTES } from './serialize-player';
 import { sitesBytes } from './serialize-sites';
 import { trapsBytes } from './serialize-traps';
+import { corpsesBytes } from './serialize-corpses';
 import { treesBytes } from './serialize-trees';
 
 describe('serialize-player', () => {
@@ -36,7 +37,8 @@ describe('serialize-player', () => {
       projectilesBytes(world.projectiles) +
       treesBytes(world.trees) +
       sitesBytes(world.sites) +
-      trapsBytes(world.traps);
+      trapsBytes(world.traps) +
+      corpsesBytes(world.corpses);
     const end = full.byteLength - 2 - 4; // fin del bloque projectiles
     const out = new Uint8Array(full.byteLength - cut);
     out.set(full.subarray(0, end - cut));
@@ -73,7 +75,8 @@ describe('serialize-player', () => {
       projectilesBytes(world.projectiles) +
       treesBytes(world.trees) +
       sitesBytes(world.sites) +
-      trapsBytes(world.traps);
+      trapsBytes(world.traps) +
+      corpsesBytes(world.corpses);
     const out = new Uint8Array(full.byteLength - cut);
     out.set(full.subarray(0, end - cut));
     out.set(full.subarray(end), end - cut);

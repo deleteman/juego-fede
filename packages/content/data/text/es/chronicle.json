@@ -87,5 +87,6 @@
   "chronicle.mycelium.node.organic": "Brota un nodo de micelio sobre restos podridos ({tile}).",
   "chronicle.mycelium.node.airborne": "Las esporas de otro nodo prenden y brota uno nuevo ({tile}).",
   "chronicle.mycelium.node.network": "La red de micelio avanza bajo tierra y brota un nodo ({tile}).",
-  "chronicle.mycelium.node.puddle": "Brota un nodo de micelio al borde de un charco ({tile})."
+  "chronicle.mycelium.node.puddle": "Brota un nodo de micelio al borde de un charco ({tile}).",
+  "chronicle.mycelium.node.corpses": "Brota un nodo de micelio entre los cadáveres que nadie limpió ({tile})."
 }

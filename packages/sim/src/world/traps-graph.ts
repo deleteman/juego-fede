@@ -37,6 +37,8 @@ export type TrapScratch = {
   loudness: Float64Array;
   everyTicks: Int32Array;
   radius: Int32Array;
+  /** Foso: cadáveres que le caben. */
+  capacity: Int32Array;
   /** Orden topológico de las filas. */
   order: Int16Array;
   /** Cables que entran en cada fila: inWire[inStart[n] .. inStart[n + 1]), en orden de cable. */
@@ -85,6 +87,7 @@ function newScratch(t: Traps, content: TrapsContent): TrapScratch {
     loudness: new Float64Array(kinds),
     everyTicks: new Int32Array(kinds),
     radius: new Int32Array(kinds),
+    capacity: new Int32Array(kinds),
     order: new Int16Array(t.capacity),
     inStart: new Int32Array(t.capacity + 1),
     inWire: new Int32Array(t.wireCapacity),
@@ -104,6 +107,7 @@ function newScratch(t: Traps, content: TrapsContent): TrapScratch {
     }
     if (c.behavior === 'photocell') s.darkBelow[k] = c.darkBelow;
     if (c.behavior === 'pit' || c.behavior === 'blade') s.noise[k] = c.noise;
+    if (c.behavior === 'pit') s.capacity[k] = c.capacity;
     if (c.behavior === 'blade') {
       s.reach[k] = c.reachTiles;
       s.pushTiles[k] = c.pushTiles;

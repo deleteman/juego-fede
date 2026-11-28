@@ -12,6 +12,7 @@ import { readZombies, writeZombies, zombiesBytes } from './serialize-zombies';
 import { BODY_BYTES, COMBAT_BYTES, deserialize, SCHEMA_VERSION, serialize } from './serialize';
 import { sitesBytes } from './serialize-sites';
 import { trapsBytes } from './serialize-traps';
+import { corpsesBytes } from './serialize-corpses';
 import { treesBytes } from './serialize-trees';
 
 const coord = fc.double({ min: 0, max: 64, noNaN: true });
@@ -165,7 +166,8 @@ describe('serialize-zombies', () => {
       projectilesBytes(world.projectiles) +
       treesBytes(world.trees) +
       sitesBytes(world.sites) +
-      trapsBytes(world.traps);
+      trapsBytes(world.traps) +
+      corpsesBytes(world.corpses);
     // Las secuencias de rng (vacías: u16) y los comandos (u32) cierran el guardado tras esos bloques.
     const old = asV8(full, zBytes, full.byteLength - 2 - 4 - zBytes);
     const result = deserialize(old);

@@ -23,6 +23,7 @@ import type { I18n } from './i18n.ts';
 import type { SEASONS } from './common.ts';
 import type { TextTable } from './text.ts';
 import type { Component, TrapsConfig } from './component.ts';
+import type { CorpsesConfig } from './corpses.ts';
 import type { WeatherSeason } from './weather.ts';
 
 export { cropSchema, type Crop } from './crop.ts';
@@ -55,6 +56,7 @@ export {
   type ComponentBehavior,
   type TrapsConfig,
 } from './component.ts';
+export { corpsesSchema, type CorpsesConfig } from './corpses.ts';
 export { configSchema, type Config } from './config.ts';
 export { i18nSchema, type I18n } from './i18n.ts';
 export { textSchema, type TextTable } from './text.ts';
@@ -127,6 +129,8 @@ export type Bundle = {
   readonly componentOrder: readonly string[];
   /** Límites del grafo de componentes. */
   readonly traps: TrapsConfig;
+  /** Cadáveres: pila por casilla, bloqueo y materia orgánica. */
+  readonly corpses: CorpsesConfig;
   readonly render: RenderConfig;
   readonly terrain: Terrain;
   /** Clima por estación; están las cuatro. */

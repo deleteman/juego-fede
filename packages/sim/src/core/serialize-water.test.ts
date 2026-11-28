@@ -8,6 +8,7 @@ import { BODY_BYTES, COMBAT_BYTES, deserialize, serialize } from './serialize';
 import { readWater, waterBytes, writeWater } from './serialize-water';
 import { sitesBytes } from './serialize-sites';
 import { trapsBytes } from './serialize-traps';
+import { corpsesBytes } from './serialize-corpses';
 import { treesBytes } from './serialize-trees';
 
 const n = TEST_CONTENT.terrain.width * TEST_CONTENT.terrain.height;
@@ -56,7 +57,8 @@ describe('serialize-water', () => {
       projectilesBytes(world.projectiles) +
       treesBytes(world.trees) +
       sitesBytes(world.sites) +
-      trapsBytes(world.traps); // v12 tampoco tenía el bloque combat, que va detrás
+      trapsBytes(world.traps) +
+      corpsesBytes(world.corpses); // v12 tampoco tenía el bloque combat, que va detrás
     // Tras ellos solo quedan las secuencias de rng (vacías: u16) y los comandos (u32).
     const at = full.byteLength - 2 - 4 - water;
     const src = new Uint8Array(full);

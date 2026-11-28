@@ -24,6 +24,8 @@ export const PALETTE: Readonly<Record<string, string>> = {
   n: '#66707a', // acero en sombra
   p: '#e3ac80', // piel
   q: '#b97a52', // piel en sombra
+  u: '#bccaa4', // piel muerta
+  j: '#4d5444', // sombra de un cadáver
   Z: '#ffffff', // blanco para teñir (agentes)
   X: '#c4c4c4', // gris claro para teñir
   V: '#8c8c8c', // gris oscuro para teñir
@@ -48,6 +50,63 @@ export const CUSTOM_SPRITES: Readonly<Record<string, readonly string[]>> = {
     '......y.gy......',
     '........g.......',
     '........k.......',
+  ],
+  // Un cadáver tirado: piel apagada y ropa parda, a ras de suelo.
+  'corpses-1': [
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '............cc..',
+    '...........cuuc.',
+    '.cc.cccccccuuujc',
+    'cuucnnnnnnnnujc.',
+    'uuunnnsnnnnnjcc.',
+    'cjcnnnneennjcuuc',
+    '.c.cuuccccjuuujc',
+    '...cjc....cjjcc.',
+    '....c......cc...',
+  ],
+  // Dos cadáveres cruzados.
+  'corpses-2': [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.........cc.....',
+    '..cc....cuuc....',
+    '.cuucccccuujc...',
+    'cuuujbbbbbjcc...',
+    '.cjbbbbbbbbuuc..',
+    '.ccubbdbbeuuujc.',
+    'cuunnnnnnnnnuujc',
+    'uuunnseennnnjcc.',
+    'cjcnnnnnnnnjcuuc',
+    '.ccuuccccjuuuujc',
+    '..cjc....ccjjcc.',
+    '...c.......cc...',
+  ],
+  // Montón de cadáveres: ya no se pasa (corpses.blockAt).
+  'corpses-3': [
+    '.......cc.......',
+    '......cuuc..cc..',
+    '..cc.cuuujccuuc.',
+    '.cuucjbbbbcuuujc',
+    'cuuujbbdbbbbbjc.',
+    '.cjbbbbbbbbbbuuc',
+    '.cuubbnnnnnbuuuj',
+    'cuuujnnsnennbjcc',
+    '.cjnnnnnnnnnnuuc',
+    'cuubbbbbbdbbuuuj',
+    'uuujbbdbbbebbjcc',
+    'cjjnnnnnnnnnnuuc',
+    'cuunnsennnnnuuuj',
+    'uuujnnnnnnnnjjcc',
+    'cjjcjjjccjjjcc..',
+    '.cc.ccc..ccc....',
   ],
   // Ceniza: manchas de carbón y ceniza que dejan ver el suelo entre ellas.
   ash: [
