@@ -2,25 +2,27 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 3.0 Banco de trabajo, en tres entregas.
-- 3.0a (2c2249f): la sim mide al emitir cada ruido su alcance en 32 rumbos (hasta donde lo oye un errante, con muros y lluvia), y el render dibuja una onda que se para ahí.
-- 3.0b (9de82ec): el banco está en (13,4) con cuatro recetas: leña → tablas o estacas, chatarra → bisagras o clavos. El buhonero vende chatarra. Mientras trabaja suena cada 20 ticks; la Crónica cuenta que un errante acude. Serrín y astillas al serrar; chispas sobre la noche al martillar.
-- 3.0c (4e52651): chip de coste (`ui/cost` + `ui/cost-chip`) en las filas de receta (atenuadas si no alcanza) y en «Levantar · 🪵 1/2» (`siteNeed` en la sim).
+**Hecho:** 3.1 Grafo de componentes (d7b7779), con el ADR 0005.
+- Doce componentes en `data/components`: placa de presión, cable trampa, fotocélula, temporizador, placas Arduino Y/O/NO (a petición de Fernando, para no combinar siempre con O), foso, cuchilla, altavoz, aspersor de cal y batería.
+- `updateTraps` (`systems/traps.ts`) va tras hearth y antes de fields. Comandos en `trap-commands.ts`; tabla en `world/traps.ts`; lo derivado en `world/traps-graph.ts`. Guardado v23.
+- Solo sim: no hay snapshot ni UI todavía, así que en el juego no se ve nada.
 
-**Siguiente:** que Fernando lo pruebe en el teléfono (APK). Luego, 3.1 Grafo de componentes: antes de implementar, un ADR del modelo de nodos, puertos y energía.
+**Siguiente:** 3.2 Física mínima. Conectar los `trap.fired` con el mundo: caída al foso, daño de la cuchilla, el altavoz emite al campo de sonido con `emitSound` (la onda sale sola), y la cal baja la esporulación. Además, daño por tipo, empuje y cadáveres que se apilan.
 
 **Decisiones vigentes:**
-- Todo lo que emite al campo de sonido lleva su onda calculada por la sim (regla en `learned.md`). Una fuente nueva solo tiene que llamar a `emitSound`; la onda sale sola.
-- Los costes se muestran solo con el chip, con lo que hay en la mochila, que es de donde gastan estaciones y obras.
-- Todas las recetas se conocen desde el principio.
-- Una estación suena si tiene `noise` en content, y su efecto depende de `recipe.work` (saw o hammer).
-- Capturas: inyectar un guardado en IndexedDB (`barbecho`/`saves`/`current`) con `serialize` desde el probe, y que un subagente las revise.
+- Señales booleanas; varias entradas en un puerto se combinan con O. Las placas Y y NO están para lo demás.
+- Los ciclos se rechazan al cablear. Cerrojo y alternador serán componentes con memoria propia.
+- Energía. La cuerda (placa, cable trampa, foso, cuchilla) da un disparo y luego hay que rearmar. La batería se gasta en lo eléctrico, que consume `draw` por cada tick con la salida a 1 (el aspersor y el altavoz, mientras actúan).
+- Temporizador: si tiene la entrada cableada, retrasa el flanco `delay` ticks; si no, late cada `period`. Al recibir cable empieza a contar de cero.
+- Causa: cada nodo hereda la causa más reciente de sus entradas activas (el id mayor). Las causas vienen de `trap.sensed`, o de `trap.placed` en lo que late solo.
+- Sensores: pisa cualquier agente (el jugador y los zombies, por casilla). La fotocélula lee la luz del campo del tick anterior, así que un foco encendido la apaga.
+- Por ahora colocar no cuesta nada: el coste llega con la UI de 3.3. Para desbloquear las placas Arduino (encontrarlas en una ruina) hacen falta ruinas con botín.
 
 **Pendientes conocidos:**
-- Desbloquear recetas encontrando un plano en una ruina (el verbo) queda para cuando haya ruinas con botín.
-- Lugares, refugio, procesado y comercio siguen midiendo el alcance a la esquina del lugar, no al centro de su tile.
-- A escala real, la sierra del sprite del banco se lee como una losa gris.
-- El silbido conserva sus ondas pequeñas de adorno además de la onda de alcance; sobran si Fernando lo ve redundante.
-- updateFields: +28 % frente a la baseline (0,056 ms de 0,6 ms de presupuesto), por medir el alcance de cada ruido.
-- La flecha de la mirada (2.8b) aún no la ha validado Fernando en el teléfono.
+- Los actuadores solo cambian su estado y emiten su evento: el foso no tira a nadie y el altavoz no suena en el campo de sonido (es 3.2).
+- No hay snapshot del grafo: la UI de 3.3 lo necesitará (estado, cables y señal activa).
+- Si un pulso nuevo llega al temporizador justo en el tick en que dispara el anterior, el disparo sale con la causa del nuevo.
+- `bench:alloc` dio rojo una vez de cinco (2.635 B/h, «lejos») y luego tres verdes. Sin traps en ese escenario; parece ruido del muestreo, sin medir la causa.
+- updateFields sigue +31 % frente a la baseline (viene de 3.0); hay que regrabar la baseline al cerrar el hito.
+- Lo que sigue de 3.0: probar el banco en el teléfono, el alcance a la esquina de los lugares, la sierra del sprite y las ondas de adorno del silbido.
 - Siguen igual que tras 2.8: el pico del tick con horda sin medir, sin pathfinding, el fuego no quema la casa y el jugador tiene un solo sprite.
