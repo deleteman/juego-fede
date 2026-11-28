@@ -28,3 +28,6 @@ paths:
 - Coloca al jugador de las capturas con un guardado inyectado en IndexedDB (`barbecho`/`saves`/`current`); nunca caminando con teclas. (capturas 2.7e2d)
 - Escribe como `.mts` los probes con `await` de nivel superior y carga Playwright con `createRequire` anclado en tests/smoke. (probe 2.7e2d)
 - Ante una subida de `bench:alloc`, compara primero el número de eventos; el literal de cada `emit` se atribuye a quien emite. (alloc 2.7e2d)
+- Con TEST_CONTENT un día dura 100 ticks: en el test de algo periódico, fija el periodo en el content del test. (ruido del banco 3.0)
+- Al probar un sistema suelto, avanza `world.tick` a mano; solo `tick()` lo incrementa. (snapshot de ondas 3.0)
+- En las capturas de revisión visual, pon al jugador al lado del objeto revisado, nunca delante. (banco tapado 3.0)

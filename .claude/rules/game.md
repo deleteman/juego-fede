@@ -39,3 +39,4 @@ paths:
 - Agrupa las piezas de un objeto por pack, capa y fila de base, nunca solo por contigüidad vertical. (cama 2.7e2c)
 - Mueve como una sola pieza lo que ocupa varias casillas (copa y tronco a la vez, la base a medias); nunca una fila suelta que parta el contorno. (roce 2.7e2e)
 - Dibuja a cada agente con los pies en su posición de la sim (x·16, y·16); nunca como índice de casilla con + TILE/2. (desfase 2.7e2d)
+- Dibuja por encima de la capa de noche las partículas que dan luz (chispas, brasas); las demás van con los efectos. (chispas 3.0)

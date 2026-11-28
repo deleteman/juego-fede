@@ -15,3 +15,5 @@ paths:
 - Un nombre que se inserta con artículo usa su clave `.definite` («la primavera»); la plantilla nunca fija el artículo.
 - Fija el peso de un término nuevo del micelio a partir de su máximo (peso × valor máximo) frente a `saturation`; nunca a ojo. (puddle 400 → 60)
 - Tras editar un JSON de `data/` con un script, pásale `pnpm exec prettier --write`. (render.json 2.7e2c)
+- No pongas «de» ni «a» delante de un {nombre} con artículo en una plantilla: «el» se contrae (del, al); reformula la frase. (Crónica del banco 3.0)
+- Antes de fijar la posición de una estación o lugar, comprueba que cae fuera de la huella de todo solar. (banco en la casa 3.0)
