@@ -1,4 +1,5 @@
-// Hecho de 3.2: «zona de matanza sin limpiar se vuelve nodo en dos estaciones». Contenido real (días de 3.600 ticks),
+// Hecho de 3.2: «zona de matanza sin limpiar se vuelve nodo en dos estaciones»; se pide más: en una semana (medido:
+// con blockAt + 1 cadáveres por casilla, a pleno sol, brota hacia el día 5). Contenido real (días de 3.600 ticks),
 // solo micelio y cadáveres: el resto del mundo quieto para que nada más empuje la esporulación.
 import { CONTENT } from '@barbecho/content';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +11,7 @@ import { limeArea, MYCELIUM_EVENTS, NODE_REASON, updateMycelium } from './myceli
 import { spawnErrante } from './zombies-sense';
 
 const W = CONTENT.terrain.width;
-const DAYS = 2 * CONTENT.config.daysPerSeason;
+const DAYS = 7;
 
 /** Primer cuadrado 3×3 a pleno sol y sin nada que choque, buscando desde (x0, y0). */
 function sunnySquare(world: World, x0: number, y0: number): number[] {
@@ -59,7 +60,7 @@ function grow(
 }
 
 describe('corpses-zone', () => {
-  it('una zona de matanza sin limpiar se vuelve nodo en dos estaciones, y la Crónica remonta a una muerte', () => {
+  it('una zona de matanza sin limpiar se vuelve nodo en una semana, y la Crónica remonta a una muerte', () => {
     const { nodes, kills } = grow(CONTENT.corpses.blockAt + 1);
     // El primero brota por los cadáveres y apunta a una muerte; los siguientes pueden brotar ya por las esporas
     // que suelta ese primero (sin fields aquí no se las lleva el viento).

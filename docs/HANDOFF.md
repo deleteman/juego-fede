@@ -12,7 +12,7 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 **Decisiones vigentes (OK de Fernando):**
 - La caída al foso mata y el foso se llena de cadáveres; el jugador no cae al foso ni lo corta la cuchilla hasta que lleguen los humanos.
 - Enterrar queda fuera: los cadáveres solo se limpian con cal o fuego.
-- Pesos medidos con probe (a pleno sol, 28 días): 1 cadáver → 18 de esporulación, 4 → ~99, 6 satura. `corpses.organic` 0,5, tope 3.
+- El tiempo global no se acelera (día ≈ 6 min reales). Un montón sin limpiar da nodo en una semana: 3×3 a pleno sol con 4/5/6 cadáveres por casilla → día 8,4/5,1/3,8; con 3, nada en 28 días. `corpses.organic` 0,5, tope 3; el test `corpses-zone` lo fija a 7 días.
 - La causa de un actuador es su propio `trap.fired`, encadenado al sensor. Señales booleanas con O por puerto; ciclos rechazados al cablear.
 
 **Pendientes conocidos:**
