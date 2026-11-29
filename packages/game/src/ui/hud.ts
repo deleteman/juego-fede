@@ -41,7 +41,7 @@ export function createHud(scene: Phaser.Scene, app: App): Hud {
     .text(BASE_WIDTH / 2, BASE_HEIGHT - 34, '', { ...TEXT, backgroundColor: SHADOW, align: 'center' })
     .setOrigin(0.5, 1)
     .setPadding(3, 2)
-    .setWordWrapWidth(300)
+    .setWordWrapWidth(230) // 125–355: no llega al selector de arma de la derecha
     .setVisible(false);
 
   const x0 = BASE_WIDTH / 2 - (SLOTS * SLOT) / 2 + SLOT / 2;
@@ -68,6 +68,8 @@ export function createHud(scene: Phaser.Scene, app: App): Hud {
         feedVersion = last.version;
         feed.setText(last.line).setVisible(last.line !== '');
       }
+      // Con el modo montar abierto, la franja de piezas ocupa su sitio: sube por encima de ella.
+      feed.setY(app.build.open ? BASE_HEIGHT - 66 : BASE_HEIGHT - 34);
       if (feed.visible) feed.setAlpha(Math.max(0, Math.min(1, (FEED_MS - (now - last.at)) / 1000)));
       // Textos y mochila solo cambian con un snapshot nuevo (10 Hz), no en cada frame.
       if (frame.tick === drawnTick) return;

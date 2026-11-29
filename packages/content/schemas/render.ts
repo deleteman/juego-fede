@@ -121,6 +121,7 @@ export const renderSchema = z
         target: frameRef.describe('Marco sobre el tile al que apunta el botón contextual'),
         slot: frameRef.describe('Cuadro del selector de arma, bajo su icono'),
         whistle: frameRef.describe('Icono del botón de silbar'),
+        build: frameRef.describe('Icono del botón de montar trampas'),
       })
       .describe('Piezas de la interfaz'),
   })

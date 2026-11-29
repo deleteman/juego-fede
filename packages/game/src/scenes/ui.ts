@@ -11,6 +11,8 @@ import { createFrameSummary } from '../ui/frame-stats';
 import { createHud, type Hud } from '../ui/hud';
 import { createWeaponChip, type WeaponChip } from '../ui/weapon-chip';
 import { createWhistleButton, type WhistleButton } from '../ui/whistle-button';
+import { createBuildButton, type BuildButton } from '../ui/build-button';
+import { createBuildMode, type BuildMode } from '../ui/build-mode/build-mode';
 import { createNodesSummary, nodesLine, summarizeNodes } from '../ui/nodes-debug';
 import { FIELD_MODE, fieldLine, nextFieldMode } from '../render/fields-read';
 import { deviceName } from '../ui/perf-report';
@@ -18,6 +20,8 @@ import { deviceName } from '../ui/perf-report';
 const BUTTON = { x: BASE_WIDTH - 44, y: BASE_HEIGHT - 44, r: 22 } as const;
 /** Silbar: pequeño, pegado al borde derecho y por encima de la etiqueta del botón contextual. */
 const WHISTLE = { x: BASE_WIDTH - 20, y: BUTTON.y - 66, r: 13 } as const;
+/** Montar: del mismo tamaño que silbar, justo encima. */
+const BUILD = { x: WHISTLE.x, y: WHISTLE.y - 30, r: 13 } as const;
 const DEBUG_REFRESH_MS = 500;
 
 type Keys = Record<'w' | 'a' | 's' | 'd' | 'up' | 'down' | 'left' | 'right', Phaser.Input.Keyboard.Key>;
@@ -40,6 +44,8 @@ export class UiScene extends Phaser.Scene {
   private readonly dodgeDir: Vec = { x: 0, y: 0 };
   private chip!: WeaponChip;
   private whistle!: WhistleButton;
+  private buildButton!: BuildButton;
+  private build!: BuildMode;
   private readonly down = new Set<number>();
   private keys: Keys | null = null;
   private base!: Phaser.GameObjects.Arc;
@@ -67,6 +73,8 @@ export class UiScene extends Phaser.Scene {
     this.chip = createWeaponChip(this, this.app, BUTTON);
     this.actions = createActions(this, this.app, BUTTON, this.chip);
     this.whistle = createWhistleButton(this, this.app, WHISTLE);
+    this.buildButton = createBuildButton(this, BUILD);
+    this.build = createBuildMode(this, this.app);
     this.debug = this.add
       .text(4, 4, '', { fontFamily: 'monospace', fontSize: '8px', color: '#cfc6b8', backgroundColor: '#00000088' })
       .setVisible(false);
@@ -97,8 +105,11 @@ export class UiScene extends Phaser.Scene {
       };
       kb.addKey(K.F3).on('down', this.toggleDebug);
       kb.addKey(K.F4).on('down', this.cycleField);
-      kb.addKey(K.E).on('down', () => this.actions.press());
-      kb.addKey(K.ESC).on('down', () => this.actions.close());
+      kb.addKey(K.E).on('down', () => {
+        if (!this.build.open) this.actions.press();
+      });
+      kb.addKey(K.ESC).on('down', () => (this.build.open ? this.build.toggle() : this.actions.close()));
+      kb.addKey(K.B).on('down', () => this.build.toggle());
       kb.addKey(K.Q).on('down', () => this.chip.next());
       kb.addKey(K.T).on('down', () => this.actions.throwAhead());
       kb.addKey(K.F).on('down', () => this.whistle.press());
@@ -117,12 +128,18 @@ export class UiScene extends Phaser.Scene {
       if (!this.app.perf.recording(performance.now())) this.app.perf.start(performance.now());
       return;
     }
-    if (this.actions.down(p.x, p.y, p.id)) return;
+    if (this.buildButton.hit(p.x, p.y) && !this.actions.blocking) {
+      this.build.toggle();
+      return;
+    }
+    // Con el modo montar abierto el botón contextual no golpea: los toques van a montar o al joystick.
+    if ((!this.build.open || this.actions.blocking) && this.actions.down(p.x, p.y, p.id)) return;
     if ((this.app.client.latest().playerFlags & PLAYER_FLAG.grabbed) !== 0) {
       this.actions.struggle();
       return;
     }
     if (this.whistle.down(p.x, p.y)) return;
+    if (this.build.down(p.x, p.y, p.id)) return;
     if (this.chip.down(p.x, p.y)) return;
     if (p.x >= BASE_WIDTH / 2 && this.swipePointer === null) {
       this.swipePointer = p.id;
@@ -141,6 +158,7 @@ export class UiScene extends Phaser.Scene {
 
   private readonly onMove = (p: Phaser.Input.Pointer): void => {
     this.actions.move(p.x, p.y, p.id);
+    this.build.move(p.x, p.y, p.id);
     if (p.id !== this.stickPointer) return;
     stickVector(this.stickOrigin.x, this.stickOrigin.y, p.x, p.y, this.intent);
     this.knob.setPosition(
@@ -152,6 +170,7 @@ export class UiScene extends Phaser.Scene {
   private readonly onUp = (p: Phaser.Input.Pointer): void => {
     this.down.delete(p.id);
     this.actions.up(p.id);
+    this.build.up(p.id);
     this.whistle.up();
     if (p.id === this.stickPointer) this.releaseStick();
     if (p.id === this.swipePointer) {
@@ -248,6 +267,8 @@ export class UiScene extends Phaser.Scene {
       this.sent.y = this.intent.y;
     }
     this.hud.update(this.app.client.latest(), performance.now());
+    this.buildButton.set(this.build.open);
+    this.build.update(performance.now());
     if (this.app.devTools) this.updatePerf(performance.now());
     if (this.debug.visible && time - this.lastDebug >= DEBUG_REFRESH_MS) {
       this.lastDebug = time;

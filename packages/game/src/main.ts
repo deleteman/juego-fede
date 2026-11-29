@@ -1,6 +1,6 @@
 // Punto de entrada del navegador: arranca la sim en su worker y Phaser con las cuatro escenas.
 import { CONTENT, createTranslator, resolveLocale } from '@barbecho/content';
-import { createDescriber } from '@barbecho/sim';
+import { createDescriber, TRAP_EVENTS } from '@barbecho/sim';
 import * as Phaser from 'phaser';
 import { BASE_HEIGHT, BASE_WIDTH, SCENES, type App } from './app';
 import { startSim } from './bridge/start';
@@ -18,6 +18,7 @@ import { WorldScene } from './scenes/world';
 import { FIELD_MODE } from './render/fields-read';
 import { createFrameStats } from './ui/frame-stats';
 import { createFeed } from './ui/feed';
+import { createBuildState } from './ui/build-mode/model';
 import { createPerfRecorder } from './ui/perf-report';
 import { parseBackpack } from './bridge/backpack-param';
 
@@ -44,6 +45,7 @@ const feed = createFeed();
 
 const combat = createCombatQueue();
 const traps = createTrapQueue();
+const buildNotice = { text: '', version: 0 };
 const client = startSim({
   seed,
   width: CONTENT.terrain.width,
@@ -63,6 +65,10 @@ const client = startSim({
       traps.push(e);
       const line = describe(e);
       if (line !== null) feed.push(line, performance.now());
+      if (line !== null && e.type === TRAP_EVENTS.rejected) {
+        buildNotice.text = line;
+        buildNotice.version++;
+      }
     }
   },
   onSave: (buf, rotate, day) => {
@@ -88,6 +94,8 @@ const app: App = {
   aim: { x: 0, y: 0, active: false },
   combat,
   traps,
+  build: createBuildState(),
+  buildNotice,
   fieldsOverlay: { mode: FIELD_MODE.off, max: 0 },
 };
 

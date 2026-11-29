@@ -124,17 +124,17 @@
   "components": {
     "pressure-plate": "custom:trap-pressure-plate",
     "tripwire": "custom:trap-tripwire",
-    "pit": "custom:trap-pit",
-    "blade": "custom:trap-blade",
-    "lime-sprayer": "custom:trap-lime-sprayer",
-    "speaker": "custom:trap-speaker",
-    "spotlight": "custom:trap-spotlight",
-    "battery": "custom:trap-battery",
     "photocell": "custom:trap-photocell",
     "timer": "custom:trap-timer",
     "logic-and": "custom:trap-logic-and",
     "logic-or": "custom:trap-logic-or",
-    "logic-not": "custom:trap-logic-not"
+    "logic-not": "custom:trap-logic-not",
+    "pit": "custom:trap-pit",
+    "blade": "custom:trap-blade",
+    "speaker": "custom:trap-speaker",
+    "lime-sprayer": "custom:trap-lime-sprayer",
+    "spotlight": "custom:trap-spotlight",
+    "battery": "custom:trap-battery"
   },
   "weaponIcons": {
     "hands": "custom:hands",
@@ -3249,6 +3249,7 @@
     "close": "ui:4",
     "target": "ui:69",
     "slot": "ui:12",
-    "whistle": "custom:whistle"
+    "whistle": "custom:whistle",
+    "build": "custom:build"
   }
 }

@@ -10,6 +10,7 @@ import { portIndex, removeTrapRow, trapRow, type Traps } from '../world/traps';
 import { markTrapsDirty, reaches, trapScratch, tripwireTiles } from '../world/traps-graph';
 import type { World } from '../world/world';
 import type { Command } from '../core/commands';
+import { inTrapReach, wirePorts } from '../core/trap-rules';
 import { storageTables } from './storage-tables';
 import { depositOutput, takeUnits } from './storage-ops';
 import { TRAP_EVENTS } from './traps';
@@ -75,10 +76,7 @@ function reject(ctx: TickCtx, reason: number): void {
 
 /** ¿Está el centro del tile (x, y) al alcance del jugador? */
 function inReach(world: World, ctx: TickCtx, x: number, y: number): boolean {
-  const dx = x + 0.5 - world.player.x;
-  const dy = y + 0.5 - world.player.y;
-  const r = ctx.content.farm.reach;
-  return dx * dx + dy * dy <= r * r;
+  return inTrapReach(world.player.x, world.player.y, x, y, ctx.content.farm.reach);
 }
 
 const tileOf = (t: Traps, r: number, width: number): number => (t.y[r] ?? 0) * width + (t.x[r] ?? 0);
@@ -141,8 +139,7 @@ export function applyTrapWire(world: World, ctx: TickCtx, c: Of<'trapWire'>): vo
   const toDef = content.components[content.componentOrder[t.kind[to] ?? 0] ?? ''];
   if (fromDef === undefined || toDef === undefined) return reject(ctx, TRAP_REJECT.noNode);
   const port = portIndex(toDef.behavior, c.port, 'draw' in toDef);
-  // Una batería solo alimenta (puerto power); el resto solo da señal.
-  if (port < 0 || (fromDef.behavior === 'battery') !== (c.port === 'power')) return reject(ctx, TRAP_REJECT.port);
+  if (port < 0 || !wirePorts(fromDef, toDef).includes(c.port)) return reject(ctx, TRAP_REJECT.port);
   if (!inReach(world, ctx, t.x[to] ?? 0, t.y[to] ?? 0)) return reject(ctx, TRAP_REJECT.far);
   const dx = (t.x[to] ?? 0) - (t.x[from] ?? 0);
   const dy = (t.y[to] ?? 0) - (t.y[from] ?? 0);

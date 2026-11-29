@@ -47,5 +47,20 @@
   "ui.dusk.title": "Cae la noche",
   "ui.dusk.sleep": "Refugiarse hasta el amanecer",
   "ui.dusk.far": "Para refugiarte, ve a la cama de casa",
-  "ui.dusk.stay": "Salir"
+  "ui.dusk.stay": "Salir",
+  "ui.build.title": "Montar",
+  "ui.build.hint.pick": "Elige una pieza y toca una casilla",
+  "ui.build.hint.place": "Toca una casilla a tu alcance",
+  "ui.build.hint.tripwire": "Arrastra el cable desde la primera estaca",
+  "ui.build.hint.tripwire-end": "Toca dónde va la segunda estaca",
+  "ui.build.hint.node": "Toca otra pieza para cablear",
+  "ui.build.test": "Probar",
+  "ui.build.rearm": "Rearmar",
+  "ui.build.remove": "Retirar",
+  "ui.build.port.title": "¿A qué entrada?",
+  "ui.build.port.in": "Entrada",
+  "ui.build.port.a": "Entrada A",
+  "ui.build.port.b": "Entrada B",
+  "ui.build.port.power": "Corriente",
+  "ui.build.warn.self-light": "El foco alumbra su propia fotocélula: parpadeará. Sepáralos más."
 }

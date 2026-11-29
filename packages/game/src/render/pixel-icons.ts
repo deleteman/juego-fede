@@ -21,4 +21,23 @@ export const UI_ICONS: Readonly<Record<string, readonly string[]>> = {
     '...dddddd.......',
     '................',
   ],
+  // Montar: llave inglesa en diagonal, boca arriba a la derecha.
+  build: [
+    '..........dddd..',
+    '.........dwwd...',
+    '........dwwd..d.',
+    '........dwwd.dwd',
+    '........dwwwwwwd',
+    '.......dwwwwwwd.',
+    '......dwwwdddd..',
+    '.....dwwwd......',
+    '....dwwwd.......',
+    '...dwwwd........',
+    '..dwwwd.........',
+    '.dwwwd..........',
+    'dwwwd...........',
+    'dwwd............',
+    '.dd.............',
+    '................',
+  ],
 };

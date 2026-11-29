@@ -7,6 +7,7 @@ import { createAimMarker, type AimMarker } from '../render/aim-marker';
 import { createSoundWaves, type SoundWaves } from '../render/sound-waves';
 import { createStationFx, type StationFx } from '../render/fx/station-fx';
 import { createTrapFx, type TrapFx } from '../render/fx/trap-fx';
+import { createBuildOverlay, type BuildOverlay } from '../render/build-overlay';
 import { createTrapView, type TrapView } from '../render/trap-view';
 import { createBrushView, type BrushView } from '../render/brush-view';
 import { createFarmView, type FarmView } from '../render/farm-view';
@@ -39,6 +40,7 @@ export class WorldScene extends Phaser.Scene {
   private stationFx!: StationFx;
   private trapView!: TrapView;
   private trapFx!: TrapFx;
+  private buildOverlay!: BuildOverlay;
   private day = -1;
   private farm!: FarmView;
   private corpses!: CorpseView;
@@ -111,6 +113,7 @@ export class WorldScene extends Phaser.Scene {
       lit: DEPTH.sound,
     });
     this.trapFx = createTrapFx(this, DEPTH.fx, DEPTH.sound);
+    this.buildOverlay = createBuildOverlay(this, this.app, DEPTH.target);
 
     this.player = this.add.sprite(TILE / 2, TILE / 2, SHEET_KEY, frameOf(CONTENT.render.player));
     const cam = this.cameras.main;
@@ -214,6 +217,7 @@ export class WorldScene extends Phaser.Scene {
     this.house.update(delta);
     this.hearth.update(delta);
     this.water.update(delta, this.frame.playerX, this.frame.playerY);
+    this.buildOverlay.draw(this.frame.playerX, this.frame.playerY, latest);
     this.aimMarker.draw(this.playerX, this.playerY + TILE / 2, prev, latest, this.frame.alpha, delta);
     this.weather.update(latest, delta);
     this.soundWaves.draw(this.frame.tick);

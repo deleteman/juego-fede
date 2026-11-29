@@ -7,6 +7,7 @@ import type { FieldMode } from './render/fields-read';
 import type { CombatQueue } from './render/fx/combat-queue';
 import type { TrapQueue } from './render/fx/trap-queue';
 import type { RenderProbe } from './render/render-probe';
+import type { BuildState } from './ui/build-mode/model';
 import type { Feed } from './ui/feed';
 import type { FrameStats } from './ui/frame-stats';
 import type { PerfRecorder } from './ui/perf-report';
@@ -38,6 +39,10 @@ export type App = {
   readonly combat: CombatQueue;
   /** Eventos `trap.*` del worker pendientes de efecto; los vacía World (render/fx/trap-fx.ts). */
   readonly traps: TrapQueue;
+  /** Modo montar trampas: lo escribe la UI y lo dibuja World (render/build-overlay.ts). */
+  readonly build: BuildState;
+  /** Último rechazo de una orden de trampa (`trap.rejected`), traducido; `version` sube con cada uno. */
+  readonly buildNotice: { text: string; version: number };
   /** Overlay de campos del debug: la UI escribe el campo, World pinta y devuelve su máximo crudo. */
   readonly fieldsOverlay: { mode: FieldMode; max: number };
 };
