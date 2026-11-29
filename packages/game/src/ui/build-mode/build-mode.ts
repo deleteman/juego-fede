@@ -17,6 +17,7 @@ import {
   pickPiece,
   pressTile,
   releaseTile,
+  rowOf,
   toggleBuild,
   type BuildState,
 } from './model';
@@ -31,6 +32,18 @@ export type BuildMode = {
   up(id: number): void;
   update(now: number): void;
 };
+
+/** «Fotocélula · Toca una casilla…»: el nombre de la pieza elegida o seleccionada delante de la ayuda. */
+function hintText(s: BuildState, app: App): string {
+  const hint = app.t(hintKey(s));
+  const f = app.client.latest();
+  const row = s.node === NO_NODE ? -1 : rowOf(f, s.node);
+  const id = row >= 0 ? CONTENT.componentOrder[f.traps.kind[row] ?? 0] : s.piece;
+  const def = id === null || id === undefined ? undefined : CONTENT.components[id];
+  if (def === undefined) return hint;
+  const name = app.t(def.nameKey);
+  return app.t('ui.build.named', { name: name.charAt(0).toUpperCase() + name.slice(1), hint });
+}
 
 function hintKey(s: BuildState): string {
   if (s.node !== NO_NODE) return 'ui.build.hint.node';
@@ -138,7 +151,7 @@ export function createBuildMode(scene: Phaser.Scene, app: App): BuildMode {
         noticeVersion = app.buildNotice.version;
         strip.notice(app.buildNotice.text, now);
       }
-      strip.show(s.piece, s.node !== NO_NODE, t(hintKey(s)), now);
+      strip.show(s.piece, s.node !== NO_NODE, hintText(s, app), now);
     },
   };
 }

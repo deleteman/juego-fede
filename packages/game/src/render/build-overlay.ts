@@ -17,6 +17,10 @@ const GHOST_ALPHA = 0.6;
 const RING = 0xffd25a;
 const TRIP_LINE = 0xaab4bc;
 const CHIP_GAP = 3;
+/** Fondo del chip: oscuro y casi opaco, para leer el «tienes/necesitas» sobre la hierba y de noche. */
+const CHIP_BACK = 0x1a120c;
+const CHIP_BACK_ALPHA = 0.85;
+const CHIP_H = 16;
 
 export type BuildOverlay = {
   /** (px, py): pies del jugador en tiles (interpolados). */
@@ -91,6 +95,9 @@ export function createBuildOverlay(scene: Phaser.Scene, app: App, depth: number)
       // Encima del fantasma, o debajo si el fantasma queda bajo el jugador (no tapar su cuerpo).
       const below = (twoStakes ? k.y2 : k.y) > Math.floor(py);
       const y = (twoStakes ? k.y2 : k.y) * TILE + (below ? TILE + 6 : -6);
+      if (width > 0) {
+        g.fillStyle(CHIP_BACK, CHIP_BACK_ALPHA).fillRoundedRect(x - 3, y - CHIP_H / 2 - 1, width + 6, CHIP_H + 2, 3);
+      }
       for (const c of chips) {
         if (c.width === 0) continue;
         c.place(x, y);

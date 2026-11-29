@@ -113,7 +113,7 @@ export class WorldScene extends Phaser.Scene {
       lit: DEPTH.sound,
     });
     this.trapFx = createTrapFx(this, DEPTH.fx, DEPTH.sound);
-    this.buildOverlay = createBuildOverlay(this, this.app, DEPTH.target);
+    this.buildOverlay = createBuildOverlay(this, this.app, DEPTH.sound + 0.1);
 
     this.player = this.add.sprite(TILE / 2, TILE / 2, SHEET_KEY, frameOf(CONTENT.render.player));
     const cam = this.cameras.main;

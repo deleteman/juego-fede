@@ -61,10 +61,11 @@ export function createStrip(scene: Phaser.Scene, labels: Readonly<Record<NodeAct
     };
   });
   const line = scene.add
-    .text(BASE_WIDTH / 2, Y - SLOT / 2 - 5, '', { ...TEXT, backgroundColor: '#00000099' })
+    // Centrada sobre la franja y sin pasar de su borde derecho: el selector de arma no la tapa.
+    .text(x0 + width / 2, Y - SLOT / 2 - 5, '', { ...TEXT, backgroundColor: '#00000099', align: 'center' })
     .setOrigin(0.5, 1)
     .setPadding(3, 1)
-    .setWordWrapWidth(BASE_WIDTH - 120);
+    .setWordWrapWidth(width);
   const all: (Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle | Phaser.GameObjects.Text)[] = [
     back,
     line,

@@ -62,5 +62,6 @@
   "ui.build.port.a": "Entrada A",
   "ui.build.port.b": "Entrada B",
   "ui.build.port.power": "Corriente",
-  "ui.build.warn.self-light": "El foco alumbra su propia fotocélula: parpadeará. Sepáralos más."
+  "ui.build.warn.self-light": "El foco alumbra su propia fotocélula: parpadeará. Sepáralos más.",
+  "ui.build.named": "{name} · {hint}"
 }
