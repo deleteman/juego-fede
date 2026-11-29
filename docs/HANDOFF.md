@@ -17,7 +17,7 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 - Mientras el modo está abierto, un toque es del modo si cae en una casilla a tu alcance o en una pieza colocada. Si no, el joystick sigue funcionando. Un agarrón sigue forcejeando con cualquier toque.
 
 **Pendientes conocidos:**
-- Balance, decisión de Fernando: la mochila lleva 20 unidades y la receta completa del GDD (dos baterías, cable trampa de 5) pide 27. Con una batería y un cable trampa de 2 cabe justo. Las opciones son dos viajes, piezas más baratas o una mochila mayor.
+- Mochila, propuesta de Fernando: pilas de 20 por ranura y, si sobra, otra ranura. Hoy el tope es de 20 unidades en total y la receta completa del GDD pide 27. Plan propuesto (8 ranuras de 20, `fix(sim,content)` aparte), esperando su OK al tamaño.
 - Iconos ambiguos según la revisión: el aspersor de cal parece un bidón y el foco, un caballete.
 - Decisión de Fernando pendiente: pintar de otro color el cable de corriente y marcar en el mundo la pieza sin corriente (hoy solo lo dice la ficha).
 - La fotocélula da 1 a oscuras (OK de Fernando, por ahora); su ficha lo dice.
