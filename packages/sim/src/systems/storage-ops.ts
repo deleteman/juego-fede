@@ -13,10 +13,27 @@ export const STORAGE_EVENTS = {
   rejected: 'storage.rejected',
 } as const;
 
-/** Unidades que aún caben en `store` (en el suelo, sin límite). */
-export function roomIn(s: Storage, store: Store, storeSlot: number, tile: number): number {
+/** Unidades por objeto (índice de `itemIds` + 1) en la mochila; scratch de `roomIn`, sin `new` por llamada. */
+const perItem = new Int32Array(256);
+
+/**
+ * Unidades de `itemSlot` que aún caben en `store` (en el suelo, sin límite). La mochila tiene ranuras: cada objeto
+ * ocupa una por cada `stackSize` unidades (redondeando hacia arriba), y entre todos no pasan de `slots`.
+ */
+export function roomIn(s: Storage, store: Store, storeSlot: number, tile: number, itemSlot: number): number {
   if (store.role === 'ground') return Number.MAX_SAFE_INTEGER;
-  return Math.max(0, store.capacity - unitsIn(s, storeSlot, tile));
+  if (store.role === 'placed') return Math.max(0, store.capacity - unitsIn(s, storeSlot, tile));
+  perItem.fill(0);
+  for (let i = 0; i < s.count; i++) {
+    if (s.store[i] !== storeSlot || s.tile[i] !== tile) continue;
+    const k = s.item[i] ?? 0;
+    perItem[k] = (perItem[k] ?? 0) + (s.qty[i] ?? 0);
+  }
+  let others = 0;
+  for (let k = 1; k < perItem.length; k++) {
+    if (k !== itemSlot) others += Math.ceil((perItem[k] ?? 0) / store.stackSize);
+  }
+  return Math.max(0, (store.slots - others) * store.stackSize - (perItem[itemSlot] ?? 0));
 }
 
 /**
@@ -38,7 +55,7 @@ export function putUnits(
   if (store === undefined || qty <= 0) return 0;
   const itemSlot = slotOf(s.itemIds, itemId);
   const storeSlot = slotOf(s.storeIds, storeId);
-  const n = Math.min(qty, roomIn(s, store, storeSlot, tile));
+  const n = Math.min(qty, roomIn(s, store, storeSlot, tile, itemSlot));
   if (n <= 0) return 0;
   for (let i = 0; i < s.count; i++) {
     if (s.item[i] !== itemSlot || s.store[i] !== storeSlot || s.tile[i] !== tile || s.origin[i] !== origin) continue;

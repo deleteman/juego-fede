@@ -147,14 +147,20 @@ export const INVARIANTS: readonly Invariant[] = [
     },
   },
   {
-    name: 'la mochila no pasa de su capacidad',
+    name: 'la mochila no pasa de sus ranuras',
     check: (w) => {
       const st = w.storage;
       const carried = Object.values(CONTENT.stores).find((x) => x.role === 'carried');
       const slot = st.storeIds.indexOf(carried?.id ?? '') + 1;
-      let units = 0;
-      for (let i = 0; i < st.count; i++) if (st.store[i] === slot) units += st.qty[i] ?? 0;
-      return carried === undefined || units <= carried.capacity ? null : `${units} > ${carried.capacity}`;
+      if (carried?.role !== 'carried') return null;
+      // Ranuras ocupadas: cada objeto, una por cada stackSize unidades.
+      const units = new Map<number, number>();
+      for (let i = 0; i < st.count; i++) {
+        if (st.store[i] === slot) units.set(st.item[i] ?? 0, (units.get(st.item[i] ?? 0) ?? 0) + (st.qty[i] ?? 0));
+      }
+      let used = 0;
+      for (const u of units.values()) used += Math.ceil(u / carried.stackSize);
+      return used <= carried.slots ? null : `${used} ranuras > ${carried.slots}`;
     },
   },
   {

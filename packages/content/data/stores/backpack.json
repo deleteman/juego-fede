@@ -3,5 +3,6 @@
   "nameKey": "store.backpack.name",
   "role": "carried",
   "accepts": ["grain", "produce", "processed", "fuel", "tool", "part"],
-  "capacity": 20
+  "slots": 8,
+  "stackSize": 20
 }

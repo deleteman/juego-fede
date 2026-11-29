@@ -69,14 +69,15 @@ describe('commerce', () => {
     run.step({ type: 'buy', vendor: 'peddler', item: 'tomato', qty: 1 });
     run.step({ type: 'buy', vendor: 'peddler', item: 'lime', qty: 0 });
     run.step({ type: 'buy', vendor: 'peddler', item: 'lime', qty: 1 });
-    run.world.player.coins = 1000;
-    run.step({ type: 'buy', vendor: 'peddler', item: 'lime', qty: 99 });
+    run.world.player.coins = 100000;
+    // Más de lo que cabe en todas las ranuras de la mochila juntas.
+    run.step({ type: 'buy', vendor: 'peddler', item: 'lime', qty: 999 });
     expect(run.events.filter((e) => e.type === COMMERCE_EVENTS.rejected).map((e) => e.actors[0])).toEqual([
       COMMERCE_REJECT.notSold,
       COMMERCE_REJECT.notEnough,
       COMMERCE_REJECT.noCoins,
       COMMERCE_REJECT.noRoom,
     ]);
-    expect(run.world.player.coins).toBe(1000);
+    expect(run.world.player.coins).toBe(100000);
   });
 });

@@ -69,7 +69,10 @@ export function applyBuy(world: World, ctx: TickCtx, cmd: BuyCommand): void {
   const t = storageTables(ctx.content);
   const store = ctx.content.stores[t.carried];
   const s = world.storage;
-  if (store === undefined || roomIn(s, store, slotOf(s.storeIds, t.carried), NO_TILE) < qty) {
+  if (
+    store === undefined ||
+    roomIn(s, store, slotOf(s.storeIds, t.carried), NO_TILE, s.itemIds.indexOf(cmd.item) + 1) < qty
+  ) {
     return reject(COMMERCE_REJECT.noRoom);
   }
   const vendorOrder = Object.keys(ctx.content.vendors).sort().indexOf(vendor.id);

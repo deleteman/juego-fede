@@ -41,12 +41,6 @@ function stacksIn(world: Readonly<World>, storeId: string, tile: number): Map<st
   return out;
 }
 
-function total(m: Map<string, number>): number {
-  let n = 0;
-  for (const v of m.values()) n += v;
-  return n;
-}
-
 /** Lo que pide el tile `i` de la parcela ahora mismo, o null si nada. */
 function tileTask(world: Readonly<World>, content: SimContent, i: number, groundId: string): Command | null {
   const f = world.farm;
@@ -123,7 +117,10 @@ export function farmer(content: SimContent, options: FarmerOptions): Script {
     if (options.restEvery > 0 && day % options.restEvery >= options.restEvery - options.restDays) return stop(world);
 
     const pack = stacksIn(world, carriedId, -1);
-    const room = carriedStore.capacity - total(pack);
+    // Ranuras libres de la mochila (cada objeto ocupa una por cada stackSize unidades), en unidades.
+    let used = 0;
+    for (const q of pack.values()) used += Math.ceil(q / carriedStore.stackSize);
+    const room = (carriedStore.slots - used) * carriedStore.stackSize;
     if (room < maxYield) return sell(world, pack); // no cabe otra cosecha: vaciar antes de seguir
 
     for (const i of tiles) {

@@ -1,12 +1,16 @@
 // HUD: día, estación y hora; clima; monedas; mochila; última línea de la Crónica. Solo lee el snapshot.
 import { CONTENT } from '@barbecho/content';
-import { MAX_BACKPACK, type SnapshotFrame } from '@barbecho/sim';
+import type { SnapshotFrame } from '@barbecho/sim';
 import type * as Phaser from 'phaser';
 import { BASE_HEIGHT, BASE_WIDTH, type App } from '../app';
 import { frameOf, SHEET_KEY } from '../render/sheet';
+import { createBackpackSlots, fillBackpackSlots } from './backpack-slots';
 import { hudText } from './hud-text';
 
-const SLOTS = 8;
+/** Ranuras de la mochila de content: cada objeto ocupa una por cada `stackSize` unidades. */
+const BACKPACK = Object.values(CONTENT.stores).find((s) => s.role === 'carried');
+const SLOTS = BACKPACK?.role === 'carried' ? BACKPACK.slots : 8;
+const STACK = BACKPACK?.role === 'carried' ? BACKPACK.stackSize : 1;
 const SLOT = 18;
 const FEED_MS = 6000;
 const TEXT = { fontFamily: 'monospace', fontSize: '8px', color: '#efe6d8' } as const;
@@ -58,6 +62,7 @@ export function createHud(scene: Phaser.Scene, app: App): Hud {
         .setVisible(false),
     };
   });
+  const bp = createBackpackSlots(SLOTS);
   let feedVersion = -1;
   let drawnTick = -1;
 
@@ -81,19 +86,20 @@ export function createHud(scene: Phaser.Scene, app: App): Hud {
       coins.setText(h.coins);
       coinIcon.setX(right - coins.width - 6);
 
+      fillBackpackSlots(frame, STACK, bp);
       for (let i = 0; i < SLOTS; i++) {
         const s = slots[i];
         if (s === undefined) continue;
-        const used = i < Math.min(frame.backpackCount, MAX_BACKPACK);
+        const used = i < bp.count;
         s.icon.setVisible(used);
         s.fresh.setVisible(used);
         if (!used) {
           s.qty.setText('');
           continue;
         }
-        s.icon.setFrame(ITEM_FRAMES[frame.bpItem[i] ?? 0] ?? 0);
-        s.qty.setText(String(frame.bpQty[i] ?? 0));
-        const fresh = (frame.bpFresh[i] ?? 0) / 255;
+        s.icon.setFrame(ITEM_FRAMES[bp.item[i] ?? 0] ?? 0);
+        s.qty.setText(String(bp.qty[i] ?? 0));
+        const fresh = (bp.fresh[i] ?? 0) / 255;
         s.fresh.setSize(Math.max(1, Math.round(16 * fresh)), 1);
         s.fresh.setFillStyle(fresh > 0.5 ? 0x3fb862 : fresh > 0.2 ? 0xf2c53d : 0xd9502b);
       }

@@ -113,9 +113,12 @@ describe('storage', () => {
 
   it('la cosecha que no cabe en la mochila se queda en el suelo del tile', () => {
     const run = setup();
-    putUnits(run.world, run.ctx, 'potato', 18, 'backpack', NO_TILE, 1, 1);
+    // Todas las ranuras de la mochila menos dos unidades: de las 4 cosechadas caben 2.
+    const bp = DRY.stores['backpack'];
+    const full = bp?.role === 'carried' ? bp.slots * bp.stackSize : 0;
+    putUnits(run.world, run.ctx, 'potato', full - 2, 'backpack', NO_TILE, 1, 1);
     depositOutput(run.world, run.ctx, 'potato', 4, 77, 5);
-    expect(units(run.world, 'potato', 'backpack')).toBe(20);
+    expect(units(run.world, 'potato', 'backpack')).toBe(full);
     expect(units(run.world, 'potato', 'ground')).toBe(2);
     expect(ofType(run.ctx.events, STORAGE_EVENTS.dropped)[0]?.actors).toEqual([
       storageTables(DRY).itemOrder.indexOf('potato'),

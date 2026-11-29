@@ -13,7 +13,8 @@ export const storeSchema = z
     z.strictObject({
       ...base,
       role: z.literal('carried').describe('Lo lleva el jugador: siempre al alcance, humedad del ambiente'),
-      capacity: z.int().positive().describe('Unidades que caben'),
+      slots: z.int().positive().max(32).describe('Ranuras: cada objeto ocupa una por cada `stackSize` unidades'),
+      stackSize: z.int().positive().describe('Unidades de un mismo objeto por ranura; lo que pasa abre otra'),
     }),
     z.strictObject({
       ...base,
