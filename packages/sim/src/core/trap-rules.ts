@@ -2,6 +2,21 @@
 // ofrecer, total del cable trampa). Las usa la propia sim al validar los comandos: una sola fuente.
 import { COMPONENT_INPUTS, POWER_PORT, type Component } from '@barbecho/content';
 
+/** De cuerda: disparan una vez y quedan desarmados hasta que alguien los rearma. */
+const ROPE: ReadonlySet<string> = new Set(['pressure-plate', 'tripwire', 'pit', 'blade']);
+/** Sensores que se prueban a mano de día: la cuerda da su pulso, la fotocélula se tapa `traps.testTicks`. */
+const TESTABLE: ReadonlySet<string> = new Set(['pressure-plate', 'tripwire', 'photocell']);
+
+/** ¿Se rearma tras saltar? (comando trapRearm) */
+export function canRearm(behavior: string): boolean {
+  return ROPE.has(behavior);
+}
+
+/** ¿Se prueba a mano de día? (comando trapTest) */
+export function canTest(behavior: string): boolean {
+  return TESTABLE.has(behavior);
+}
+
 const NO_PORTS: readonly string[] = [];
 const POWER_ONLY: readonly string[] = [POWER_PORT];
 

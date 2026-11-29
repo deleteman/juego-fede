@@ -40,3 +40,4 @@ paths:
 - Mueve como una sola pieza lo que ocupa varias casillas (copa y tronco a la vez, la base a medias); nunca una fila suelta que parta el contorno. (roce 2.7e2e)
 - Dibuja a cada agente con los pies en su posición de la sim (x·16, y·16); nunca como índice de casilla con + TILE/2. (desfase 2.7e2d)
 - Dibuja por encima de la capa de noche las partículas que dan luz (chispas, brasas); las demás van con los efectos. (chispas 3.0)
+- Da `metrics` fijas y enteras (ascent, descent, fontSize) a todo texto de varias líneas; medidas por el navegador, cada línea cae a medio píxel y unas se ven más gruesas. (ficha 3.3a2b)

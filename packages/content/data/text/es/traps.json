@@ -70,5 +70,18 @@
   "chronicle.corpse.cleared.lime.other": "La cal deshace {count} cadáveres ({tile}).",
   "chronicle.corpse.cleared.fire.one": "El fuego quema {count} cadáver ({tile}).",
   "chronicle.corpse.cleared.fire.other": "El fuego quema {count} cadáveres ({tile}).",
-  "chronicle.trap.rejected.disarmed": "Está desarmado: rearma antes de probar."
+  "chronicle.trap.rejected.disarmed": "Está desarmado: rearma antes de probar.",
+  "component.pressure-plate.desc": "Da señal cuando alguien la pisa: un zombie o tú. Va a ras de suelo.",
+  "component.tripwire.desc": "Alambre entre dos estacas, hasta {length} casillas: da señal cuando alguien lo cruza. Se paga por casilla.",
+  "component.photocell.desc": "Da señal mientras está oscuro: de noche y sin luz cerca. Sirve para encender cosas al anochecer.",
+  "component.timer.desc": "Con entrada, retrasa la señal que le llega. Sin entrada, late solo cada cierto tiempo.",
+  "component.logic-and.desc": "Da señal solo cuando le llega por A y por B a la vez.",
+  "component.logic-or.desc": "Da señal cuando le llega por A, por B o por las dos.",
+  "component.logic-not.desc": "Invierte: da señal mientras no le llega, y la corta cuando le llega.",
+  "component.pit.desc": "Se abre al recibir señal y queda abierto: el zombie que lo pisa cae y no sale. Caben {capacity}; lleno, se cruza por encima.",
+  "component.blade.desc": "Al recibir señal da un tajo: derriba a quien esté a su lado y remata al que ya estaba en el suelo. Hace ruido.",
+  "component.speaker.desc": "Mientras le llega señal, suena: los zombies que lo oyen acuden. Un cebo lejos de casa.",
+  "component.lime-sprayer.desc": "Mientras le llega señal, echa cal alrededor: deshace cadáveres y mata el micelio.",
+  "component.spotlight.desc": "Mientras le llega señal, alumbra. De noche, los zombies que lo ven acuden a la luz.",
+  "component.battery.desc": "Alimenta las piezas eléctricas: tiende un cable desde ella a cada una. Se gasta con el uso."
 }

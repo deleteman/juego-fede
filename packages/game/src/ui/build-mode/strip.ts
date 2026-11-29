@@ -6,6 +6,7 @@ import type * as Phaser from 'phaser';
 import { BASE_HEIGHT, BASE_WIDTH } from '../../app';
 import { componentFrame } from '../../render/trap-view';
 import { frameOf, SHEET_KEY } from '../../render/sheet';
+import { ACTION_BIT } from './card-model';
 import { NODE_ACTIONS, type NodeAction } from './model';
 
 const SLOT = 18;
@@ -25,8 +26,11 @@ export type StripHit =
   { kind: 'piece'; id: string } | { kind: 'action'; action: NodeAction } | { kind: 'strip' } | null;
 
 export type Strip = {
-  /** `selected`: pieza elegida; `actions`: true con una pieza colocada seleccionada; `hint`: texto de ayuda. */
-  show(selected: string | null, actions: boolean, hint: string, now: number): void;
+  /**
+   * `selected`: pieza elegida; `actions`: bits (ACTION_BIT) de las acciones de la pieza colocada seleccionada, o 0
+   * para la paleta; `hint`: texto de ayuda.
+   */
+  show(selected: string | null, actions: number, hint: string, now: number): void;
   hide(): void;
   notice(text: string, now: number): void;
   hit(x: number, y: number): StripHit;
@@ -50,9 +54,8 @@ export function createStrip(scene: Phaser.Scene, labels: Readonly<Record<NodeAct
     };
   });
   const picked = scene.add.rectangle(0, Y, SLOT + 2, SLOT + 2).setStrokeStyle(1, PICKED, 1);
-  const actionX0 = Math.round(x0 + (width - NODE_ACTIONS.length * (ACTION_W + 4)) / 2);
-  const actions = NODE_ACTIONS.map((action, i) => {
-    const x = actionX0 + i * (ACTION_W + 4);
+  const actions = NODE_ACTIONS.map((action) => {
+    const x = 0; // lo fija layout() al seleccionar una pieza
     return {
       action,
       x,
@@ -75,10 +78,28 @@ export function createStrip(scene: Phaser.Scene, labels: Readonly<Record<NodeAct
   for (const a of actions) all.push(a.bg, a.label);
   for (const o of all) o.setDepth(DEPTH).setVisible(false);
   let visible = false;
-  let showingActions = false;
+  /** Bits de las acciones a la vista (0: la paleta). */
+  let shownActions = -1;
   let noticeText = '';
   let noticeAt = -Infinity;
   let lineText = '';
+
+  /** Centra sobre la franja solo las acciones que sirven; las demás se ocultan. */
+  const layout = (bits: number): void => {
+    let n = 0;
+    for (const a of actions) if ((bits & ACTION_BIT[a.action]) !== 0) n++;
+    let x = Math.round(x0 + (width - n * (ACTION_W + 4) + 4) / 2);
+    for (const a of actions) {
+      const on = (bits & ACTION_BIT[a.action]) !== 0;
+      a.bg.setVisible(on);
+      a.label.setVisible(on);
+      if (!on) continue;
+      a.x = x;
+      a.bg.setX(x);
+      a.label.setX(x + ACTION_W / 2);
+      x += ACTION_W + 4;
+    }
+  };
 
   const setLine = (text: string): void => {
     if (text === lineText) return;
@@ -87,9 +108,13 @@ export function createStrip(scene: Phaser.Scene, labels: Readonly<Record<NodeAct
   };
 
   return {
-    show(selected, withActions, hint, now) {
+    show(selected, actionBits, hint, now) {
       visible = true;
-      showingActions = withActions;
+      const withActions = actionBits !== 0;
+      if (actionBits !== shownActions) {
+        shownActions = actionBits;
+        layout(actionBits);
+      }
       back.setVisible(true);
       for (const s of slots) {
         const on = s.id === selected;
@@ -98,15 +123,12 @@ export function createStrip(scene: Phaser.Scene, labels: Readonly<Record<NodeAct
         if (on) picked.setX(s.x);
       }
       picked.setVisible(!withActions && selected !== null);
-      for (const a of actions) {
-        a.bg.setVisible(withActions);
-        a.label.setVisible(withActions);
-      }
       line.setVisible(lineText !== '');
       setLine(now - noticeAt < NOTICE_MS ? noticeText : hint);
     },
     hide() {
       visible = false;
+      shownActions = -1;
       for (const o of all) o.setVisible(false);
     },
     notice(text, now) {
@@ -115,8 +137,10 @@ export function createStrip(scene: Phaser.Scene, labels: Readonly<Record<NodeAct
     },
     hit(x, y) {
       if (!visible || Math.abs(y - Y) > SLOT / 2 + 3) return null;
-      if (showingActions) {
-        for (const a of actions) if (x >= a.x && x <= a.x + ACTION_W) return { kind: 'action', action: a.action };
+      if (shownActions > 0) {
+        for (const a of actions) {
+          if (a.bg.visible && x >= a.x && x <= a.x + ACTION_W) return { kind: 'action', action: a.action };
+        }
       } else {
         for (const s of slots) if (Math.abs(x - s.x) <= (SLOT + GAP) / 2) return { kind: 'piece', id: s.id };
       }

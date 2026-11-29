@@ -64,7 +64,7 @@ export { COMBAT_EVENTS, COMBAT_REJECT } from './systems/combat';
 export { GRAB_EVENTS } from './systems/grab';
 export { TRAP_EVENTS } from './systems/traps';
 export { TRAP_REJECT, TRAP_REJECT_KEYS } from './systems/trap-commands';
-export { inTrapReach, tripwireTileCount, wirePorts } from './core/trap-rules';
+export { canRearm, canTest, inTrapReach, tripwireTileCount, wirePorts } from './core/trap-rules';
 export { HIT } from './systems/damage';
 export { EXPOSURE_EVENTS, EXPOSURE_SOURCE } from './systems/exposure';
 export { ZSTATE, ZKIND } from './world/zombies';

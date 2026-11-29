@@ -1,6 +1,6 @@
 import { CONTENT, type Component } from '@barbecho/content';
 import { describe, expect, it } from 'vitest';
-import { inTrapReach, tripwireTileCount, wirePorts } from './trap-rules';
+import { canRearm, canTest, inTrapReach, tripwireTileCount, wirePorts } from './trap-rules';
 
 const c = (id: string): Component => CONTENT.components[id] as Component;
 
@@ -20,5 +20,12 @@ describe('trap-rules', () => {
     expect(wirePorts(c('battery'), c('pit'))).toEqual([]);
     expect(wirePorts(c('photocell'), c('spotlight'))).toEqual(['in']);
     expect(wirePorts(c('tripwire'), c('logic-and'))).toEqual(['a', 'b']);
+  });
+
+  it('prueba solo los sensores y rearma solo las piezas de cuerda', () => {
+    expect(['pressure-plate', 'tripwire', 'photocell'].every(canTest)).toBe(true);
+    expect(canTest('pit') || canTest('timer')).toBe(false);
+    expect(['pressure-plate', 'tripwire', 'pit', 'blade'].every(canRearm)).toBe(true);
+    expect(canRearm('photocell') || canRearm('spotlight')).toBe(false);
   });
 });

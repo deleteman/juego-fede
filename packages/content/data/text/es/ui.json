@@ -63,5 +63,15 @@
   "ui.build.port.b": "Entrada B",
   "ui.build.port.power": "Corriente",
   "ui.build.warn.self-light": "El foco alumbra su propia fotocélula: parpadeará. Sepáralos más.",
-  "ui.build.named": "{name} · {hint}"
+  "ui.build.card.sensor": "Sensor: cablea desde él a lo que deba disparar.",
+  "ui.build.card.in": "Entrada: la señal de un sensor o de otra pieza.",
+  "ui.build.card.ab": "Dos entradas, A y B.",
+  "ui.build.card.power": "Gasta batería: cablea una batería a ella.",
+  "ui.build.card.rope": "De cuerda: salta una vez y hay que rearmarla.",
+  "ui.build.card.powered": "Con corriente.",
+  "ui.build.card.unpowered": "Sin corriente: cablea una batería a ella.",
+  "ui.build.card.armed": "Armada.",
+  "ui.build.card.sprung": "Saltó: rearma para volver a usarla.",
+  "ui.build.card.charge": "Carga: {percent} %.",
+  "ui.build.card.test": "Probar: dispárala a mano de día para ver qué hace la cadena."
 }

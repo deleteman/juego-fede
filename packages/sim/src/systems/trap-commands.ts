@@ -10,7 +10,7 @@ import { portIndex, removeTrapRow, trapRow, type Traps } from '../world/traps';
 import { markTrapsDirty, reaches, trapScratch, tripwireTiles } from '../world/traps-graph';
 import type { World } from '../world/world';
 import type { Command } from '../core/commands';
-import { inTrapReach, wirePorts } from '../core/trap-rules';
+import { canRearm, canTest, inTrapReach, wirePorts } from '../core/trap-rules';
 import { storageTables } from './storage-tables';
 import { depositOutput, takeUnits } from './storage-ops';
 import { TRAP_EVENTS } from './traps';
@@ -63,7 +63,6 @@ export const TRAP_REJECT_KEYS = [
 
 type Of<T extends Command['type']> = Extract<Command, { type: T }>;
 
-const ROPE = new Set(['pressure-plate', 'tripwire', 'pit', 'blade']);
 /** Sensores que se prueban a mano: la cuerda da su pulso, la fotocélula se tapa `traps.testTicks`. */
 const ROPE_SENSORS = new Set(['pressure-plate', 'tripwire']);
 
@@ -195,7 +194,7 @@ export function applyTrapTest(world: World, ctx: TickCtx, c: Of<'trapTest'>): vo
   if (r < 0) return reject(ctx, TRAP_REJECT.noNode);
   const b = behaviorOf(content, t, r);
   const rope = ROPE_SENSORS.has(b);
-  if (!rope && b !== 'photocell') return reject(ctx, TRAP_REJECT.notSensor);
+  if (!canTest(b)) return reject(ctx, TRAP_REJECT.notSensor);
   if (isNightAt(world.tick, content.config)) return reject(ctx, TRAP_REJECT.night);
   if (rope && t.armed[r] !== 1) return reject(ctx, TRAP_REJECT.disarmed);
   if (!inReach(world, ctx, t.x[r] ?? 0, t.y[r] ?? 0)) return reject(ctx, TRAP_REJECT.far);
@@ -212,7 +211,7 @@ export function applyTrapRearm(world: World, ctx: TickCtx, c: Of<'trapRearm'>): 
   const t = world.traps;
   const r = trapRow(t, c.id);
   if (r < 0) return reject(ctx, TRAP_REJECT.noNode);
-  if (!ROPE.has(behaviorOf(content, t, r))) return reject(ctx, TRAP_REJECT.notRope);
+  if (!canRearm(behaviorOf(content, t, r))) return reject(ctx, TRAP_REJECT.notRope);
   if (t.armed[r] === 1) return reject(ctx, TRAP_REJECT.armed);
   if (!inReach(world, ctx, t.x[r] ?? 0, t.y[r] ?? 0)) return reject(ctx, TRAP_REJECT.far);
   t.armed[r] = 1;

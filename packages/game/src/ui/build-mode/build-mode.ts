@@ -10,6 +10,7 @@ import { createMenuView } from '../menu-view';
 import {
   choosePort,
   dragTile,
+  ghostCosts,
   lightsOwnCell,
   nodeAction,
   nodeAt,
@@ -21,6 +22,8 @@ import {
   toggleBuild,
   type BuildState,
 } from './model';
+import { actionsFor, buildCard } from './card-model';
+import { createCardView } from './card';
 import { createStrip } from './strip';
 
 export type BuildMode = {
@@ -32,18 +35,6 @@ export type BuildMode = {
   up(id: number): void;
   update(now: number): void;
 };
-
-/** «Fotocélula · Toca una casilla…»: el nombre de la pieza elegida o seleccionada delante de la ayuda. */
-function hintText(s: BuildState, app: App): string {
-  const hint = app.t(hintKey(s));
-  const f = app.client.latest();
-  const row = s.node === NO_NODE ? -1 : rowOf(f, s.node);
-  const id = row >= 0 ? CONTENT.componentOrder[f.traps.kind[row] ?? 0] : s.piece;
-  const def = id === null || id === undefined ? undefined : CONTENT.components[id];
-  if (def === undefined) return hint;
-  const name = app.t(def.nameKey);
-  return app.t('ui.build.named', { name: name.charAt(0).toUpperCase() + name.slice(1), hint });
-}
 
 function hintKey(s: BuildState): string {
   if (s.node !== NO_NODE) return 'ui.build.hint.node';
@@ -61,6 +52,14 @@ export function createBuildMode(scene: Phaser.Scene, app: App): BuildMode {
     remove: t('ui.build.remove'),
   });
   const menu = createMenuView(scene);
+  const card = createCardView(scene);
+  /** Lo que enseña la ficha ahora: se rehace solo al cambiar la selección o llegar un snapshot. */
+  let cardTick = -1;
+  let cardPiece: string | null = null;
+  let cardNode = NO_NODE;
+  let actionBits = 0;
+  let hintFor = '';
+  let hint = '';
   let pointer: number | null = null;
   let noticeVersion = app.buildNotice.version;
   const tile = { x: 0, y: 0 };
@@ -88,6 +87,23 @@ export function createBuildMode(scene: Phaser.Scene, app: App): BuildMode {
       costs: [],
     })),
   });
+  /** Ficha de la pieza elegida en la paleta o de la colocada seleccionada; acciones que sirven para esta. */
+  const refreshCard = (): void => {
+    const f = app.client.latest();
+    if (f.tick === cardTick && s.piece === cardPiece && s.node === cardNode) return;
+    cardTick = f.tick;
+    cardPiece = s.piece;
+    cardNode = s.node;
+    const row = s.node === NO_NODE ? -1 : rowOf(f, s.node);
+    const id = row >= 0 ? CONTENT.componentOrder[f.traps.kind[row] ?? 0] : s.piece;
+    if (id === null || id === undefined) {
+      actionBits = 0;
+      card.hide();
+      return;
+    }
+    actionBits = row >= 0 ? actionsFor(CONTENT, id) : 0;
+    card.show(buildCard(CONTENT, t, id, f, row), id, row >= 0 ? [] : ghostCosts(s, f, CONTENT));
+  };
   const mark = (): void => {
     document.body.dataset['build'] = s.open ? (s.piece ?? (s.node === NO_NODE ? 'open' : 'node')) : '';
   };
@@ -100,7 +116,10 @@ export function createBuildMode(scene: Phaser.Scene, app: App): BuildMode {
       toggleBuild(s);
       pointer = null;
       menu.hide();
-      if (!s.open) strip.hide();
+      if (!s.open) {
+        strip.hide();
+        card.hide();
+      }
       mark();
     },
     down(x, y, id) {
@@ -151,7 +170,13 @@ export function createBuildMode(scene: Phaser.Scene, app: App): BuildMode {
         noticeVersion = app.buildNotice.version;
         strip.notice(app.buildNotice.text, now);
       }
-      strip.show(s.piece, s.node !== NO_NODE, hintText(s, app), now);
+      refreshCard();
+      const key = hintKey(s);
+      if (key !== hintFor) {
+        hintFor = key;
+        hint = t(key);
+      }
+      strip.show(s.piece, actionBits, hint, now);
     },
   };
 }
