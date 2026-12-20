@@ -2,14 +2,15 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 3.3u1, tema, fuente y layout de la UI (0df890d).
-- `ui/kit/theme.ts` (COLOR, ALPHA, SPACE, TEXT, LAYER, FX), `font.ts` (medida sin Phaser: `textWidth`, `BODY`, `TITLE`, `missingGlyphs`), `layout.ts` + `wrap.ts` (puros, con tests de propiedades), `font-sample.ts` (`loadUiFonts`, muestra con `?fonttest=1`).
-- Fuente 5×7 propia, regular y negrita: `python3 packages/tools/src/gen-ui-font.py` regenera los PNG + XML de `public/assets/ui-font/` y `ui/kit/font-metrics.ts` (no editar a mano). Celda de 12 px de alto: el alto de línea es 12.
-- Revisada con capturas por un subagente: nítida, sin glifos confundibles (3/J, 0/O, 1/l), acentos con fila libre.
+**Hecho:** 3.3u2, kit, zonas y toques (b4660b4).
+- `ui/kit/`: `state.ts` (5 estados → estilo, tabla pura), `panel-texture.ts` (9-slice generado: oscuro/papel × plain/lit/down/short), `pool.ts`, `prims.ts` (Panel, Label, Icon, IconLabel, `show`, `contains`), `comp/` (chip, button, slot, card, list-row, strip, toast).
+- Patrón: cada widget tiene `node`; el dueño llama `layoutRoot` y, si devolvió true, `sync()`. Se crea el panel antes que su contenido (`attach`) para que quede debajo a igual profundidad.
+- `zones.ts` (puro, con test) + `safe-area.ts` (lee `env(safe-area-inset-*)`). `touch-router.ts` (puro, con test); `scenes/ui.ts` le delega todo, con los destinos en `ui/touch-targets.ts` y joystick/swipe en `input/touch-pad.ts`.
+- Galería `?ui=gallery` (`&page=2`, `&page=3` = zonas con los márgenes del dispositivo), smoke en `tests/smoke/gallery.spec.ts`. Revisada por subagente en tres rondas: sin solapes.
 
 **Siguiente:**
-- `/fase 3.3u2`: kit (primitivas y componentes en pools), zonas con márgenes seguros, enrutador de toques y galería `?ui=gallery`.
-- La prueba de la receta del foco señuelo en el teléfono se hace en 3.3u5 y cierra también 3.3. Después, `/fase 3.3b`.
+- `/fase 3.3u3`: migrar el modo montar (ficha → `Card` en la zona `card`, chip de coste → `Chip`, franja → `Strip` en `strip`) y quitarle su reparto de toques propio (pasa a destinos del router).
+- La prueba del foco señuelo en el teléfono se hace en 3.3u5 y cierra 3.3. Después, `/fase 3.3b`.
 
 **Decisiones vigentes (OK de Fernando):**
 - Fuente generada, no de los packs (no había ninguna). Título = negrita de la misma fuente a 1×, nunca 2×.
@@ -17,11 +18,11 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 - Con el modo montar abierto, un toque es del modo si cae en una casilla a tu alcance o en una pieza colocada; si no, el joystick sigue. Un agarrón sigue forcejeando con cualquier toque.
 
 **Pendientes conocidos:**
-- Layout: con un `fill` en el eje cruzado estira; `justify` solo actúa si no hay `fill`. Un carácter que falta se mide y pinta como «?» (`content:check` de los textos de UI llega con la migración de vistas).
-- Ninguna vista usa aún el kit; siguen con monospace del navegador hasta u3–u5.
-- Mochila: los números de la barra (6 px) se leen justo; el «3» parece una «J» (lo arregla la fuente nueva al migrar la barra).
-- Iconos ambiguos: el aspersor de cal parece un bidón y el foco, un caballete.
-- Decisión pendiente de Fernando: color propio para el cable de corriente y marca en el mundo de la pieza sin corriente.
-- El aviso de foco que alumbra su fotocélula usa `radius` de content, no el campo de luz real.
+- Propuesta para Fernando: «…» por letras («refinar bio…») en vez de por palabras («refinar…»), que desaprovecha hasta 20 px. Hoy los tests de layout fijan por palabras; no se cambió.
+- Ninguna vista usa aún el kit ni las zonas; siguen con monospace hasta u3–u5. Efectos (`FX`) sin pool de tweens: los avisos aparecen y se van sin fundido.
+- «Apagado» en un botón de icono oscuro se nota poco (ALPHA.off 0.45). La ranura vacía casi no se ve sobre el mapa. Las etiquetas de la página 3 de la galería salen apagadas.
+- Router: el selector de arma se consulta ahora antes que el modo montar (no se solapan en pantalla). `whistle.up` solo llega con el dedo que lo pulsó.
+- Layout: un `fill` en el eje cruzado estira; `justify` solo actúa sin `fill`. Un carácter que falta se pinta como «?».
+- Iconos ambiguos: aspersor de cal (bidón), foco (caballete), fotocélula (pequeña). Pendiente de Fernando: color del cable de corriente y la marca de una pieza sin corriente.
 - De 3.2: sprites de cadáver provisionales, pilas que no se mueven al rozarlas, la cuchilla no mira muros (3.3b).
-- `bench:alloc` «lejos» falla a ratos (unos 180 B/hora): (reincidente) hay que proponer un arreglo. updateFields va +30–40 % sobre la baseline.
+- `bench:alloc` «lejos» falla a ratos (≈180 B/hora): (reincidente) hay que proponer un arreglo. updateFields va +40 % sobre la baseline.
