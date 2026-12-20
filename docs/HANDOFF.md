@@ -9,7 +9,8 @@ Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empeza
 - Probe (receta del foco señuelo por toques, con capturas): `scratchpad/taps1/taps.mts` de esta sesión. Da 26 toques y 2,3 s andando, sin rechazos. Rehacerlo si se borró: guardado inyectado y `__barbecho.app/game` para la cámara.
 
 **Siguiente:**
-- Fernando monta la receta en el teléfono (APK). Si tarda menos de un minuto, marcar 3.3 en el plan.
+- `/fase 3.3u1`: sistema de UI por componentes (ADR 0006, `docs/adr/0006-sistema-de-ui.md`), cinco entregas 3.3u1–u5 en el plan, antes de 3.3b. Primero: preguntar a Fernando si tiene una fuente pixel en sus packs.
+- La prueba de la receta del foco señuelo en el teléfono se hace en 3.3u5 y cierra también 3.3.
 - Después, `/fase 3.3b` (vallas y barricadas con la rejilla de 3.3).
 
 **Decisiones vigentes (OK de Fernando):**
