@@ -7,6 +7,7 @@ import { HEARTH_TEXTURES } from '../render/fx/hearth-fx';
 import { TRAP_TEXTURES } from '../render/fx/trap-fx';
 import { TRAP_VIEW_TEXTURES } from '../render/trap-view';
 import { buildSheet } from '../render/sheet';
+import { loadUiFonts } from '../ui/kit/font-sample';
 
 export const ASSETS = { map: 'farm' } as const;
 
@@ -23,6 +24,8 @@ export class PreloadScene extends Phaser.Scene {
       this.load.image(fxKey(name), `assets/kenney-particles/${name}.png`);
     // El mapa vive en content (de él sale el terreno de la sim); Vite lo sirve como asset.
     this.load.tilemapTiledJSON(ASSETS.map, farmMapUrl);
+    // Fuente pixel de la UI (ADR 0006), generada por packages/tools/src/gen-ui-font.py.
+    loadUiFonts(this.load);
   }
 
   create(): void {

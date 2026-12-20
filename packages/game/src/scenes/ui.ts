@@ -16,6 +16,7 @@ import { createBuildMode, type BuildMode } from '../ui/build-mode/build-mode';
 import { createNodesSummary, nodesLine, summarizeNodes } from '../ui/nodes-debug';
 import { FIELD_MODE, fieldLine, nextFieldMode } from '../render/fields-read';
 import { deviceName } from '../ui/perf-report';
+import { createFontSample } from '../ui/kit/font-sample';
 
 const BUTTON = { x: BASE_WIDTH - 44, y: BASE_HEIGHT - 44, r: 22 } as const;
 /** Silbar: pequeño, pegado al borde derecho y por encima de la etiqueta del botón contextual. */
@@ -83,6 +84,10 @@ export class UiScene extends Phaser.Scene {
       .setPadding(4, 3, 4, 3)
       .setWordWrapWidth(BASE_WIDTH - 16)
       .setVisible(false);
+
+    // `?fonttest=1` (solo devTools): muestra de la fuente pixel colocada por el layout (ADR 0006).
+    if (this.app.devTools && new URLSearchParams(location.search).has('fonttest'))
+      createFontSample(this, 8, 8, BASE_WIDTH - 16, BASE_HEIGHT - 16);
 
     this.input.addPointer(2); // tres dedos para el overlay
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.onDown);
