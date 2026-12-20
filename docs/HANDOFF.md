@@ -2,26 +2,26 @@
 
 Lo reescribe `/fase cerrar` al terminar cada tarea; lo lee `/fase X.Y` al empezar. Máximo 30 líneas.
 
-**Hecho:** 3.3a2b, el modo montar (f202e74). Ajustes por feedback: chip de coste legible (9d5e14d) y ficha de cada pieza, con acciones según la pieza (bbcc83c). Con eso, 3.3 queda entera salvo la prueba en el teléfono.
-- `ui/build-mode/model.ts` (puro, con tests), `strip.ts` (franja, acciones, línea de ayuda), `build-mode.ts` (reparte los toques), `ui/build-button.ts` (tecla B), `render/build-overlay.ts` (rejilla, fantasma, chip, aro).
-- La sim exporta `inTrapReach`, `tripwireTileCount` y `wirePorts` (`core/trap-rules.ts`) y los usa al validar.
-- Orden de la franja = orden de las claves de `render.components` en content.
-- Probe (receta del foco señuelo por toques, con capturas): `scratchpad/taps1/taps.mts` de esta sesión. Da 26 toques y 2,3 s andando, sin rechazos. Rehacerlo si se borró: guardado inyectado y `__barbecho.app/game` para la cámara.
+**Hecho:** 3.3u1, tema, fuente y layout de la UI (0df890d).
+- `ui/kit/theme.ts` (COLOR, ALPHA, SPACE, TEXT, LAYER, FX), `font.ts` (medida sin Phaser: `textWidth`, `BODY`, `TITLE`, `missingGlyphs`), `layout.ts` + `wrap.ts` (puros, con tests de propiedades), `font-sample.ts` (`loadUiFonts`, muestra con `?fonttest=1`).
+- Fuente 5×7 propia, regular y negrita: `python3 packages/tools/src/gen-ui-font.py` regenera los PNG + XML de `public/assets/ui-font/` y `ui/kit/font-metrics.ts` (no editar a mano). Celda de 12 px de alto: el alto de línea es 12.
+- Revisada con capturas por un subagente: nítida, sin glifos confundibles (3/J, 0/O, 1/l), acentos con fila libre.
 
 **Siguiente:**
-- `/fase 3.3u1`: sistema de UI por componentes (ADR 0006, `docs/adr/0006-sistema-de-ui.md`), cinco entregas 3.3u1–u5 en el plan, antes de 3.3b. Primero: preguntar a Fernando si tiene una fuente pixel en sus packs.
-- La prueba de la receta del foco señuelo en el teléfono se hace en 3.3u5 y cierra también 3.3.
-- Después, `/fase 3.3b` (vallas y barricadas con la rejilla de 3.3).
+- `/fase 3.3u2`: kit (primitivas y componentes en pools), zonas con márgenes seguros, enrutador de toques y galería `?ui=gallery`.
+- La prueba de la receta del foco señuelo en el teléfono se hace en 3.3u5 y cierra también 3.3. Después, `/fase 3.3b`.
 
 **Decisiones vigentes (OK de Fernando):**
+- Fuente generada, no de los packs (no había ninguna). Título = negrita de la misma fuente a 1×, nunca 2×.
 - Cables gratis; las 13 piezas, disponibles desde el principio. Los planos llegan con las ruinas.
-- Mientras el modo está abierto, un toque es del modo si cae en una casilla a tu alcance o en una pieza colocada. Si no, el joystick sigue funcionando. Un agarrón sigue forcejeando con cualquier toque.
+- Con el modo montar abierto, un toque es del modo si cae en una casilla a tu alcance o en una pieza colocada; si no, el joystick sigue. Un agarrón sigue forcejeando con cualquier toque.
 
 **Pendientes conocidos:**
-- Mochila: 8 ranuras de 20 (OK de Fernando). Los números de la barra (6 px) se leen justo; el «3» parece una «J».
-- Iconos ambiguos según la revisión: el aspersor de cal parece un bidón y el foco, un caballete.
-- Decisión de Fernando pendiente: pintar de otro color el cable de corriente y marcar en el mundo la pieza sin corriente (hoy solo lo dice la ficha).
-- La fotocélula da 1 a oscuras (OK de Fernando, por ahora); su ficha lo dice.
+- Layout: con un `fill` en el eje cruzado estira; `justify` solo actúa si no hay `fill`. Un carácter que falta se mide y pinta como «?» (`content:check` de los textos de UI llega con la migración de vistas).
+- Ninguna vista usa aún el kit; siguen con monospace del navegador hasta u3–u5.
+- Mochila: los números de la barra (6 px) se leen justo; el «3» parece una «J» (lo arregla la fuente nueva al migrar la barra).
+- Iconos ambiguos: el aspersor de cal parece un bidón y el foco, un caballete.
+- Decisión pendiente de Fernando: color propio para el cable de corriente y marca en el mundo de la pieza sin corriente.
 - El aviso de foco que alumbra su fotocélula usa `radius` de content, no el campo de luz real.
 - De 3.2: sprites de cadáver provisionales, pilas que no se mueven al rozarlas, la cuchilla no mira muros (3.3b).
-- `bench:alloc` «lejos» falla en la mitad de los `pnpm check` y pasa al repetirlo (unos 180 B/hora): (reincidente) toca proponer un arreglo, porque ya es ruido. updateFields va +30–40 % sobre la baseline.
+- `bench:alloc` «lejos» falla a ratos (unos 180 B/hora): (reincidente) hay que proponer un arreglo. updateFields va +30–40 % sobre la baseline.
