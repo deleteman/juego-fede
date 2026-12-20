@@ -1,9 +1,8 @@
-import { PLAYER_FLAG } from '@barbecho/sim';
 import * as Phaser from 'phaser';
 import { BASE_HEIGHT, BASE_WIDTH, SCENES, type App } from '../app';
 import { moveIntent } from '../bridge/commands';
-import { swipeDir } from '../input/gestures';
-import { intentChanged, keysVector, STICK_RADIUS, stickVector, type Vec } from '../input/stick';
+import { intentChanged, keysVector, type Vec } from '../input/stick';
+import { createTouchPad, type TouchPad } from '../input/touch-pad';
 import type { WorkerStats } from '../bridge/protocol';
 import { shareText } from '../platform/share';
 import { createActions, type Actions } from '../ui/actions';
@@ -17,6 +16,10 @@ import { createNodesSummary, nodesLine, summarizeNodes } from '../ui/nodes-debug
 import { FIELD_MODE, fieldLine, nextFieldMode } from '../render/fields-read';
 import { deviceName } from '../ui/perf-report';
 import { createFontSample } from '../ui/kit/font-sample';
+import { createGallery } from '../ui/kit/gallery';
+import { createTouchRouter, type TouchRouter } from '../ui/kit/touch-router';
+import { uiTouchTargets } from '../ui/touch-targets';
+import { readSafeInsets } from '../ui/kit/safe-area';
 
 const BUTTON = { x: BASE_WIDTH - 44, y: BASE_HEIGHT - 44, r: 22 } as const;
 /** Silbar: pequeño, pegado al borde derecho y por encima de la etiqueta del botón contextual. */
@@ -33,24 +36,17 @@ type Keys = Record<'w' | 'a' | 's' | 'd' | 'up' | 'down' | 'left' | 'right', Pha
  * Agarrado, cualquier toque forcejea.
  */
 export class UiScene extends Phaser.Scene {
-  private readonly intent: Vec = { x: 0, y: 0 };
   private readonly sent: Vec = { x: 0, y: 0 };
   private readonly summary = createFrameSummary();
   private readonly nodes = createNodesSummary();
-  private stickPointer: number | null = null;
-  private stickOrigin: Vec = { x: 0, y: 0 };
-  /** Dedo de un posible swipe en la mitad derecha: dónde y cuándo empezó. */
-  private swipePointer: number | null = null;
-  private readonly swipeStart = { x: 0, y: 0, at: 0 };
-  private readonly dodgeDir: Vec = { x: 0, y: 0 };
+  private pad!: TouchPad;
+  private router!: TouchRouter;
   private chip!: WeaponChip;
   private whistle!: WhistleButton;
   private buildButton!: BuildButton;
   private build!: BuildMode;
   private readonly down = new Set<number>();
   private keys: Keys | null = null;
-  private base!: Phaser.GameObjects.Arc;
-  private knob!: Phaser.GameObjects.Arc;
   private actions!: Actions;
   private debug!: Phaser.GameObjects.Text;
   private measure!: Phaser.GameObjects.Text;
@@ -62,15 +58,24 @@ export class UiScene extends Phaser.Scene {
   private measureLabel = NaN;
   /** Último informe: se queda en el overlay por si compartir falla (sirve una captura). */
   private lastReport = '';
+  /** Con la galería del kit no se monta el resto de la UI. */
+  private gallery = false;
 
   constructor(private readonly app: App) {
     super(SCENES.ui);
   }
 
   create(): void {
+    // `?ui=gallery[&page=2]` (solo devTools): la galería del kit sobre el mundo, sin el resto de la UI (ADR 0006).
+    const params = new URLSearchParams(location.search);
+    if (this.app.devTools && params.get('ui') === 'gallery') {
+      this.gallery = true;
+      createGallery(this, this.app.t, Number(params.get('page') ?? '1'), readSafeInsets(this.game.canvas));
+      document.body.dataset['uiGallery'] = 'ready';
+      return;
+    }
     this.hud = createHud(this, this.app);
-    this.base = this.add.circle(0, 0, STICK_RADIUS, 0xffffff, 0.12).setVisible(false);
-    this.knob = this.add.circle(0, 0, 9, 0xffffff, 0.35).setVisible(false);
+    this.pad = createTouchPad(this, (dx, dy) => this.dodge(dx, dy));
     this.chip = createWeaponChip(this, this.app, BUTTON);
     this.actions = createActions(this, this.app, BUTTON, this.chip);
     this.whistle = createWhistleButton(this, this.app, WHISTLE);
@@ -89,6 +94,27 @@ export class UiScene extends Phaser.Scene {
     if (this.app.devTools && new URLSearchParams(location.search).has('fonttest'))
       createFontSample(this, 8, 8, BASE_WIDTH - 16, BASE_HEIGHT - 16);
 
+    this.router = createTouchRouter(
+      uiTouchTargets({
+        app: this.app,
+        actions: this.actions,
+        buildButton: this.buildButton,
+        build: this.build,
+        whistle: this.whistle,
+        chip: this.chip,
+        pad: this.pad,
+        debugHit: (x, y) => {
+          if (!this.debug.visible || !this.debug.getBounds().contains(x, y)) return false;
+          this.cycleField();
+          return true;
+        },
+        measureHit: (x, y) => {
+          if (!this.measure.visible || !this.measure.getBounds().contains(x, y)) return false;
+          if (!this.app.perf.recording(performance.now())) this.app.perf.start(performance.now());
+          return true;
+        },
+      }),
+    );
     this.input.addPointer(2); // tres dedos para el overlay
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.onDown);
     this.input.on(Phaser.Input.Events.POINTER_MOVE, this.onMove);
@@ -118,87 +144,28 @@ export class UiScene extends Phaser.Scene {
       kb.addKey(K.Q).on('down', () => this.chip.next());
       kb.addKey(K.T).on('down', () => this.actions.throwAhead());
       kb.addKey(K.F).on('down', () => this.whistle.press());
-      kb.addKey(K.SHIFT).on('down', () => this.dodge(this.intent.x, this.intent.y));
+      kb.addKey(K.SHIFT).on('down', () => this.dodge(this.pad.intent.x, this.pad.intent.y));
     }
   }
 
   private readonly onDown = (p: Phaser.Input.Pointer): void => {
     this.down.add(p.id);
     if (this.down.size >= 3) this.toggleDebug();
-    if (this.debug.visible && this.debug.getBounds().contains(p.x, p.y)) {
-      this.cycleField();
-      return;
-    }
-    if (this.measure.visible && this.measure.getBounds().contains(p.x, p.y)) {
-      if (!this.app.perf.recording(performance.now())) this.app.perf.start(performance.now());
-      return;
-    }
-    if (this.buildButton.hit(p.x, p.y) && !this.actions.blocking) {
-      this.build.toggle();
-      return;
-    }
-    // Con el modo montar abierto el botón contextual no golpea: los toques van a montar o al joystick.
-    if ((!this.build.open || this.actions.blocking) && this.actions.down(p.x, p.y, p.id)) return;
-    if ((this.app.client.latest().playerFlags & PLAYER_FLAG.grabbed) !== 0) {
-      this.actions.struggle();
-      return;
-    }
-    if (this.whistle.down(p.x, p.y)) return;
-    if (this.build.down(p.x, p.y, p.id)) return;
-    if (this.chip.down(p.x, p.y)) return;
-    if (p.x >= BASE_WIDTH / 2 && this.swipePointer === null) {
-      this.swipePointer = p.id;
-      this.swipeStart.x = p.x;
-      this.swipeStart.y = p.y;
-      this.swipeStart.at = performance.now();
-      return;
-    }
-    if (this.stickPointer === null && p.x < BASE_WIDTH / 2) {
-      this.stickPointer = p.id;
-      this.stickOrigin = { x: p.x, y: p.y };
-      this.base.setPosition(p.x, p.y).setVisible(true);
-      this.knob.setPosition(p.x, p.y).setVisible(true);
-    }
+    this.router.down(p.x, p.y, p.id);
   };
 
   private readonly onMove = (p: Phaser.Input.Pointer): void => {
-    this.actions.move(p.x, p.y, p.id);
-    this.build.move(p.x, p.y, p.id);
-    if (p.id !== this.stickPointer) return;
-    stickVector(this.stickOrigin.x, this.stickOrigin.y, p.x, p.y, this.intent);
-    this.knob.setPosition(
-      this.stickOrigin.x + this.intent.x * STICK_RADIUS,
-      this.stickOrigin.y + this.intent.y * STICK_RADIUS,
-    );
+    this.router.move(p.x, p.y, p.id);
   };
 
   private readonly onUp = (p: Phaser.Input.Pointer): void => {
     this.down.delete(p.id);
-    this.actions.up(p.id);
-    this.build.up(p.id);
-    this.whistle.up();
-    if (p.id === this.stickPointer) this.releaseStick();
-    if (p.id === this.swipePointer) {
-      this.swipePointer = null;
-      const s = this.swipeStart;
-      if (swipeDir(s.x, s.y, p.x, p.y, performance.now() - s.at, this.dodgeDir)) {
-        this.dodge(this.dodgeDir.x, this.dodgeDir.y);
-      }
-    }
+    this.router.up(p.x, p.y, p.id);
   };
 
   private dodge(dx: number, dy: number): void {
     if (dx === 0 && dy === 0) return;
     this.app.client.send({ type: 'dodge', dx, dy });
-  }
-
-  /** Suelta el joystick: al soltar el dedo o al abrirse un menú (con un menú abierto no se camina). */
-  private releaseStick(): void {
-    this.stickPointer = null;
-    this.intent.x = 0;
-    this.intent.y = 0;
-    this.base.setVisible(false);
-    this.knob.setVisible(false);
   }
 
   private readonly toggleDebug = (): void => {
@@ -254,22 +221,24 @@ export class UiScene extends Phaser.Scene {
   }
 
   override update(time: number): void {
+    if (this.gallery) return;
     const k = this.keys;
-    if (this.actions.blocking) this.releaseStick();
-    else if (this.stickPointer === null && k !== null) {
+    const intent = this.pad.intent;
+    if (this.actions.blocking) this.pad.release();
+    else if (!this.pad.stickActive && k !== null) {
       keysVector(
         k.a.isDown || k.left.isDown,
         k.d.isDown || k.right.isDown,
         k.w.isDown || k.up.isDown,
         k.s.isDown || k.down.isDown,
-        this.intent,
+        intent,
       );
     }
-    this.actions.update(this.intent);
-    if (intentChanged(this.sent, this.intent)) {
-      this.app.client.send(moveIntent(this.intent.x, this.intent.y));
-      this.sent.x = this.intent.x;
-      this.sent.y = this.intent.y;
+    this.actions.update(intent);
+    if (intentChanged(this.sent, intent)) {
+      this.app.client.send(moveIntent(intent.x, intent.y));
+      this.sent.x = intent.x;
+      this.sent.y = intent.y;
     }
     this.hud.update(this.app.client.latest(), performance.now());
     this.buildButton.set(this.build.open);

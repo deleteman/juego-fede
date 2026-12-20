@@ -89,6 +89,14 @@ export function textBox(value: string, measure: Measure, opts: BoxOpts & { maxLi
   return node(opts, [], { value, maxLines: opts.maxLines ?? Infinity, measure, lines: [] });
 }
 
+/** Añade un hijo al final; para montar un panel antes que su contenido (el fondo se crea primero y queda debajo). */
+export function attach(parent: LayoutNode, child: LayoutNode): void {
+  if (parent.text) throw new Error('layout: un texto no tiene hijos');
+  child.parent = parent;
+  parent.children.push(child);
+  markDirty(parent);
+}
+
 export function markDirty(n: LayoutNode): void {
   let p: LayoutNode | null = n;
   while (p) {

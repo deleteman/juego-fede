@@ -8,6 +8,10 @@ export const COLOR = {
   dark: 0x000000,
   /** Fondo de panel claro, papel viejo. */
   paper: 0xf4ecd8,
+  /** Papel hundido (botón pulsado). */
+  paperDown: 0xd9ccae,
+  /** Papel resaltado (elegido): el amarillo de nota no se ve como marco sobre papel. */
+  paperLit: 0xffe39a,
   /** Texto sobre oscuro. */
   text: 0xefe6d8,
   /** Texto sobre papel. */
@@ -16,8 +20,10 @@ export const COLOR = {
   note: 0xffd25a,
   /** Aviso fuerte (golpe, peligro). */
   warn: 0xd9502b,
-  /** Lo que falta (coste que no alcanza). */
+  /** Lo que falta (coste que no alcanza), sobre oscuro. */
   short: 0xff7a66,
+  /** Lo que falta, sobre papel. */
+  shortInk: 0xa32a1a,
   /** El único marco de todo el juego. */
   border: 0x3d2516,
 } as const;
@@ -55,3 +61,6 @@ export const FX = {
   fade: { ms: 200, ease: 'Quad.easeIn' },
 } as const;
 export type FxName = keyof typeof FX;
+
+/** Cuánto se queda un aviso en pantalla. */
+export const TOAST = { holdMs: 4000 } as const;
